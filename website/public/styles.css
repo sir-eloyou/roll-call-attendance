@@ -2536,8 +2536,8 @@ a:focus-visible {
 }
 
 .strip-icon {
-  width: 24px;
-  height: 24px;
+  width: 36px;
+  height: 36px;
   object-fit: contain;
 }
 
@@ -2551,6 +2551,7 @@ a:focus-visible {
 
 .strip-title {
   font-family: 'Fraunces', Georgia, serif;
+  font-size: 24px;
   font-weight: 700;
   color: var(--ink);
   margin-right: 6px;
