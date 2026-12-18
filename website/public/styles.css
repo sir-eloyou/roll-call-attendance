@@ -2470,3 +2470,62 @@ a:focus-visible {
   opacity: 0.6;
   cursor: progress;
 }
+
+.history-empty-text {
+  color: var(--muted);
+  font-size: 14px;
+  padding: 8px 0;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.history-table th,
+.history-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.history-table th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.history-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status-pill.present {
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+.status-pill.late {
+  color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.status-pill.absent {
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+.status-pill.unmarked {
+  color: var(--muted);
+  background: var(--surface-soft);
+}

@@ -2312,18 +2312,18 @@
       els.memberHistoryList.innerHTML = '<p class="history-empty-text">No attendance recorded yet.</p>';
     } else {
       const counts = { present: 0, late: 0, absent: 0 };
-      els.memberHistoryList.innerHTML = dates.map((date) => {
+      const rows = dates.map((date) => {
         const status = state.records[date][studentId];
         if (counts[status] !== undefined) counts[status] += 1;
-        return `<article class="history-item">
-          <div class="history-date"><span>${escapeHtml(formatRollDate(date).split(',')[0] || date)}</span><strong>${escapeHtml(date.slice(8, 10))}</strong></div>
-          <div class="history-main">
-            <p class="history-title">${escapeHtml(formatLong(date))}</p>
-            <p class="history-meta">${escapeHtml(STATUS_LABELS[status])}</p>
-          </div>
-          <span class="history-rate ${status}">${escapeHtml(STATUS_LABELS[status])}</span>
-        </article>`;
+        return `<tr>
+          <td>${escapeHtml(formatLong(date))}</td>
+          <td><span class="status-pill ${status}">${escapeHtml(STATUS_LABELS[status])}</span></td>
+        </tr>`;
       }).join('');
+      els.memberHistoryList.innerHTML = `<table class="history-table">
+        <thead><tr><th>Date</th><th>Status</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
       const summary = `${dates.length} days · ${counts.present} present · ${counts.late} late · ${counts.absent} absent`;
       if (els.historyDialogSub) els.historyDialogSub.textContent = `${student.name} · ${summary}`;
     }
