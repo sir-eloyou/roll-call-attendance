@@ -186,10 +186,10 @@ a:focus-visible {
 }
 
 .footer-icon {
-  width: 96px;
-  height: 96px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .brand-mark svg {
@@ -1644,9 +1644,9 @@ a:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  margin-top: 28px;
-  padding: 22px 0 0;
+  gap: 4px;
+  margin-top: 24px;
+  padding: 16px 0 0;
   border-top: 1px solid var(--line);
   font-size: 13px;
   color: var(--muted);
