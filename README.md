@@ -16,10 +16,6 @@ The website is in `website/public/`. It uses plain HTML, CSS, and JavaScript, wi
 - Download the attendance report as a PDF. Pick one day, a date range, or all marked days. The PDF has a green header, summary cards, one table per day, colored status dots, and page numbers.
 - `website/public/config.js` holds the Supabase project URL and the publishable key. Never put a secret or `service_role` key there.
 
-## Android
-
-The Android app is no longer part of this repository. The website is the only supported app.
-
 ## Render
 
 `render.yaml` is a static site config. It publishes `./website/public`.
