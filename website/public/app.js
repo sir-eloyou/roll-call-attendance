@@ -4063,8 +4063,6 @@
 
     band.addEventListener('mouseenter', () => { paused = true; });
     band.addEventListener('mouseleave', () => { paused = false; });
-    band.addEventListener('focusin', () => { paused = true; });
-    band.addEventListener('focusout', () => { paused = false; });
 
     show(0);
     start();

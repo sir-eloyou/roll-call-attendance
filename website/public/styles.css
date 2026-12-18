@@ -3039,6 +3039,11 @@ h2,
     padding-left: 32px;
   }
 
+  .quote-kicker {
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+  }
+
   .quote-carousel {
     padding-left: 32px;
   }
