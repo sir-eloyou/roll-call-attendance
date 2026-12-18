@@ -2534,3 +2534,15 @@ a:focus-visible {
   color: var(--muted);
   background: var(--surface-soft);
 }
+
+.strip-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.strip-title {
+  font-weight: 700;
+  color: var(--ink);
+  margin-right: 6px;
+}
