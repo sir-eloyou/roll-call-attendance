@@ -183,12 +183,32 @@
                 </button>
                 <button class="btn btn-soft" id="markAllBtn" type="button">All present</button>
                 <button class="btn btn-ghost" id="clearBtn" type="button">Clear</button>
+                <button class="btn btn-ghost" id="selectModeBtn" type="button">Select students</button>
               </div>
             </div>
 
             <div class="progress-wrap" id="progressWrap">
               <div class="progress-track" aria-hidden="true"><span class="progress-fill" id="progressFill"></span></div>
               <span class="progress-label" id="progressLabel">0 of 0 marked</span>
+            </div>
+
+            <div class="bulk-bar" id="bulkBar" hidden>
+              <div class="bulk-bar-top">
+                <strong class="bulk-count" id="bulkCount">No students selected</strong>
+                <div class="bulk-links">
+                  <button class="link-btn" id="bulkSelectAllBtn" type="button">Select all</button>
+                  <button class="link-btn" id="bulkClearSelBtn" type="button">Clear selection</button>
+                  <button class="link-btn" id="bulkDoneBtn" type="button">Done</button>
+                </div>
+              </div>
+              <div class="bulk-actions" role="group" aria-label="Actions for selected students">
+                <button class="bulk-status-btn" type="button" data-bulk-status="present">Present</button>
+                <button class="bulk-status-btn" type="button" data-bulk-status="late">Late</button>
+                <button class="bulk-status-btn" type="button" data-bulk-status="absent">Absent</button>
+                <button class="bulk-status-btn bulk-unmark" type="button" id="bulkUnmarkBtn">Unmark</button>
+                <button class="bulk-status-btn bulk-remove" type="button" id="bulkRemoveBtn">Remove</button>
+              </div>
+              <p class="bulk-note">Tap a student to select or clear them. Mark buttons use the selected day.</p>
             </div>
 
             <ul class="student-list" id="studentList" aria-label="Students"></ul>

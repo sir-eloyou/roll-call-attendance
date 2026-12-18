@@ -10,6 +10,7 @@ The website is in `website/public/`. It uses plain HTML, CSS, and JavaScript, wi
 
 - Sign in with email and password, or with Google or GitHub (when enabled in Supabase).
 - Add students one by one or in bulk (up to 200 in one list).
+- Select several students with **Select students**. Then mark them all Present, Late, Absent, or Unmark them for the chosen day, or remove them from the class.
 - Mark each student as Present, Late, or Absent. Use "Mark all present" for a fast start.
 - Download the attendance report as a PDF. Pick one day, a date range, or all marked days. The PDF has a green header, summary cards, one table per day, colored status dots, and page numbers.
 - `website/public/config.js` holds the Supabase project URL and the publishable key. Never put a secret or `service_role` key there.

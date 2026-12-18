@@ -193,7 +193,15 @@
     exportAllHint: $('exportAllHint'),
     exportHint: $('exportHint'),
     exportCancel: $('exportCancel'),
-    exportSubmit: $('exportSubmit')
+    exportSubmit: $('exportSubmit'),
+    selectModeBtn: $('selectModeBtn'),
+    bulkBar: $('bulkBar'),
+    bulkCount: $('bulkCount'),
+    bulkSelectAllBtn: $('bulkSelectAllBtn'),
+    bulkClearSelBtn: $('bulkClearSelBtn'),
+    bulkDoneBtn: $('bulkDoneBtn'),
+    bulkUnmarkBtn: $('bulkUnmarkBtn'),
+    bulkRemoveBtn: $('bulkRemoveBtn')
   };
 
   const exportScopeInputs = Array.from(document.querySelectorAll('input[name="exportScope"]'));
@@ -282,6 +290,8 @@
   let switchingClass = false;
   let editingStudentId = null;
   let editInFlight = false;
+  let selectionMode = false;
+  const selectedStudentIds = new Set();
 
   function emptyState() {
     return { classes: [], activeClassId: null, students: [], records: {} };
@@ -1047,6 +1057,7 @@
     pendingMarks = 0;
     pendingBulk = false;
     switchingClass = false;
+    clearSelectionState();
     showAuth('signin', message || 'Your session ended. Sign in again.');
   }
 
@@ -1141,8 +1152,10 @@
         return `<button type="button" class="status-btn${active ? ' is-active' : ''}" data-status="${value}" aria-pressed="${active}" title="Mark ${escapeHtml(student.name)} ${STATUS_LABELS[value].toLowerCase()}">${ICONS[value]}<span>${STATUS_LABELS[value]}</span></button>`;
       }).join('');
 
-      return `<li class="student-row" data-id="${escapeHtml(student.id)}" data-status="${status}">
+      const isSelected = selectionMode && selectedStudentIds.has(student.id);
+      return `<li class="student-row${isSelected ? ' is-selected' : ''}" data-id="${escapeHtml(student.id)}" data-status="${status}">
         <div class="student-top">
+          <input type="checkbox" class="row-check" data-action="select" aria-label="Select ${escapeHtml(student.name)}"${isSelected ? ' checked' : ''}>
           <span class="avatar avatar-${avatarTone(student.name)}" aria-hidden="true">${escapeHtml(getInitials(student.name))}</span>
           <div class="student-text">
             <p class="student-name">${escapeHtml(student.name)}</p>
@@ -1194,6 +1207,7 @@
     const canExport = dates.length > 0;
     els.exportTop.disabled = !canExport;
     els.exportHistory.disabled = !canExport;
+    renderBulkBar();
   }
 
   function renderAll() {
@@ -1204,6 +1218,7 @@
     renderDateUI(isToday);
     renderStudentList(record);
     renderSummary();
+    renderBulkBar();
 
     const hasStudents = classStudents().length > 0;
     els.studentList.hidden = !hasStudents;
@@ -1259,6 +1274,7 @@
 
   function setView(view) {
     activeView = view === 'history' ? 'history' : 'attendance';
+    if (activeView === 'history') clearSelectionState();
     const isAttendance = activeView === 'attendance';
 
     els.tabAttendance.classList.toggle('is-active', isAttendance);
@@ -1567,6 +1583,250 @@
       renderAll();
       showToast('Could not clear the marks. Check your connection and try again.');
     }
+  }
+
+  /* ---------- Student bulk actions ---------- */
+
+  function selectedStudents() {
+    return classStudents().filter((student) => selectedStudentIds.has(student.id));
+  }
+
+  function clearSelectionState() {
+    selectionMode = false;
+    selectedStudentIds.clear();
+  }
+
+  function setStudentSelected(studentId, on) {
+    if (!classStudents().some((student) => student.id === studentId)) return;
+    if (on) selectedStudentIds.add(studentId);
+    else selectedStudentIds.delete(studentId);
+
+    const row = findStudentRow(studentId);
+    if (row) {
+      row.classList.toggle('is-selected', on);
+      const check = row.querySelector('.row-check');
+      if (check) check.checked = on;
+    }
+    renderBulkBar();
+  }
+
+  function renderBulkBar() {
+    const students = classStudents();
+    const validIds = new Set(students.map((student) => student.id));
+    for (const id of Array.from(selectedStudentIds)) {
+      if (!validIds.has(id)) selectedStudentIds.delete(id);
+    }
+
+    const busy = isBusy() || classInFlight;
+    if (!selectionMode || !students.length) {
+      els.bulkBar.hidden = true;
+      els.studentList.classList.remove('is-selecting');
+      els.selectModeBtn.hidden = false;
+      els.selectModeBtn.disabled = busy || !students.length;
+      return;
+    }
+
+    const count = selectedStudentIds.size;
+    els.bulkBar.hidden = false;
+    els.selectModeBtn.hidden = true;
+    els.studentList.classList.add('is-selecting');
+
+    els.bulkCount.textContent = count === 0
+      ? 'No students selected'
+      : `${count} ${count === 1 ? 'student' : 'students'} selected`;
+    els.bulkSelectAllBtn.hidden = count === students.length;
+    els.bulkSelectAllBtn.disabled = busy;
+    els.bulkClearSelBtn.disabled = busy || count === 0;
+    els.bulkDoneBtn.disabled = false;
+    els.bulkUnmarkBtn.disabled = busy || count === 0;
+    els.bulkRemoveBtn.disabled = busy || count === 0;
+    els.bulkBar.querySelectorAll('[data-bulk-status]').forEach((button) => {
+      button.disabled = busy || count === 0;
+    });
+  }
+
+  function enterSelectionMode() {
+    if (isBusy() || classInFlight || !classStudents().length) return;
+    selectionMode = true;
+    selectedStudentIds.clear();
+    hideToast();
+    renderAll();
+    const firstCheck = els.studentList.querySelector('.row-check');
+    if (firstCheck) firstCheck.focus({ preventScroll: true });
+  }
+
+  function exitSelectionMode() {
+    clearSelectionState();
+    renderAll();
+  }
+
+  function selectAllStudents() {
+    if (!selectionMode) return;
+    for (const student of classStudents()) selectedStudentIds.add(student.id);
+    renderAll();
+  }
+
+  function clearSelectedStudents() {
+    if (!selectionMode) return;
+    selectedStudentIds.clear();
+    renderAll();
+  }
+
+  async function markSelectedStudents(status) {
+    if (isBusy() || classInFlight) {
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+
+    const students = selectedStudents();
+    if (!students.length) return;
+
+    const targetStatus = STATUSES.includes(status) ? status : null;
+    const date = selectedDate;
+    const record = state.records[date] || {};
+    const changes = students.filter((student) => (record[student.id] || null) !== targetStatus);
+    if (!changes.length) {
+      showToast(targetStatus
+        ? `Selected students are already marked ${STATUS_LABELS[targetStatus].toLowerCase()}.`
+        : 'Selected students are already not marked.');
+      return;
+    }
+    if (!canWrite()) return;
+
+    // Keep the full day record so Undo and a failed save restore every student.
+    const snapshot = cleanRecord(record);
+    const before = { ...record };
+    const nextRecord = { ...record };
+    for (const student of changes) {
+      if (targetStatus) nextRecord[student.id] = targetStatus;
+      else delete nextRecord[student.id];
+    }
+    if (Object.keys(nextRecord).length) state.records[date] = nextRecord;
+    else delete state.records[date];
+    hideToast();
+    clearSelectionState();
+    renderAll();
+
+    const count = changes.length;
+    const message = targetStatus
+      ? `${count} ${count === 1 ? 'student' : 'students'} marked ${STATUS_LABELS[targetStatus].toLowerCase()}.`
+      : `Marks cleared for ${count} ${count === 1 ? 'student' : 'students'}.`;
+
+    if (!isRemote) {
+      const saved = persist();
+      if (saved) {
+        showToast(message, 'Undo', () => restoreRecord(date, snapshot, 'Previous marks restored.'));
+      } else {
+        notifyStorageBlocked();
+      }
+      return;
+    }
+
+    pendingBulk = true;
+    renderAll();
+
+    try {
+      if (targetStatus) {
+        const rows = changes.map((student) => attendanceRow(date, student.id, targetStatus));
+        await apiRequest('attendance?on_conflict=attendance_date,student_id', {
+          method: 'POST',
+          headers: UPSERT_HEADERS,
+          body: JSON.stringify(rows)
+        });
+      } else {
+        const ids = changes.map((student) => student.id);
+        await apiRequest(`attendance?attendance_date=eq.${date}&student_id=in.(${ids.map(encodeURIComponent).join(',')})`, {
+          method: 'DELETE',
+          headers: DELETE_HEADERS
+        });
+      }
+      markRemoteOnline();
+      cacheState();
+      pendingBulk = false;
+      renderAll();
+      showToast(message, 'Undo', () => restoreRecord(date, snapshot, 'Previous marks restored.'));
+    } catch (error) {
+      pendingBulk = false;
+      if (error && error.isAuth) {
+        handleAuthLost();
+        return;
+      }
+      markRemoteOffline();
+      setRecordLocal(date, before);
+      cacheState();
+      renderAll();
+      showToast('Could not update the selected students. Check your connection and try again.');
+    }
+  }
+
+  function requestBulkRemove() {
+    if (isBusy() || classInFlight) {
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+
+    const students = selectedStudents();
+    if (!students.length) return;
+    const count = students.length;
+
+    openConfirm({
+      title: count === 1 ? `Remove ${students[0].name}?` : `Remove ${count} students?`,
+      message: 'Their attendance records will also be removed. This cannot be undone.',
+      confirmLabel: count === 1 ? 'Remove student' : `Remove ${count} students`,
+      onConfirm: () => removeSelectedStudents(students.map((student) => student.id))
+    });
+  }
+
+  async function removeSelectedStudents(ids) {
+    if (!ids.length) return;
+    if (isBusy() || classInFlight) {
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+    if (!canWrite()) return;
+
+    if (isRemote) {
+      try {
+        await apiRequest(`students?id=in.(${ids.map(encodeURIComponent).join(',')})`, {
+          method: 'DELETE',
+          headers: DELETE_HEADERS
+        });
+      } catch (error) {
+        if (error && error.isAuth) {
+          handleAuthLost();
+          return;
+        }
+        markRemoteOffline();
+        showToast('Could not remove the students. Check your connection and try again.');
+        return;
+      }
+    }
+
+    const removeIds = new Set(ids);
+    state.students = state.students.filter((item) => !removeIds.has(item.id));
+    for (const date of Object.keys(state.records)) {
+      for (const id of removeIds) delete state.records[date][id];
+      if (Object.keys(state.records[date]).length === 0) delete state.records[date];
+    }
+
+    hideToast();
+    clearSelectionState();
+    const message = removeIds.size === 1
+      ? '1 student removed from the class.'
+      : `${removeIds.size} students removed from the class.`;
+
+    if (isRemote) {
+      markRemoteOnline();
+      cacheState();
+      renderAll();
+      showToast(message);
+      return;
+    }
+
+    const saved = persist();
+    renderAll();
+    if (saved) showToast(message);
+    else notifyStorageBlocked();
   }
 
   function requestRemoveStudent(studentId) {
@@ -2185,6 +2445,7 @@
     }
 
     hideToast();
+    clearSelectionState();
     state.activeClassId = classId;
     cacheState();
     renderClassBar();
@@ -3016,9 +3277,22 @@
       clearBulkError();
     });
 
+    els.studentList.addEventListener('change', (event) => {
+      const check = event.target.closest('.row-check');
+      if (!check || !selectionMode) return;
+      const row = check.closest('.student-row');
+      if (row) setStudentSelected(row.dataset.id, check.checked);
+    });
+
     els.studentList.addEventListener('click', (event) => {
       const row = event.target.closest('.student-row');
       if (!row) return;
+
+      if (selectionMode) {
+        if (event.target.closest('.row-check')) return;
+        setStudentSelected(row.dataset.id, !selectedStudentIds.has(row.dataset.id));
+        return;
+      }
 
       if (event.target.closest('[data-action="edit"]')) {
         openEditDialog(row.dataset.id);
@@ -3036,6 +3310,15 @@
 
     els.markAllBtn.addEventListener('click', markAllPresent);
     els.clearBtn.addEventListener('click', requestClearDay);
+    els.selectModeBtn.addEventListener('click', enterSelectionMode);
+    els.bulkDoneBtn.addEventListener('click', exitSelectionMode);
+    els.bulkSelectAllBtn.addEventListener('click', selectAllStudents);
+    els.bulkClearSelBtn.addEventListener('click', clearSelectedStudents);
+    els.bulkUnmarkBtn.addEventListener('click', () => markSelectedStudents(null));
+    els.bulkRemoveBtn.addEventListener('click', requestBulkRemove);
+    els.bulkBar.querySelectorAll('[data-bulk-status]').forEach((button) => {
+      button.addEventListener('click', () => markSelectedStudents(button.dataset.bulkStatus));
+    });
     els.toastAction.addEventListener('click', () => {
       const action = toastCallback;
       hideToast();
