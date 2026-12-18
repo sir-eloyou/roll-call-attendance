@@ -1,34 +1,68 @@
-# Roll Call
+# 📋 Roll Call
 
-A class attendance app for churches and classes. Make a class, add members, mark attendance for each day, and download a PDF report.
+**A simple attendance book for classes and church groups.** Make a class, add members, mark attendance for each day, and download a PDF report.
 
-Live website: https://roll-call-attendance-three.vercel.app/
+[![Live site](https://img.shields.io/badge/Live%20site-roll--call--attendance--three.vercel.app-263b6b?style=for-the-badge&logo=vercel&logoColor=white)](https://roll-call-attendance-three.vercel.app/)
 
-## Stack
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=0b1f33)](https://react.dev/)
+[![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20Database-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Vercel](https://img.shields.io/badge/Vercel-Deployed-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com/)
 
-- Vite + React
-- Supabase for sign-in and data
-- Vercel for hosting
+---
 
-## Run locally
+## ✨ Features
+
+| | Feature |
+| --- | --- |
+| 🔐 | Sign in with email and password, or with Google. |
+| 🔁 | Forgot password flow with a reset form. |
+| 🏫 | Create, rename, and delete classes. |
+| 👥 | Add members one by one or in bulk. |
+| ✅ | Mark **Present**, **Late**, or **Absent** for each day. |
+| ⚡ | Mark all present, clear a day, or mark selected members at once. |
+| 🔎 | Search and sort members, add member notes and day notes, and view per-member history. |
+| 📶 | Offline attendance queue that syncs when the connection returns. |
+| 💬 | Animated shepherding quotes on the sign-in screen and in the app. |
+| 📄 | PDF reports for all marked days, one day, a date range, or one member with a date range. |
+| 👤 | Account email, profile icon, and sign out in the header. |
+| 🕊️ | Church-inspired design with cream, deep blue, and gold colors. |
+
+---
+
+## 🧰 Stack
+
+- ⚡ **Vite + React** for the site
+- 🗄️ **Supabase** for sign-in and data
+- ☁️ **Vercel** for hosting
+
+---
+
+## 🚀 Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the local URL shown by Vite.
+Open the local URL that Vite shows.
 
-The app uses the public Supabase connection values from `src/main.jsx`. To use other values, copy `.env.example` to `.env.local` and fill in:
+---
+
+## 🔐 Environment
+
+The app uses the public Supabase connection values in `src/main.jsx`. To use other values, copy `.env.example` to `.env.local` and fill in:
 
 ```bash
 VITE_SUPABASE_URL=
 VITE_SUPABASE_PUBLISHABLE_KEY=
 ```
 
-Never put a secret or `service_role` key in the browser env vars.
+> ⚠️ Never put a secret or `service_role` key in browser env vars.
 
-## Build
+---
+
+## 📦 Build
 
 ```bash
 npm run build
@@ -37,33 +71,37 @@ npm run preview
 
 The built site is in `dist/`.
 
-## Features
+---
 
-- Sign in with email and password, or with Google.
-- Forgot password flow.
-- Create, rename, and delete classes.
-- Add members one by one or in bulk.
-- Mark Present, Late, or Absent per day. Mark all present, clear a day, or mark selected members.
-- Search, sort, notes, day notes, and per-member history.
-- Offline attendance queue that syncs when the connection returns.
-- Animated shepherding quotes on the sign-in screen and in the app.
-- PDF reports for all marked days, one day, a date range, or one member with a date range.
+## ☁️ Deploy on Vercel
 
-## Deploy on Vercel
+The live site is deployed at **https://roll-call-attendance-three.vercel.app/**.
 
-Import this GitHub repo in Vercel. Vercel uses `vercel.json` and runs:
+Vercel uses `vercel.json` and runs:
 
 - Build command: `npm run build`
 - Output directory: `dist`
 
-For Google sign-in on the Vercel domain, add the Vercel URL and its redirect URL in the Supabase dashboard under Authentication > URL Configuration.
+For Google sign-in and email links on the Vercel domain, add the site URL and redirect URL in Supabase under **Authentication → URL Configuration**.
 
-## Project files
+---
 
-- `index.html`: Vite entry page.
-- `src/main.jsx`: React entry and public Supabase config.
-- `src/App.jsx`: React shell that mounts the app markup and starts the app logic.
-- `src/legacy/app.html`: Existing app markup.
-- `src/legacy/app.js`: App logic, Supabase calls, offline queue, and PDF builder.
-- `src/styles.css`: App styles.
-- `public/`: Brand icon and bundled fonts.
+## 📁 Project files
+
+- 📄 `index.html` — Vite entry page.
+- ⚛️ `src/main.jsx` — React entry and public Supabase config.
+- 🧩 `src/App.jsx` — React shell that mounts the app markup and starts the app logic.
+- 🏗️ `src/legacy/app.html` — Existing app markup.
+- 🧠 `src/legacy/app.js` — App logic, Supabase calls, offline queue, and PDF builder.
+- 🎨 `src/styles.css` — App styles.
+- 🖼️ `public/` — Brand icon and bundled fonts.
+- ⚙️ `vercel.json` — Vercel build settings.
+
+---
+
+## 👤 Author
+
+**Angelo Caringal**
+
+- 📧 [angelobcaringal@gmail.com](mailto:angelobcaringal@gmail.com)
+- 💻 [github.com/sir-eloyou/roll-call-attendance](https://github.com/sir-eloyou/roll-call-attendance)
