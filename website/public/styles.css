@@ -2574,3 +2574,23 @@ a:focus-visible {
 .export-member select {
   width: 100%;
 }
+
+.auth-forgot {
+  margin: -4px 0 12px;
+  text-align: right;
+}
+
+.auth-forgot button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-forgot button:hover {
+  text-decoration: underline;
+}

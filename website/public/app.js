@@ -67,6 +67,15 @@
       toggle: 'Already have an account?',
       toggleLabel: 'Sign in',
       passwordAutocomplete: 'new-password'
+    },
+    reset: {
+      eyebrow: 'Reset password',
+      title: 'Choose a new password',
+      lede: 'Enter a new password for your Roll Call account.',
+      submit: 'Update password',
+      toggle: '',
+      toggleLabel: '',
+      passwordAutocomplete: 'new-password'
     }
   };
 
@@ -96,6 +105,14 @@
     authPasswordToggle: $('authPasswordToggle'),
     authEmailField: $('authEmailField'),
     authPasswordField: $('authPasswordField'),
+    authPasswordLabel: $('authPasswordLabel'),
+    authConfirmField: $('authConfirmField'),
+    authConfirm: $('authConfirm'),
+    authForgotRow: $('authForgotRow'),
+    authForgot: $('authForgot'),
+    authSocial: $('authSocial'),
+    authDivider: $('authDivider'),
+    authSwitch: $('authSwitch'),
     authError: $('authError'),
     authMessage: $('authMessage'),
     authSubmit: $('authSubmit'),
@@ -707,6 +724,9 @@
     if (raw.includes('rate') || raw.includes('too many') || raw.includes('security purposes')) {
       return 'Too many tries. Wait a minute and try again.';
     }
+    if (raw.includes('expired') || code === 'otp_expired') {
+      return 'That link is old or already used. Request a new one.';
+    }
     if (raw.includes('could not reach')) return error.message;
     if (error && error.isAuth) return 'Sign in failed. Check your email and password.';
     return 'Something went wrong. Check your connection and try again.';
@@ -755,12 +775,14 @@
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const accessToken = query.get('access_token') || hash.get('access_token');
     const refreshToken = query.get('refresh_token') || hash.get('refresh_token');
+    const redirectType = query.get('type') || hash.get('type') || '';
     if (accessToken && refreshToken) {
       return {
         tokens: {
           access_token: accessToken,
           refresh_token: refreshToken,
-          expires_in: query.get('expires_in') || hash.get('expires_in')
+          expires_in: query.get('expires_in') || hash.get('expires_in'),
+          type: redirectType
         }
       };
     }
@@ -770,7 +792,7 @@
     const code = params.get('code');
     const error = params.get('error_description') || params.get('error');
     const errorCode = params.get('error_code') || '';
-    if (code || error || errorCode) return { params: { code, error, errorCode } };
+    if (code || error || errorCode) return { params: { code, error, errorCode, type: redirectType } };
     return null;
   }
 
@@ -919,6 +941,33 @@
     } catch (error) {
       setAuthMessage('');
       setAuthError('That confirmation link is old or already used. Sign in with your email and password.');
+      return false;
+    }
+  }
+
+  async function completePasswordRecovery(tokens) {
+    resetOAuthBusy();
+    showAuth('reset');
+    setAuthMessage('Checking your reset link…');
+    try {
+      const user = await authRequest('user', { method: 'GET', token: tokens.access_token });
+      if (!user || typeof user.id !== 'string') throw new Error('Could not check the reset link.');
+      if (!setSessionFromAuth({
+        access_token: tokens.access_token,
+        refresh_token: tokens.refresh_token,
+        expires_in: tokens.expires_in,
+        user
+      })) {
+        throw new Error('Could not check the reset link.');
+      }
+      setAuthMessage('');
+      els.authEmail.value = user.email || '';
+      els.authPassword.focus();
+      return true;
+    } catch (error) {
+      setAuthMessage('');
+      showAuth('signin');
+      setAuthError('That reset link is old or already used. Request a new one.');
       return false;
     }
   }
@@ -2892,7 +2941,8 @@
   }
 
   function applyAuthMode(mode) {
-    authMode = mode === 'signup' ? 'signup' : 'signin';
+    authMode = mode === 'signup' ? 'signup' : mode === 'reset' ? 'reset' : 'signin';
+    const isReset = authMode === 'reset';
     setPasswordVisible(false);
     const copy = AUTH_COPY[authMode];
     els.authEyebrow.textContent = copy.eyebrow;
@@ -2902,6 +2952,14 @@
     els.authSwitchText.textContent = copy.toggle;
     els.authToggle.textContent = copy.toggleLabel;
     els.authPassword.setAttribute('autocomplete', copy.passwordAutocomplete);
+    els.authPasswordLabel.textContent = isReset ? 'New password' : 'Password';
+    els.authPassword.placeholder = isReset ? 'At least 6 characters' : 'At least 6 characters';
+    els.authEmailField.hidden = isReset;
+    els.authConfirmField.hidden = !isReset;
+    els.authForgotRow.hidden = isReset;
+    els.authSocial.hidden = isReset;
+    els.authDivider.hidden = isReset;
+    els.authSwitch.hidden = isReset;
     setAuthError('');
   }
 
@@ -2926,12 +2984,13 @@
     event.preventDefault();
     if (authBusy) return;
 
+    const isReset = authMode === 'reset';
     const email = els.authEmail.value.trim().toLowerCase();
     const password = els.authPassword.value;
     setAuthError('');
     setAuthMessage('');
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!isReset && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setAuthError('Please enter a valid email address.');
       els.authEmail.focus();
       return;
@@ -2941,13 +3000,28 @@
       els.authPassword.focus();
       return;
     }
+    if (isReset && password !== els.authConfirm.value) {
+      setAuthError('The two passwords do not match.');
+      els.authConfirm.focus();
+      return;
+    }
 
     authBusy = true;
     els.authSubmit.disabled = true;
-    els.authSubmit.textContent = authMode === 'signup' ? 'Creating account…' : 'Signing in…';
+    els.authSubmit.textContent = authMode === 'signup' ? 'Creating account…' : isReset ? 'Updating password…' : 'Signing in…';
 
     try {
-      if (authMode === 'signup') {
+      if (isReset) {
+        await authRequest('user', {
+          method: 'PUT',
+          token: session ? session.accessToken : '',
+          body: { password }
+        });
+        els.authPassword.value = '';
+        els.authConfirm.value = '';
+        await enterApp();
+        showToast('Password updated. You are signed in.');
+      } else if (authMode === 'signup') {
         const data = await authRequest('signup', { body: { email, password } });
         if (data && data.access_token && setSessionFromAuth(data)) {
           els.authPassword.value = '';
@@ -2974,7 +3048,35 @@
     } finally {
       authBusy = false;
       els.authSubmit.disabled = false;
-      els.authSubmit.textContent = AUTH_COPY[authMode].submit;
+      if (!els.authScreen.hidden) els.authSubmit.textContent = AUTH_COPY[authMode].submit;
+    }
+  }
+
+  async function requestPasswordReset() {
+    if (authBusy) return;
+    const email = els.authEmail.value.trim().toLowerCase();
+    setAuthError('');
+    setAuthMessage('');
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setAuthError('Enter your email first, then choose Forgot password.');
+      els.authEmail.focus();
+      return;
+    }
+
+    authBusy = true;
+    els.authSubmit.disabled = true;
+    els.authSubmit.textContent = 'Sending…';
+    try {
+      const redirect = `${window.location.origin}${window.location.pathname}`;
+      await authRequest(`recover?redirect_to=${encodeURIComponent(redirect)}`, { body: { email } });
+      setAuthMessage('If this email has an account, a reset link is on its way. Open it to set a new password.');
+    } catch (error) {
+      setAuthError(authErrorMessage(error));
+    } finally {
+      authBusy = false;
+      els.authSubmit.disabled = false;
+      if (!els.authScreen.hidden) els.authSubmit.textContent = AUTH_COPY[authMode].submit;
     }
   }
 
@@ -3659,6 +3761,8 @@
     });
     els.authEmail.addEventListener('input', () => setAuthError(''));
     els.authPassword.addEventListener('input', () => setAuthError(''));
+    els.authConfirm.addEventListener('input', () => setAuthError(''));
+    els.authForgot.addEventListener('click', requestPasswordReset);
     els.authPasswordToggle.addEventListener('click', () => {
       setPasswordVisible(els.authPassword.type === 'password');
       els.authPassword.focus();
@@ -3932,7 +4036,11 @@
         // The tokens stay out of the address bar when the browser allows it.
       }
       if (redirect.tokens) {
-        await completeEmailConfirmation(redirect.tokens);
+        if (redirect.tokens.type === 'recovery') await completePasswordRecovery(redirect.tokens);
+        else await completeEmailConfirmation(redirect.tokens);
+      } else if (redirect.params.type === 'recovery') {
+        showAuth('signin');
+        setAuthError('That reset link is old or already used. Request a new one.');
       } else {
         await completeOAuth(redirect.params);
       }
