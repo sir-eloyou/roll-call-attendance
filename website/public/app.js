@@ -498,8 +498,15 @@
 
     savePendingQueue(remaining);
     if (remaining.length === 0) {
-      markRemoteOnline();
-      cacheState();
+      try {
+        state = await fetchRemoteState();
+        markRemoteOnline();
+        cacheState();
+        renderAll();
+        renderClassBar();
+      } catch (refreshError) {
+        markRemoteOffline();
+      }
       if (syncedAny) showToast('Offline changes synced.');
     }
   }
