@@ -2896,7 +2896,59 @@ h2,
   letter-spacing: 0.04em;
 }
 
+/* ---------- Intro export action ---------- */
+
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 28px;
+}
+
+.intro-copy {
+  min-width: 0;
+}
+
+.export-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 18px;
+  border-color: #9a7a32;
+  background: linear-gradient(180deg, #c4a256, var(--gold));
+  color: #17264a;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 10px 22px rgba(176, 141, 63, 0.24);
+}
+
+.export-cta svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+.export-cta:hover:not(:disabled) {
+  border-color: var(--red-dark);
+  background: var(--red-dark);
+  color: #fffdf8;
+}
+
 @media (max-width: 640px) {
+  .intro {
+    align-items: stretch;
+  }
+
+  .intro-copy {
+    width: 100%;
+  }
+
+  .export-cta {
+    width: 100%;
+  }
+
   .footer {
     padding: 18px 16px 14px;
     text-align: center;

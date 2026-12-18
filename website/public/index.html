@@ -7,7 +7,7 @@
   <title>Roll Call — Attendance Book</title>
   <meta name="description" content="A simple attendance book for your class members. Mark present, late, or absent, then download a PDF report for one day or a date range.">
   <link rel="icon" href="icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261218c">
+  <link rel="stylesheet" href="styles.css?v=20261218d">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -66,10 +66,6 @@
         <span class="save-dot" aria-hidden="true"></span>
         <span id="saveText">Connecting to database…</span>
       </span>
-      <button class="btn btn-outline" id="exportTop" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-        <span>Download PDF</span>
-      </button>
     </div>
 
     <div class="page-inner">
@@ -89,9 +85,15 @@
 
     <main id="main">
       <section class="intro" aria-labelledby="pageTitle">
-        <p class="eyebrow" id="dateEyebrow">Today</p>
-        <h1 id="pageTitle">Who's in class <em>today?</em></h1>
-        <p class="lede">Tap a name to mark present, late, or absent. Your changes save as you go.</p>
+        <div class="intro-copy">
+          <p class="eyebrow" id="dateEyebrow">Today</p>
+          <h1 id="pageTitle">Who's in class <em>today?</em></h1>
+          <p class="lede">Tap a name to mark present, late, or absent. Your changes save as you go.</p>
+        </div>
+        <button class="btn export-cta" id="exportTop" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>Download PDF</span>
+        </button>
       </section>
 
       <section class="stats" aria-label="Attendance summary for the selected day">
@@ -508,6 +510,6 @@
   </dialog>
 
   <script src="config.js"></script>
-  <script src="app.js?v=20261218c"></script>
+  <script src="app.js?v=20261218d"></script>
 </body>
 </html>
