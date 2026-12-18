@@ -18,9 +18,7 @@ The website is in `website/public/`. It uses plain HTML, CSS, and JavaScript, wi
 
 ## Android
 
-`android/` holds a WebView wrapper for the website. `android/build.sh` copies `website/public/` into the app and builds `dist/RollCall.apk` without Gradle.
-
-Signing files (`android/keystore.properties`, `android/keystore/`) are not in this repository. Add them locally to sign a release build. The native export path still saves CSV.
+The Android app is no longer part of this repository. The website is the only supported app.
 
 ## Render
 
