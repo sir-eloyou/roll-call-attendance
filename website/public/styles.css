@@ -184,7 +184,7 @@ a:focus-visible {
   height: 44px;
   border-radius: 0;
   color: #fff;
-  background: linear-gradient(115deg, var(--red) 0 64%, #f04b6e 64% 76%, var(--red) 76% 100%);
+  background: var(--red);
 }
 
 .brand-mark svg {
