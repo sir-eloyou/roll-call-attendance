@@ -1,6 +1,6 @@
 # 📋 Roll Call
 
-**A simple attendance book for classes and church groups.** Make a class, add members, mark attendance for each day, and download a PDF report.
+**A simple attendance book for LDS wards, classes, and quorums.** Create a class or quorum, add members, mark attendance, share member access codes, and use dynamic QR passes for teacher scan.
 
 [![Live site](https://img.shields.io/badge/Live%20site-myrollcall.vercel.app-263b6b?style=for-the-badge&logo=vercel&logoColor=white)](https://myrollcall.vercel.app/)
 
@@ -15,25 +15,32 @@
 
 | | Feature |
 | --- | --- |
-| 🔐 | Sign in with email and password, or with Google. |
+| 🔐 | Teacher or leader sign in with email and password, or with Google. |
 | 🔁 | Forgot password flow with a reset form. |
-| 🏫 | Create, rename, and delete classes. |
+| 🏫 | Create, rename, and delete classes or quorums. |
+| 📋 | Copy members from an existing class or quorum when creating a new one. Attendance starts fresh. |
 | 👥 | Add members one by one or in bulk. |
-| ✅ | Mark **Present**, **Late**, or **Absent** for each day. |
+| 🎟️ | Member access codes for each member. Teachers can copy codes one by one or all at once. |
+| 🙋 | Member sign in with an access code. |
+| 📱 | Member profile with classes or quorums, attendance summary, and attendance history. |
+| 🔄 | Dynamic member pass QR that refreshes every 25 seconds and expires after 45 seconds. |
+| 📷 | Teacher Scan with camera scanner. Checks class membership, pass expiry, one-time use, and duplicate marks. |
+| ✅ | Mark **Present**, **Late**, or **Absent** for each meeting. |
 | ⚡ | Mark all present, clear a day, or mark selected members at once. |
 | 🔎 | Search and sort members, add member notes and day notes, and view per-member history. |
 | 📶 | Offline attendance queue that syncs when the connection returns. |
-| 💬 | Animated shepherding quotes on the sign-in screen and in the app. |
+| 💬 | Animated conference quotes on the sign-in screen and in the app. |
 | 📄 | PDF reports for all marked days, one day, a date range, or one member with a date range. |
 | 👤 | Account email, profile icon, and sign out in the header. |
-| 🕊️ | Church-inspired design with cream, deep blue, and gold colors. |
+| 🕊️ | LDS-inspired design with clean white pages, red accents, and blue and gold touches. |
 
 ---
 
 ## 🧰 Stack
 
 - ⚡ **Vite + React** for the site
-- 🗄️ **Supabase** for sign-in and data
+- 🗄️ **Supabase** for sign-in, members, QR tokens, and attendance data
+- 🔳 **qrcode** and **jsQR** for the dynamic pass and camera scanner
 - ☁️ **Vercel** for hosting
 
 ---
@@ -73,6 +80,25 @@ The built site is in `dist/`.
 
 ---
 
+## 🎟️ Member passes and Teacher Scan
+
+1. Sign in as a teacher or leader.
+2. Open **Member codes** to get each member's 8-character access code.
+3. The member opens **Sign in with member access code** and enters the code.
+4. The member sees **My Attendance Pass**. The pass refreshes every 25 seconds and expires after 45 seconds.
+5. The teacher opens **Teacher scan**, picks the class or quorum and meeting date, then scans the member's pass.
+6. The app records **Present** or **Late**. It rejects expired, used, wrong-class, and already-marked passes.
+
+**Supabase setup**
+
+- `members` stores member names and access codes.
+- `member_sessions` stores member portal sessions.
+- `attendance_qr_tokens` stores short-lived, one-time passes.
+- `students.member_id` links class or quorum roster rows to one member record, so copied members share the same code and pass.
+- Public RPC functions: `member_login`, `member_profile`, `member_issue_qr`, and `claim_attendance_by_qr`.
+
+---
+
 ## ☁️ Deploy on Vercel
 
 The live site is deployed at **https://myrollcall.vercel.app/**.
@@ -91,8 +117,8 @@ For Google sign-in and email links on the Vercel domain, add the site URL and re
 - 📄 `index.html` — Vite entry page.
 - ⚛️ `src/main.jsx` — React entry and public Supabase config.
 - 🧩 `src/App.jsx` — React shell that mounts the app markup and starts the app logic.
-- 🏗️ `src/legacy/app.html` — Existing app markup.
-- 🧠 `src/legacy/app.js` — App logic, Supabase calls, offline queue, and PDF builder.
+- 🏗️ `src/legacy/app.html` — App markup, member portal, and dialogs.
+- 🧠 `src/legacy/app.js` — App logic, Supabase calls, member portal, QR scanner, offline queue, and PDF builder.
 - 🎨 `src/styles.css` — App styles.
 - 🖼️ `public/` — Brand icon and bundled fonts.
 - ⚙️ `vercel.json` — Vercel build settings.

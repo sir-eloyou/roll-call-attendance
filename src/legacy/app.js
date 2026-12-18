@@ -1,11 +1,15 @@
+import QRCode from 'qrcode';
+import jsQR from 'jsqr';
+
 (() => {
   'use strict';
 
   const STORAGE_KEY = 'rollcall-attendance-v2';
   const SESSION_KEY = 'rollcall-session-v1';
+  const MEMBER_SESSION_KEY = 'rollcall-member-session-v1';
   const OAUTH_KEY = 'rollcall-oauth-v1';
   const OAUTH_REDIRECT = 'rollcall://auth-callback';
-  const DEFAULT_CLASS_NAME = 'My Class';
+  const DEFAULT_CLASS_NAME = 'My Class or Quorum';
   const STATUSES = ['present', 'late', 'absent'];
   const STATUS_LABELS = {
     present: 'Present',
@@ -23,6 +27,7 @@
   const apiKey = isRemote ? String(remoteConfig.supabaseKey) : '';
 
   const JSON_HEADERS = { 'Content-Type': 'application/json', Prefer: 'return=minimal' };
+  const REP_HEADERS = { 'Content-Type': 'application/json', Prefer: 'return=representation' };
   const UPSERT_HEADERS = { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' };
   const DELETE_HEADERS = { Prefer: 'return=minimal' };
 
@@ -76,6 +81,15 @@
       toggle: '',
       toggleLabel: '',
       passwordAutocomplete: 'new-password'
+    },
+    member: {
+      eyebrow: 'Member access',
+      title: 'Open your attendance record',
+      lede: 'Enter the member access code from your teacher or leader.',
+      submit: 'Open my record',
+      toggle: 'Teacher or leader?',
+      toggleLabel: 'Sign in with email',
+      passwordAutocomplete: 'current-password'
     }
   };
 
@@ -118,11 +132,31 @@
     authSubmit: $('authSubmit'),
     authSwitchText: $('authSwitchText'),
     authToggle: $('authToggle'),
+    authMemberBtn: $('authMemberBtn'),
+    authMemberSwitch: $('authMemberSwitch'),
+    authMemberField: $('authMemberField'),
+    authMemberCode: $('authMemberCode'),
     oauthGoogle: $('oauthGoogle'),
     appPage: $('appPage'),
+    memberPortal: $('memberPortal'),
+    memberPortalName: $('memberPortalName'),
+    memberSignOutBtn: $('memberSignOutBtn'),
+    memberGreeting: $('memberGreeting'),
+    memberStatPresent: $('memberStatPresent'),
+    memberStatLate: $('memberStatLate'),
+    memberStatAbsent: $('memberStatAbsent'),
+    memberStatTotal: $('memberStatTotal'),
+    memberQrCanvas: $('memberQrCanvas'),
+    memberQrStatus: $('memberQrStatus'),
+    memberQrRefreshBtn: $('memberQrRefreshBtn'),
+    memberQrError: $('memberQrError'),
+    memberClassList: $('memberClassList'),
+    memberAttendanceList: $('memberAttendanceList'),
     classBar: $('classBar'),
     classSelect: $('classSelect'),
     newClassBtn: $('newClassBtn'),
+    scanOpenBtn: $('scanOpenBtn'),
+    memberCodesBtn: $('memberCodesBtn'),
     renameClassBtn: $('renameClassBtn'),
     deleteClassBtn: $('deleteClassBtn'),
     accountEmail: $('accountEmail'),
@@ -205,6 +239,35 @@
     classError: $('classError'),
     classCancel: $('classCancel'),
     classSubmit: $('classSubmit'),
+    classCopyBox: $('classCopyBox'),
+    classStartEmpty: $('classStartEmpty'),
+    classStartCopy: $('classStartCopy'),
+    classCopyFields: $('classCopyFields'),
+    classCopySource: $('classCopySource'),
+    classCopySelectAll: $('classCopySelectAll'),
+    classCopyClear: $('classCopyClear'),
+    classCopyCount: $('classCopyCount'),
+    classCopyList: $('classCopyList'),
+    classCopyHint: $('classCopyHint'),
+    codesDialog: $('codesDialog'),
+    codesDialogSub: $('codesDialogSub'),
+    codesList: $('codesList'),
+    codesCopyAllBtn: $('codesCopyAllBtn'),
+    codesCloseBtn: $('codesCloseBtn'),
+    scanDialog: $('scanDialog'),
+    scanClass: $('scanClass'),
+    scanDate: $('scanDate'),
+    scanStatus: $('scanStatus'),
+    scanVideo: $('scanVideo'),
+    scanCanvas: $('scanCanvas'),
+    scanPlaceholder: $('scanPlaceholder'),
+    scanResult: $('scanResult'),
+    scanResultTitle: $('scanResultTitle'),
+    scanResultText: $('scanResultText'),
+    scanStartBtn: $('scanStartBtn'),
+    scanStopBtn: $('scanStopBtn'),
+    scanCloseBtn: $('scanCloseBtn'),
+    scanError: $('scanError'),
     openBulkBtn: $('openBulkBtn'),
     bulkDialog: $('bulkDialog'),
     bulkForm: $('bulkForm'),
@@ -330,8 +393,26 @@
   let selectionMode = false;
   const selectedStudentIds = new Set();
 
+  // Member portal and dynamic QR state.
+  let memberSession = null;
+  let memberProfileData = null;
+  let memberQrExpiresAt = 0;
+  let memberQrRefreshAt = 0;
+  let memberQrTimer = null;
+  let memberPollTimer = null;
+  let memberQrBusy = false;
+
+  // Teacher scanner state.
+  let scanStream = null;
+  let scanLoopTimer = null;
+  let scanInFlight = false;
+  let scanLastToken = '';
+  let scanLastAt = 0;
+  let scanLastRaw = '';
+  let scanLastRawAt = 0;
+
   function emptyState() {
-    return { classes: [], activeClassId: null, students: [], records: {}, dayNotes: {} };
+    return { classes: [], activeClassId: null, students: [], members: [], records: {}, dayNotes: {} };
   }
 
   function cacheKey() {
@@ -367,8 +448,22 @@
           name,
           roll: typeof item.roll === 'string' ? item.roll.trim().slice(0, 20) : '',
           class_id: classId,
-          note: typeof item.note === 'string' ? item.note.trim().slice(0, 500) : ''
+          note: typeof item.note === 'string' ? item.note.trim().slice(0, 500) : '',
+          member_id: typeof item.member_id === 'string' ? item.member_id : ''
         });
+      }
+    }
+
+    const members = [];
+    const seenMembers = new Set();
+    if (data && Array.isArray(data.members)) {
+      for (const item of data.members) {
+        if (!item || typeof item.id !== 'string' || typeof item.name !== 'string') continue;
+        const id = item.id.slice(0, 80);
+        const accessCode = typeof item.access_code === 'string' ? item.access_code : '';
+        if (!id || !accessCode || seenMembers.has(id)) continue;
+        seenMembers.add(id);
+        members.push({ id, name: item.name.trim().slice(0, 60), access_code: accessCode });
       }
     }
 
@@ -404,7 +499,7 @@
       }
     }
 
-    return { classes, activeClassId, students, records, dayNotes };
+    return { classes, activeClassId, students, members, records, dayNotes };
   }
 
   function loadState() {
@@ -1027,6 +1122,51 @@
     return text ? JSON.parse(text) : null;
   }
 
+  async function rpcRequest(name, body, options = {}) {
+    const headers = {
+      apikey: apiKey,
+      'Content-Type': 'application/json'
+    };
+    let token = '';
+    if (options.auth === 'teacher') token = await ensureFreshSession();
+    else if (options.token) token = options.token;
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    let response;
+    try {
+      response = await fetch(`${apiBase}/rpc/${name}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body || {})
+      });
+    } catch (error) {
+      throw new Error('Could not reach the server. Check your internet connection.');
+    }
+
+    let data = null;
+    try {
+      const text = await response.text();
+      data = text ? JSON.parse(text) : null;
+    } catch (error) {
+      data = null;
+    }
+
+    if (!response.ok) {
+      const raw = (data && (data.message || data.error_description || data.error || data.msg)) || '';
+      const error = new Error(raw || `Request failed (${response.status}).`);
+      error.status = response.status;
+      if (response.status === 401 && options.auth === 'teacher') error.isAuth = true;
+      throw error;
+    }
+
+    return data;
+  }
+
+  function formatMemberCode(code) {
+    const clean = String(code || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    return clean.length === 8 ? `${clean.slice(0, 4)}-${clean.slice(4)}` : clean;
+  }
+
   function attendanceRow(date, studentId, status) {
     return {
       attendance_date: date,
@@ -1037,11 +1177,12 @@
   }
 
   async function fetchRemoteState() {
-    const [classRows, studentRows, attendanceRows, dayNoteRows] = await Promise.all([
+    const [classRows, studentRows, attendanceRows, dayNoteRows, memberRows] = await Promise.all([
       apiRequest('classes?select=id,name,created_at&order=created_at.asc,id.asc'),
-      apiRequest('students?select=id,name,roll,note,class_id,created_at&order=created_at.asc,id.asc'),
+      apiRequest('students?select=id,name,roll,note,class_id,member_id,created_at&order=created_at.asc,id.asc'),
       apiRequest('attendance?select=attendance_date,student_id,status'),
-      apiRequest('day_notes?select=class_id,note_date,note')
+      apiRequest('day_notes?select=class_id,note_date,note'),
+      apiRequest('members?select=id,name,access_code&order=created_at.asc')
     ]);
 
     let classes = (Array.isArray(classRows) ? classRows : []).map((row) => ({
@@ -1068,7 +1209,16 @@
         name: row.name,
         roll: row.roll || '',
         class_id: row.class_id,
-        note: row.note || ''
+        note: row.note || '',
+        member_id: row.member_id || ''
+      }));
+
+    const members = (Array.isArray(memberRows) ? memberRows : [])
+      .filter((row) => row && typeof row.id === 'string' && typeof row.access_code === 'string')
+      .map((row) => ({
+        id: row.id,
+        name: row.name || '',
+        access_code: row.access_code
       }));
 
     const validIds = new Set(students.map((student) => student.id));
@@ -1094,7 +1244,7 @@
     const previousActive = state.activeClassId;
     const activeClassId = classIds.has(previousActive) ? previousActive : classes[0].id;
 
-    return { classes, activeClassId, students, records, dayNotes };
+    return { classes, activeClassId, students, members, records, dayNotes };
   }
 
   /* ---------- Small helpers ---------- */
@@ -1285,12 +1435,12 @@
 
     els.dateEyebrow.textContent = `${formatLong(selectedDate)}${isToday ? ' · Today' : ''}`;
     els.pageTitle.innerHTML = isToday
-      ? "Who's in class <em>today?</em>"
+      ? "Who's in class or quorum <em>today?</em>"
       : 'Attendance for <em>that day</em>';
 
     const cls = activeClass();
     const prefix = cls ? `${cls.name} · ` : '';
-    els.rollTitle.textContent = isToday ? `${prefix}Today's roll` : `${prefix}Roll for ${formatRollDate(selectedDate)}`;
+    els.rollTitle.textContent = isToday ? `${prefix}Attendance roll` : `${prefix}Roll for ${formatRollDate(selectedDate)}`;
     els.rollSub.textContent = isToday
       ? 'Tap a status for each member. Changes save automatically.'
       : 'You are viewing a past day. Changes save automatically.';
@@ -1300,8 +1450,8 @@
     if (!els.footerClass) return;
     const cls = activeClass();
     const name = cls && cls.name ? cls.name.trim() : '';
-    els.footerClass.textContent = name ? `Class: ${name}` : '';
-    els.footerClass.title = name ? `Selected class: ${name}` : '';
+    els.footerClass.textContent = name ? `Class or quorum: ${name}` : '';
+    els.footerClass.title = name ? `Selected class or quorum: ${name}` : '';
     els.footerClass.hidden = !name;
   }
 
@@ -1319,6 +1469,8 @@
     els.deleteClassBtn.disabled = state.classes.length <= 1 || busy;
     els.renameClassBtn.disabled = state.classes.length === 0 || busy;
     els.newClassBtn.disabled = busy;
+    if (els.scanOpenBtn) els.scanOpenBtn.disabled = state.classes.length === 0 || busy;
+    if (els.memberCodesBtn) els.memberCodesBtn.disabled = state.classes.length === 0 || busy;
     els.accountEmail.textContent = currentUser ? currentUser.email : '';
     els.accountEmail.title = currentUser ? currentUser.email : '';
   }
@@ -1951,8 +2103,8 @@
     const changes = students.filter((student) => (record[student.id] || null) !== targetStatus);
     if (!changes.length) {
       showToast(targetStatus
-        ? `Selected students are already marked ${STATUS_LABELS[targetStatus].toLowerCase()}.`
-        : 'Selected students are already not marked.');
+        ? `Selected members are already marked ${STATUS_LABELS[targetStatus].toLowerCase()}.`
+        : 'Selected members are already not marked.');
       return;
     }
     if (!canWrite()) return;
@@ -2019,7 +2171,7 @@
       setRecordLocal(date, before);
       cacheState();
       renderAll();
-      showToast('Could not update the selected students. Check your connection and try again.');
+      showToast('Could not update the selected members. Check your connection and try again.');
     }
   }
 
@@ -2076,8 +2228,8 @@
     hideToast();
     clearSelectionState();
     const message = removeIds.size === 1
-      ? '1 member removed from the class.'
-      : `${removeIds.size} members removed from the class.`;
+      ? '1 member removed from the class or quorum.'
+      : `${removeIds.size} members removed from the class or quorum.`;
 
     if (isRemote) {
       markRemoteOnline();
@@ -2128,7 +2280,7 @@
           return;
         }
         markRemoteOffline();
-        showToast('Could not remove the student. Check your connection and try again.');
+        showToast('Could not remove the member. Check your connection and try again.');
         return;
       }
     }
@@ -2145,13 +2297,13 @@
       markRemoteOnline();
       cacheState();
       renderAll();
-      showToast(`${student.name} removed from the class.`);
+      showToast(`${student.name} removed from the class or quorum.`);
       return;
     }
 
     const saved = persist();
     renderAll();
-    if (saved) showToast(`${student.name} removed from the class.`);
+    if (saved) showToast(`${student.name} removed from the class or quorum.`);
     else notifyStorageBlocked();
   }
 
@@ -2190,12 +2342,12 @@
     clearFormError();
 
     if (!name) {
-      showFormError('Please enter the student’s name.', 'name');
+      showFormError('Please enter the member’s name.', 'name');
       return;
     }
 
     if (!state.activeClassId) {
-      showFormError('Create a class first, then add students to it.', 'name');
+      showFormError('Create a class or quorum first, then add members to it.', 'name');
       return;
     }
 
@@ -2206,21 +2358,21 @@
     );
 
     if (duplicate) {
-      showFormError('A student with this name and roll number is already in this class.', 'name');
+      showFormError('A member with this name and roll number is already in this class or quorum.', 'name');
       return;
     }
 
     if (!canWrite()) return;
 
-    const newStudent = { id: makeId(), name, roll, class_id: state.activeClassId };
+    const newStudent = { id: makeId(), name, roll, class_id: state.activeClassId, member_id: '' };
     addInFlight = true;
     addSubmitBtn.disabled = true;
 
     if (isRemote) {
       try {
-        await apiRequest('students', {
+        const savedRows = await apiRequest('students', {
           method: 'POST',
-          headers: JSON_HEADERS,
+          headers: REP_HEADERS,
           body: JSON.stringify({
             id: newStudent.id,
             name: newStudent.name,
@@ -2228,6 +2380,8 @@
             class_id: newStudent.class_id
           })
         });
+        const savedRow = Array.isArray(savedRows) ? savedRows[0] : savedRows;
+        if (savedRow && typeof savedRow.member_id === 'string') newStudent.member_id = savedRow.member_id;
       } catch (error) {
         addInFlight = false;
         addSubmitBtn.disabled = false;
@@ -2236,7 +2390,7 @@
           return;
         }
         markRemoteOffline();
-        showToast('Could not add the student. Check your connection and try again.');
+        showToast('Could not add the member. Check your connection and try again.');
         return;
       } finally {
         addInFlight = false;
@@ -2256,11 +2410,11 @@
       markRemoteOnline();
       cacheState();
       renderAll();
-      showToast(`${name} added to the class.`);
+      showToast(`${name} added to the class or quorum.`);
     } else {
       const saved = persist();
       renderAll();
-      if (saved) showToast(`${name} added to the class.`);
+      if (saved) showToast(`${name} added to the class or quorum.`);
       else notifyStorageBlocked();
     }
 
@@ -2303,19 +2457,19 @@
       return;
     }
     if (!state.activeClassId) {
-      showToast('Create a class first, then add students to it.');
+      showToast('Create a class or quorum first, then add members to it.');
       return;
     }
     clearBulkError();
     els.bulkInput.value = '';
     els.bulkSubmit.disabled = false;
-    els.bulkSubmit.textContent = 'Add students';
+    els.bulkSubmit.textContent = 'Add members';
     if (typeof els.bulkDialog.showModal === 'function') {
       els.bulkDialog.showModal();
       document.body.classList.add('modal-open');
       setTimeout(() => els.bulkInput.focus(), 40);
     } else if (typeof window.prompt === 'function') {
-      const text = window.prompt('One student per line. Use a comma before an optional roll number.');
+      const text = window.prompt('One member per line. Use a comma before an optional roll number.');
       if (text !== null) {
         els.bulkInput.value = text;
         submitBulk(new Event('submit'));
@@ -2382,13 +2536,13 @@
       const count = parsed.skipped;
       if (els.bulkDialog.open) els.bulkDialog.close();
       showToast(count === 1
-        ? 'That student is already in this class.'
-        : `All ${count} students are already in this class.`);
+        ? 'That member is already in this class or quorum.'
+        : `All ${count} members are already in this class or quorum.`);
       return;
     }
 
     if (!state.activeClassId) {
-      showBulkError('Create a class first, then add students to it.');
+      showBulkError('Create a class or quorum first, then add members to it.');
       return;
     }
     if (!canWrite()) return;
@@ -2397,7 +2551,8 @@
       id: makeId(),
       name: student.name,
       roll: student.roll,
-      class_id: state.activeClassId
+      class_id: state.activeClassId,
+      member_id: ''
     }));
 
     bulkInFlight = true;
@@ -2406,9 +2561,9 @@
 
     try {
       if (isRemote) {
-        await apiRequest('students', {
+        const savedRows = await apiRequest('students', {
           method: 'POST',
-          headers: JSON_HEADERS,
+          headers: REP_HEADERS,
           body: JSON.stringify(newStudents.map((student) => ({
             id: student.id,
             name: student.name,
@@ -2416,6 +2571,12 @@
             class_id: student.class_id
           })))
         });
+        if (Array.isArray(savedRows)) {
+          const byId = new Map(savedRows.map((row) => [row.id, row.member_id]));
+          newStudents.forEach((student) => {
+            if (typeof byId.get(student.id) === 'string') student.member_id = byId.get(student.id);
+          });
+        }
       }
 
       state.students.push(...newStudents);
@@ -2438,9 +2599,9 @@
 
       const added = newStudents.length;
       const skipped = parsed.skipped;
-      const addedText = `${added} ${added === 1 ? 'student' : 'students'} added`;
+      const addedText = `${added} ${added === 1 ? 'member' : 'members'} added`;
       if (!skipped) {
-        showToast(`${addedText} to the class.`);
+        showToast(`${addedText} to the class or quorum.`);
       } else {
         showToast(`${addedText}. ${skipped} ${skipped === 1 ? 'duplicate was' : 'duplicates were'} skipped.`);
       }
@@ -2450,11 +2611,11 @@
         return;
       }
       markRemoteOffline();
-      showBulkError('Could not add the students. Check your connection and try again.');
+      showBulkError('Could not add the members. Check your connection and try again.');
     } finally {
       bulkInFlight = false;
       els.bulkSubmit.disabled = false;
-      els.bulkSubmit.textContent = 'Add students';
+      els.bulkSubmit.textContent = 'Add members';
     }
   }
 
@@ -2532,7 +2693,7 @@
       document.body.classList.add('modal-open');
       setTimeout(() => els.editName.focus(), 40);
     } else {
-      const name = window.prompt('Student name', student.name);
+      const name = window.prompt('Member name', student.name);
       if (name !== null) {
         els.editName.value = name;
         const roll = window.prompt('Roll number (optional)', student.roll || '');
@@ -2563,7 +2724,7 @@
     clearEditError();
 
     if (!name) {
-      showEditError('Please enter the student’s name.', 'name');
+      showEditError('Please enter the member’s name.', 'name');
       return;
     }
 
@@ -2574,7 +2735,7 @@
         item.roll.toLocaleLowerCase() === roll.toLocaleLowerCase()
     );
     if (duplicate) {
-      showEditError('Another student in this class has this name and roll number.', 'name');
+      showEditError('Another member in this class or quorum has this name and roll number.', 'name');
       return;
     }
 
@@ -2595,6 +2756,18 @@
           headers: JSON_HEADERS,
           body: JSON.stringify({ name, roll, note })
         });
+        if (student.member_id && name !== student.name) {
+          await apiRequest(`students?member_id=eq.${encodeURIComponent(student.member_id)}&id=neq.${encodeURIComponent(studentId)}`, {
+            method: 'PATCH',
+            headers: JSON_HEADERS,
+            body: JSON.stringify({ name })
+          });
+          await apiRequest(`members?id=eq.${encodeURIComponent(student.member_id)}`, {
+            method: 'PATCH',
+            headers: JSON_HEADERS,
+            body: JSON.stringify({ name })
+          });
+        }
       } catch (error) {
         editInFlight = false;
         els.editSubmit.disabled = false;
@@ -2610,9 +2783,19 @@
 
     editInFlight = false;
     els.editSubmit.disabled = false;
+    const linkedMemberId = student.member_id;
+    state.students.forEach((item) => {
+      if (item.id === studentId || (linkedMemberId && item.member_id === linkedMemberId)) {
+        item.name = name;
+      }
+    });
     student.name = name;
     student.roll = roll;
     student.note = note;
+    if (linkedMemberId) {
+      const memberRow = state.members.find((item) => item.id === linkedMemberId);
+      if (memberRow) memberRow.name = name;
+    }
     editingStudentId = null;
     if (typeof els.editDialog.close === 'function') els.editDialog.close();
     hideToast();
@@ -2651,23 +2834,82 @@
     els.classNameInput.focus();
   }
 
+  function renderClassCopyList() {
+    if (!els.classCopyList || !els.classCopySource) return;
+    const sourceId = els.classCopySource.value;
+    const sourceStudents = state.students
+      .filter((student) => student.class_id === sourceId)
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    if (!sourceStudents.length) {
+      els.classCopyList.innerHTML = '<p class="copy-empty">This class or quorum has no members to copy.</p>';
+      updateClassCopyHint();
+      return;
+    }
+
+    els.classCopyList.innerHTML = sourceStudents.map((student) => `
+      <label class="copy-member-row">
+        <input type="checkbox" data-student-id="${escapeHtml(student.id)}" checked>
+        <span class="copy-member-name">${escapeHtml(student.name)}</span>
+        ${student.roll ? `<span class="copy-member-roll">Roll ${escapeHtml(student.roll)}</span>` : ''}
+      </label>
+    `).join('');
+    updateClassCopyHint();
+  }
+
+  function updateClassCopyHint() {
+    if (!els.classCopyList) return;
+    const total = els.classCopyList.querySelectorAll('input[type="checkbox"]').length;
+    const selected = els.classCopyList.querySelectorAll('input[type="checkbox"]:checked').length;
+    if (els.classCopyCount) els.classCopyCount.textContent = `${selected} selected`;
+    if (els.classCopyHint) {
+      els.classCopyHint.textContent = !total
+        ? 'This class or quorum has no members to copy.'
+        : `${selected} ${selected === 1 ? 'member' : 'members'} selected. Attendance will start fresh for the new class or quorum.`;
+    }
+  }
+
+  function collectClassCopyMembers() {
+    if (!els.classStartCopy || !els.classStartCopy.checked) return [];
+    const sourceId = els.classCopySource ? els.classCopySource.value : '';
+    const selected = new Set(
+      Array.from(els.classCopyList.querySelectorAll('input[type="checkbox"]:checked')).map((input) => input.dataset.studentId)
+    );
+    return state.students.filter((student) => student.class_id === sourceId && selected.has(student.id));
+  }
+
   function openClassDialog() {
     if (isBusy() || classInFlight) {
       showToast('Please wait for the current change to finish.');
       return;
     }
     classDialogMode = 'create';
-    els.classDialogTitle.textContent = 'New class';
-    els.classDialogLede.textContent = 'Give this class a name, for example “Grade 8A”.';
-    els.classSubmit.textContent = 'Create class';
+    els.classDialogTitle.textContent = 'New class or quorum';
+    els.classDialogLede.textContent = 'Give this class or quorum a name, for example “Sunday School”.';
+    els.classSubmit.textContent = 'Create class or quorum';
     clearClassError();
     els.classNameInput.value = '';
+    if (els.classCopyBox) {
+      els.classCopyBox.hidden = false;
+      if (els.classStartEmpty) els.classStartEmpty.checked = true;
+      if (els.classStartCopy) els.classStartCopy.disabled = state.classes.length === 0;
+      if (els.classCopyFields) els.classCopyFields.hidden = true;
+      if (els.classCopySource) {
+        els.classCopySource.innerHTML = state.classes.map((item) =>
+          `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`
+        ).join('');
+        const sourceId = state.activeClassId || (state.classes[0] ? state.classes[0].id : '');
+        if (sourceId) els.classCopySource.value = sourceId;
+      }
+      renderClassCopyList();
+    }
     if (typeof els.classDialog.showModal === 'function') {
       els.classDialog.showModal();
       document.body.classList.add('modal-open');
       setTimeout(() => els.classNameInput.focus(), 40);
     } else if (typeof window.prompt === 'function') {
-      const name = window.prompt('Class name');
+      const name = window.prompt('Class or quorum name');
       if (name !== null) createClass(name);
     }
   }
@@ -2681,9 +2923,10 @@
     if (!current) return;
 
     classDialogMode = 'rename';
-    els.classDialogTitle.textContent = 'Rename class';
-    els.classDialogLede.textContent = 'Choose a new name. Students and attendance records stay the same.';
+    els.classDialogTitle.textContent = 'Rename class or quorum';
+    els.classDialogLede.textContent = 'Choose a new name. Members and attendance records stay the same.';
     els.classSubmit.textContent = 'Save name';
+    if (els.classCopyBox) els.classCopyBox.hidden = true;
     clearClassError();
     els.classNameInput.value = current.name;
     if (typeof els.classDialog.showModal === 'function') {
@@ -2710,11 +2953,11 @@
     const name = String(rawName ?? els.classNameInput.value ?? '').trim().replace(/\s+/g, ' ').slice(0, 60);
     clearClassError();
     if (!name) {
-      showClassError('Please enter a class name.');
+      showClassError('Please enter a class or quorum name.');
       return;
     }
     if (state.classes.some((item) => item.id !== current.id && item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
-      showClassError('You already have a class with this name.');
+      showClassError('You already have a class or quorum with this name.');
       return;
     }
     if (name === current.name) {
@@ -2729,7 +2972,7 @@
       persist();
       renderClassBar();
       renderAll();
-      showToast(`Class renamed to “${name}”.`);
+      showToast(`Class or quorum renamed to “${name}”.`);
       return;
     }
 
@@ -2749,7 +2992,7 @@
         return;
       }
       markRemoteOffline();
-      showClassError('Could not rename the class. Check your connection and try again.');
+      showClassError('Could not rename the class or quorum. Check your connection and try again.');
       return;
     }
 
@@ -2763,7 +3006,7 @@
     hideToast();
     renderClassBar();
     renderAll();
-    showToast(`Class renamed to “${name}”.`);
+    showToast(`Class or quorum renamed to “${name}”.`);
   }
 
   async function createClass(rawName) {
@@ -2772,11 +3015,19 @@
     const name = String(rawName || '').trim().replace(/\s+/g, ' ').slice(0, 60);
     clearClassError();
     if (!name) {
-      showClassError('Please enter a class name.');
+      showClassError('Please enter a class or quorum name.');
       return;
     }
     if (state.classes.some((item) => item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
-      showClassError('You already have a class with this name.');
+      showClassError('You already have a class or quorum with this name.');
+      return;
+    }
+
+    const copySource = collectClassCopyMembers();
+    const copyMode = Boolean(els.classStartCopy && els.classStartCopy.checked);
+    if (copyMode && !copySource.length) {
+      showClassError('Select at least one member to copy, or start with an empty class or quorum.');
+      if (els.classCopyHint) els.classCopyHint.textContent = 'Select at least one member to copy.';
       return;
     }
     if (!canWrite()) return;
@@ -2785,16 +3036,38 @@
       const created = { id: makeId(), name };
       state.classes.push(created);
       state.activeClassId = created.id;
+      const copied = copySource.map((student) => ({
+        id: makeId(),
+        name: student.name,
+        roll: student.roll || '',
+        note: student.note || '',
+        class_id: created.id,
+        member_id: student.member_id || makeId()
+      }));
+      if (copied.length) state.students.push(...copied);
       els.classDialog.close();
       persist();
       renderClassBar();
       renderAll();
+      showToast(copied.length
+        ? `Class or quorum “${name}” created. ${copied.length} ${copied.length === 1 ? 'member' : 'members'} copied.`
+        : `Class or quorum “${name}” created.`);
       return;
     }
 
     classInFlight = true;
     els.classSubmit.disabled = true;
     const newClass = { id: makeId(), name };
+    const copiedRows = copySource.map((student) => ({
+      id: makeId(),
+      name: student.name,
+      roll: student.roll || '',
+      note: student.note || '',
+      class_id: newClass.id,
+      member_id: student.member_id || null
+    }));
+    let createdInDb = false;
+    let copiedCount = 0;
 
     try {
       await apiRequest('classes', {
@@ -2802,6 +3075,27 @@
         headers: JSON_HEADERS,
         body: JSON.stringify({ id: newClass.id, name: newClass.name })
       });
+      createdInDb = true;
+
+      if (copiedRows.length) {
+        const savedRows = await apiRequest('students', {
+          method: 'POST',
+          headers: REP_HEADERS,
+          body: JSON.stringify(copiedRows.map((row) => ({
+            id: row.id,
+            name: row.name,
+            roll: row.roll,
+            note: row.note,
+            class_id: row.class_id,
+            member_id: row.member_id
+          })))
+        });
+        const byId = new Map((Array.isArray(savedRows) ? savedRows : []).map((row) => [row.id, row.member_id]));
+        copiedRows.forEach((row) => {
+          if (typeof byId.get(row.id) === 'string') row.member_id = byId.get(row.id);
+        });
+        copiedCount = copiedRows.length;
+      }
     } catch (error) {
       classInFlight = false;
       els.classSubmit.disabled = false;
@@ -2810,7 +3104,25 @@
         return;
       }
       markRemoteOffline();
-      showClassError('Could not create the class. Check your connection and try again.');
+      if (createdInDb) {
+        try {
+          state = await fetchRemoteState();
+          state.activeClassId = newClass.id;
+          if (isRemote) {
+            markRemoteOnline();
+            cacheState();
+          }
+        } catch (refreshError) {
+          // The class was created, but the local copy could not refresh.
+        }
+        if (typeof els.classDialog.close === 'function') els.classDialog.close();
+        hideToast();
+        renderClassBar();
+        renderAll();
+        showToast('Class or quorum created, but the members could not be copied. Try adding them again.');
+        return;
+      }
+      showClassError('Could not create the class or quorum. Check your connection and try again.');
       return;
     }
 
@@ -2818,13 +3130,18 @@
     els.classSubmit.disabled = false;
     state.classes.push(newClass);
     state.activeClassId = newClass.id;
+    if (copiedRows.length) {
+      state.students.push(...copiedRows.map((row) => ({ ...row, member_id: row.member_id || '' })));
+    }
     if (typeof els.classDialog.close === 'function') els.classDialog.close();
     markRemoteOnline();
     cacheState();
     hideToast();
     renderClassBar();
     renderAll();
-    showToast(`Class “${name}” created.`);
+    showToast(copiedCount
+      ? `Class or quorum “${name}” created. ${copiedCount} ${copiedCount === 1 ? 'member' : 'members'} copied.`
+      : `Class or quorum “${name}” created.`);
   }
 
   function switchClass(classId) {
@@ -2860,15 +3177,15 @@
     const target = activeClass();
     if (!target) return;
     if (state.classes.length <= 1) {
-      showToast('Keep at least one class.');
+      showToast('Keep at least one class or quorum.');
       return;
     }
 
     const count = classStudents().length;
     openConfirm({
       title: `Delete ${target.name}?`,
-      message: `This removes the class, its ${count} ${count === 1 ? 'student' : 'students'}, and all attendance marks for this class. This cannot be undone.`,
-      confirmLabel: 'Delete class',
+      message: `This removes the class or quorum, its ${count} ${count === 1 ? 'member' : 'members'}, and all attendance marks for this class or quorum. This cannot be undone.`,
+      confirmLabel: 'Delete class or quorum',
       onConfirm: () => deleteClass(target.id)
     });
   }
@@ -2896,7 +3213,7 @@
         }
         markRemoteOffline();
         renderClassBar();
-        showToast('Could not delete the class. Check your connection and try again.');
+        showToast('Could not delete the class or quorum. Check your connection and try again.');
         return;
       }
     }
@@ -2926,6 +3243,555 @@
     showToast(`${target.name} deleted.`);
   }
 
+  /* ---------- Member access, member portal, and dynamic pass ---------- */
+
+  function readStoredMemberSession() {
+    try {
+      const raw = localStorage.getItem(MEMBER_SESSION_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || typeof data.token !== 'string' || !data.token) return null;
+      return { token: data.token, expiresAt: data.expiresAt || '' };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function stopMemberPortalTimers() {
+    if (memberQrTimer) {
+      clearInterval(memberQrTimer);
+      memberQrTimer = null;
+    }
+    if (memberPollTimer) {
+      clearInterval(memberPollTimer);
+      memberPollTimer = null;
+    }
+  }
+
+  function memberSignOut(message) {
+    stopMemberPortalTimers();
+    try {
+      localStorage.removeItem(MEMBER_SESSION_KEY);
+    } catch (error) {
+      // Nothing else to clear.
+    }
+    memberSession = null;
+    memberProfileData = null;
+    memberQrExpiresAt = 0;
+    memberQrRefreshAt = 0;
+    memberQrBusy = false;
+    if (els.memberQrCanvas) {
+      const ctx = els.memberQrCanvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, els.memberQrCanvas.width, els.memberQrCanvas.height);
+    }
+    if (els.memberQrError) {
+      els.memberQrError.hidden = true;
+      els.memberQrError.textContent = '';
+    }
+    if (els.memberPortal) els.memberPortal.hidden = true;
+    showAuth('signin', message || 'You signed out.');
+  }
+
+  async function loginMember(rawCode) {
+    const code = String(rawCode || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    if (code.length !== 8) throw new Error('Enter your 8-character member access code.');
+    const data = await rpcRequest('member_login', { p_code: code });
+    if (!data || data.error || !data.session_token) {
+      throw new Error((data && data.error) || 'Could not open your member record. Try again.');
+    }
+    memberSession = { token: data.session_token, expiresAt: data.expires_at || '' };
+    try {
+      localStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(memberSession));
+    } catch (error) {
+      // The session stays in memory.
+    }
+    await enterMemberPortal();
+  }
+
+  async function loadMemberProfile(silent = false) {
+    if (!memberSession) return false;
+    try {
+      const data = await rpcRequest('member_profile', { p_token: memberSession.token });
+      if (!data || data.error) {
+        const message = (data && data.error) || 'Could not open your member record.';
+        if (!silent || /expired|missing|sign in|not found/i.test(message)) memberSignOut(message);
+        return false;
+      }
+      memberProfileData = data;
+      renderMemberPortal();
+      return true;
+    } catch (error) {
+      if (!silent) showToast((error && error.message) || 'Could not load your record. Check your connection.');
+      return false;
+    }
+  }
+
+  function renderMemberPortal() {
+    if (!els.memberPortal || !memberProfileData) return;
+    const member = memberProfileData.member || {};
+    const name = member.name || 'Member';
+    if (els.memberPortalName) els.memberPortalName.textContent = name;
+    if (els.memberGreeting) els.memberGreeting.textContent = `Welcome, ${name}`;
+
+    const summary = memberProfileData.summary || {};
+    if (els.memberStatPresent) els.memberStatPresent.textContent = String(Number(summary.present) || 0);
+    if (els.memberStatLate) els.memberStatLate.textContent = String(Number(summary.late) || 0);
+    if (els.memberStatAbsent) els.memberStatAbsent.textContent = String(Number(summary.absent) || 0);
+    if (els.memberStatTotal) els.memberStatTotal.textContent = String(Number(summary.total) || 0);
+
+    const classes = Array.isArray(memberProfileData.classes) ? memberProfileData.classes : [];
+    if (els.memberClassList) {
+      els.memberClassList.innerHTML = classes.length
+        ? classes.map((item) => `
+          <article class="member-class-card">
+            <strong>${escapeHtml(item.name || 'Class or quorum')}</strong>
+            ${item.roll ? `<span>Roll ${escapeHtml(item.roll)}</span>` : ''}
+            ${item.note ? `<small>${escapeHtml(item.note)}</small>` : ''}
+          </article>
+        `).join('')
+        : '<p class="member-empty">You are not in a class or quorum yet. Ask your teacher or leader for help.</p>';
+    }
+
+    const attendance = Array.isArray(memberProfileData.attendance) ? memberProfileData.attendance : [];
+    if (els.memberAttendanceList) {
+      if (!attendance.length) {
+        els.memberAttendanceList.innerHTML = '<p class="member-empty">No attendance recorded yet. Your history will show here after your teacher or leader records your pass.</p>';
+      } else {
+        const rows = attendance.map((item) => {
+          const status = STATUSES.includes(item.status) ? item.status : 'unmarked';
+          return `<tr>
+            <td>${escapeHtml(formatLong(item.date))}</td>
+            <td>${escapeHtml(item.class_name || '')}</td>
+            <td><span class="status-pill ${status}">${escapeHtml(STATUS_LABELS[status] || item.status || '')}</span></td>
+          </tr>`;
+        }).join('');
+        els.memberAttendanceList.innerHTML = `<div class="member-table-wrap"><table class="history-table member-table">
+          <thead><tr><th>Date</th><th>Class or quorum</th><th>Status</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>`;
+      }
+    }
+  }
+
+  function renderMemberQrStatus() {
+    if (!els.memberQrStatus) return;
+    if (!memberQrExpiresAt) {
+      els.memberQrStatus.textContent = 'Preparing your pass…';
+      els.memberQrStatus.dataset.state = 'loading';
+      return;
+    }
+    const now = Date.now();
+    if (now >= memberQrExpiresAt) {
+      els.memberQrStatus.textContent = 'Pass expired. Refresh to show a new pass.';
+      els.memberQrStatus.dataset.state = 'expired';
+      if (memberQrTimer) {
+        clearInterval(memberQrTimer);
+        memberQrTimer = null;
+      }
+      return;
+    }
+    if (now >= memberQrRefreshAt && !memberQrBusy) {
+      issueMemberQr();
+      return;
+    }
+    const seconds = Math.max(1, Math.ceil((memberQrRefreshAt - now) / 1000));
+    els.memberQrStatus.textContent = `New pass in ${seconds}s`;
+    els.memberQrStatus.dataset.state = 'active';
+  }
+
+  function startMemberQrTicker() {
+    if (memberQrTimer) clearInterval(memberQrTimer);
+    memberQrTimer = setInterval(renderMemberQrStatus, 500);
+  }
+
+  async function issueMemberQr() {
+    if (!memberSession || memberQrBusy) return;
+    memberQrBusy = true;
+    if (els.memberQrError) {
+      els.memberQrError.hidden = true;
+      els.memberQrError.textContent = '';
+    }
+    if (els.memberQrRefreshBtn) els.memberQrRefreshBtn.disabled = true;
+    if (els.memberQrStatus && !memberQrExpiresAt) els.memberQrStatus.textContent = 'Preparing your pass…';
+    else if (els.memberQrStatus) els.memberQrStatus.textContent = 'Refreshing pass…';
+    try {
+      const data = await rpcRequest('member_issue_qr', { p_token: memberSession.token });
+      if (!data || data.error || !data.token) {
+        const message = (data && data.error) || 'Could not make a new pass. Try again.';
+        if (/expired|missing|sign in/i.test(message)) {
+          memberSignOut(message);
+          return;
+        }
+        throw new Error(message);
+      }
+      const ttl = Math.max(15, Number(data.ttl_seconds) || 45);
+      const now = Date.now();
+      memberQrExpiresAt = now + ttl * 1000;
+      memberQrRefreshAt = now + Math.max(10, ttl - 20) * 1000;
+      await new Promise((resolve, reject) => {
+        QRCode.toCanvas(els.memberQrCanvas, String(data.token), {
+          width: 320,
+          margin: 1,
+          errorCorrectionLevel: 'M',
+          color: { dark: '#0b2a4a', light: '#ffffff' }
+        }, (error) => (error ? reject(error) : resolve()));
+      });
+      renderMemberQrStatus();
+      startMemberQrTicker();
+    } catch (error) {
+      if (els.memberQrError) {
+        els.memberQrError.textContent = (error && error.message) || 'Could not make a new pass. Try again.';
+        els.memberQrError.hidden = false;
+      }
+      if (els.memberQrStatus) {
+        els.memberQrStatus.textContent = memberQrExpiresAt > Date.now()
+          ? 'Could not refresh yet. Try Refresh pass.'
+          : 'Pass not ready. Try Refresh pass.';
+        els.memberQrStatus.dataset.state = 'expired';
+      }
+    } finally {
+      memberQrBusy = false;
+      if (els.memberQrRefreshBtn) els.memberQrRefreshBtn.disabled = false;
+    }
+  }
+
+  function startMemberPortalPoll() {
+    if (memberPollTimer) clearInterval(memberPollTimer);
+    memberPollTimer = setInterval(() => {
+      if (!memberSession || document.hidden || !els.memberPortal || els.memberPortal.hidden) return;
+      loadMemberProfile(true);
+    }, 12000);
+  }
+
+  function refreshMemberPortalIfVisible() {
+    if (!memberSession || !els.memberPortal || els.memberPortal.hidden) return;
+    loadMemberProfile(true);
+    if (memberQrExpiresAt && Date.now() >= memberQrRefreshAt) issueMemberQr();
+  }
+
+  async function enterMemberPortal() {
+    if (!isRemote || !memberSession) {
+      showAuth('signin');
+      return;
+    }
+    if (authScreen) authScreen.hidden = true;
+    if (appPage) appPage.hidden = true;
+    if (classBar) classBar.hidden = true;
+    if (els.memberPortal) els.memberPortal.hidden = false;
+    stopMemberPortalTimers();
+    memberProfileData = null;
+    memberQrExpiresAt = 0;
+    memberQrRefreshAt = 0;
+    memberQrBusy = false;
+    document.body.classList.remove('modal-open');
+    const ok = await loadMemberProfile();
+    if (!ok) return;
+    await issueMemberQr();
+    startMemberPortalPoll();
+  }
+
+  /* ---------- Teacher member codes ---------- */
+
+  function memberCodeForStudent(student) {
+    if (!student || !student.member_id) return '';
+    const member = state.members.find((item) => item.id === student.member_id);
+    return member ? member.access_code : '';
+  }
+
+  function renderCodesList() {
+    if (!els.codesList) return;
+    const cls = activeClass();
+    if (els.codesDialogSub) {
+      els.codesDialogSub.textContent = cls
+        ? `Give each member their code for ${cls.name}. They use it to open their attendance record and dynamic pass.`
+        : 'Give each member their code. They use it to open their attendance record and dynamic pass.';
+    }
+    if (!isRemote) {
+      els.codesList.innerHTML = '<p class="codes-empty">Member codes need the online database connection.</p>';
+      if (els.codesCopyAllBtn) els.codesCopyAllBtn.disabled = true;
+      return;
+    }
+    const students = classStudents().slice().sort((a, b) => a.name.localeCompare(b.name));
+    if (!students.length) {
+      els.codesList.innerHTML = '<p class="codes-empty">Add members to this class or quorum first. Their codes will show here.</p>';
+      if (els.codesCopyAllBtn) els.codesCopyAllBtn.disabled = true;
+      return;
+    }
+    els.codesList.innerHTML = students.map((student) => {
+      const code = memberCodeForStudent(student);
+      return `<div class="code-row">
+        <div class="code-member">
+          <strong>${escapeHtml(student.name)}</strong>
+          ${student.roll ? `<span>Roll ${escapeHtml(student.roll)}</span>` : ''}
+        </div>
+        <div class="code-value">
+          ${code
+            ? `<code>${escapeHtml(formatMemberCode(code))}</code><button class="btn btn-soft btn-copy-code" type="button" data-copy-code="${escapeHtml(code)}" data-copy-name="${escapeHtml(student.name)}">Copy</button>`
+            : '<span class="code-pending">Code not loaded yet. Close and reopen.</span>'}
+        </div>
+      </div>`;
+    }).join('');
+    if (els.codesCopyAllBtn) els.codesCopyAllBtn.disabled = !students.some((student) => memberCodeForStudent(student));
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    if (!ok) throw new Error('copy failed');
+  }
+
+  async function openCodesDialog() {
+    if (!activeClass()) {
+      showToast('Create a class or quorum first.');
+      return;
+    }
+    hideToast();
+    renderCodesList();
+    if (typeof els.codesDialog.showModal === 'function') {
+      els.codesDialog.showModal();
+      document.body.classList.add('modal-open');
+    }
+    if (isRemote) {
+      try {
+        const rows = await apiRequest('members?select=id,name,access_code&order=created_at.asc');
+        if (Array.isArray(rows)) {
+          state.members = rows.map((row) => ({
+            id: row.id,
+            name: row.name || '',
+            access_code: row.access_code || ''
+          }));
+          cacheState();
+        }
+      } catch (error) {
+        if (error && error.isAuth) {
+          handleAuthLost();
+          return;
+        }
+      }
+      renderCodesList();
+    }
+  }
+
+  async function copyAllMemberCodes() {
+    const students = classStudents().slice().sort((a, b) => a.name.localeCompare(b.name));
+    const lines = students
+      .map((student) => {
+        const code = memberCodeForStudent(student);
+        return code ? `${student.name}: ${formatMemberCode(code)}` : '';
+      })
+      .filter(Boolean);
+    if (!lines.length) {
+      showToast('No member codes to copy yet.');
+      return;
+    }
+    try {
+      await copyText(lines.join('\n'));
+      showToast(`${lines.length} ${lines.length === 1 ? 'code' : 'codes'} copied.`);
+    } catch (error) {
+      showToast('Could not copy the codes. Copy them one by one.');
+    }
+  }
+
+  /* ---------- Teacher scan and dynamic QR validation ---------- */
+
+  function setScanResult(kind, title, text) {
+    if (els.scanResult) els.scanResult.dataset.state = kind || 'ready';
+    if (els.scanResultTitle) els.scanResultTitle.textContent = title || '';
+    if (els.scanResultText) els.scanResultText.textContent = text || '';
+  }
+
+  function showScanError(message) {
+    if (!els.scanError) return;
+    els.scanError.textContent = message || '';
+    els.scanError.hidden = !message;
+  }
+
+  function openScanDialog() {
+    const cls = activeClass();
+    if (!cls) {
+      showToast('Create a class or quorum first.');
+      return;
+    }
+    hideToast();
+    showScanError('');
+    els.scanClass.innerHTML = state.classes.map((item) =>
+      `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`
+    ).join('');
+    els.scanClass.value = cls.id;
+    const today = getTodayStr();
+    els.scanDate.max = today;
+    els.scanDate.value = selectedDate <= today ? selectedDate : today;
+    els.scanStatus.value = 'present';
+    setScanResult('ready', 'Ready to scan', 'The member pass must be valid and not expired.');
+    els.scanPlaceholder.hidden = false;
+    els.scanStartBtn.hidden = false;
+    els.scanStopBtn.hidden = true;
+    if (typeof els.scanDialog.showModal === 'function') {
+      els.scanDialog.showModal();
+      document.body.classList.add('modal-open');
+    }
+  }
+
+  function stopScanCamera(updateUi = true) {
+    if (scanLoopTimer) {
+      clearTimeout(scanLoopTimer);
+      scanLoopTimer = null;
+    }
+    if (scanStream) {
+      scanStream.getTracks().forEach((track) => track.stop());
+      scanStream = null;
+    }
+    if (els.scanVideo) {
+      try { els.scanVideo.pause(); } catch (error) { /* Pause is optional. */ }
+      els.scanVideo.srcObject = null;
+    }
+    if (updateUi) {
+      if (els.scanPlaceholder) els.scanPlaceholder.hidden = false;
+      if (els.scanStartBtn) els.scanStartBtn.hidden = false;
+      if (els.scanStopBtn) els.scanStopBtn.hidden = true;
+    }
+  }
+
+  function scanLoop() {
+    if (scanLoopTimer) clearTimeout(scanLoopTimer);
+    scanLoopTimer = setTimeout(() => {
+      if (!scanStream || !els.scanDialog || !els.scanDialog.open) return;
+      if (!scanInFlight && els.scanVideo && els.scanVideo.readyState >= 2) {
+        const video = els.scanVideo;
+        const width = video.videoWidth;
+        const height = video.videoHeight;
+        if (width && height) {
+          const scale = Math.min(1, 720 / Math.max(width, height));
+          const canvas = els.scanCanvas;
+          canvas.width = Math.max(1, Math.round(width * scale));
+          canvas.height = Math.max(1, Math.round(height * scale));
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (ctx) {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const result = jsQR(image.data, image.width, image.height, { inversionAttempts: 'attemptBoth' });
+            if (result && result.data) handleScannedPass(result.data);
+          }
+        }
+      }
+      scanLoop();
+    }, 180);
+  }
+
+  async function startScanCamera() {
+    showScanError('');
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      showScanError('The camera is not available in this browser. Open the site in a browser that allows camera access.');
+      return;
+    }
+    try {
+      stopScanCamera(false);
+      scanStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      });
+      els.scanVideo.srcObject = scanStream;
+      await els.scanVideo.play();
+      els.scanPlaceholder.hidden = true;
+      els.scanStartBtn.hidden = true;
+      els.scanStopBtn.hidden = false;
+      setScanResult('ready', 'Scanning…', 'Hold the member pass inside the frame.');
+      scanLoop();
+    } catch (error) {
+      stopScanCamera();
+      const denied = error && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
+      showScanError(denied
+        ? 'Camera access was blocked. Allow camera access in your browser and try again.'
+        : 'Could not open the camera. Check that another app is not using it.');
+    }
+  }
+
+  async function handleScannedPass(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return;
+    const now = Date.now();
+    if (text === scanLastRaw && now - scanLastRawAt < 1500) return;
+    scanLastRaw = text;
+    scanLastRawAt = now;
+
+    const match = text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+    if (!match) {
+      setScanResult('error', 'Not a member pass', 'Ask the member to show the QR pass from their Roll Call profile.');
+      return;
+    }
+    const token = match[0];
+    if (scanInFlight || (token === scanLastToken && now - scanLastAt < 1800)) return;
+    scanLastToken = token;
+    scanLastAt = now;
+    scanInFlight = true;
+
+    const classId = els.scanClass.value;
+    const date = els.scanDate.value;
+    const status = els.scanStatus.value === 'late' ? 'late' : 'present';
+    if (!classId) {
+      scanInFlight = false;
+      showScanError('Choose a class or quorum first.');
+      return;
+    }
+    if (!isDateStr(date)) {
+      scanInFlight = false;
+      showScanError('Choose the meeting date first.');
+      return;
+    }
+    showScanError('');
+    setScanResult('checking', 'Checking pass…', 'Please wait.');
+
+    try {
+      const data = await rpcRequest('claim_attendance_by_qr', {
+        p_token: token,
+        p_class_id: classId,
+        p_date: date,
+        p_status: status
+      }, { auth: 'teacher' });
+
+      if (data && data.ok) {
+        if (!state.records[date]) state.records[date] = {};
+        state.records[date][data.student_id] = data.status;
+        cacheState();
+        renderAll();
+        setScanResult('success', data.message || 'Attendance recorded.', 'Pass accepted. You can scan the next member.');
+        showToast(data.message || 'Attendance recorded.');
+      } else {
+        const code = data && data.code;
+        const message = (data && data.message) || 'Could not record attendance.';
+        if (code === 'already_marked' && data.student_id) {
+          if (!state.records[date]) state.records[date] = {};
+          state.records[date][data.student_id] = data.status;
+          cacheState();
+          renderAll();
+          setScanResult('warn', message, 'No change was made.');
+        } else {
+          setScanResult('error', message, code === 'expired' ? 'Ask the member to refresh their pass.' : 'No attendance was recorded.');
+        }
+        showToast(message);
+      }
+    } catch (error) {
+      if (error && error.isAuth) {
+        handleAuthLost();
+        return;
+      }
+      setScanResult('error', 'Could not check the pass.', (error && error.message) || 'Check your connection and try again.');
+    } finally {
+      scanInFlight = false;
+    }
+  }
+
   /* ---------- Auth UI ---------- */
 
   function setAuthMessage(text) {
@@ -2948,8 +3814,9 @@
   }
 
   function applyAuthMode(mode) {
-    authMode = mode === 'signup' ? 'signup' : mode === 'reset' ? 'reset' : 'signin';
+    authMode = mode === 'signup' ? 'signup' : mode === 'reset' ? 'reset' : mode === 'member' ? 'member' : 'signin';
     const isReset = authMode === 'reset';
+    const isMember = authMode === 'member';
     setPasswordVisible(false);
     const copy = AUTH_COPY[authMode];
     els.authEyebrow.textContent = copy.eyebrow;
@@ -2961,18 +3828,24 @@
     els.authPassword.setAttribute('autocomplete', copy.passwordAutocomplete);
     els.authPasswordLabel.textContent = isReset ? 'New password' : 'Password';
     els.authPassword.placeholder = isReset ? 'At least 6 characters' : 'At least 6 characters';
-    els.authEmailField.hidden = isReset;
+    els.authEmailField.hidden = isReset || isMember;
+    if (els.authPasswordField) els.authPasswordField.hidden = isMember;
+    if (els.authMemberField) els.authMemberField.hidden = !isMember;
     els.authConfirmField.hidden = !isReset;
-    els.authForgotRow.hidden = isReset;
-    els.authSocial.hidden = isReset;
-    els.authDivider.hidden = isReset;
+    els.authForgotRow.hidden = isReset || isMember;
+    els.authSocial.hidden = isReset || isMember;
+    els.authDivider.hidden = isReset || isMember;
     els.authSwitch.hidden = isReset;
+    if (els.authMemberSwitch) els.authMemberSwitch.hidden = isMember;
     setAuthError('');
+    if (els.authMemberField) els.authMemberField.classList.remove('has-error');
   }
 
   function showAuth(mode, message) {
     appPage.hidden = true;
     classBar.hidden = true;
+    if (els.memberPortal) els.memberPortal.hidden = true;
+    stopMemberPortalTimers();
     authScreen.hidden = false;
     applyAuthMode(mode || 'signin');
     setAuthMessage(message || '');
@@ -2980,7 +3853,8 @@
     document.body.classList.remove('modal-open');
     setTimeout(() => {
       try {
-        els.authEmail.focus({ preventScroll: true });
+        if (authMode === 'member' && els.authMemberCode) els.authMemberCode.focus({ preventScroll: true });
+        else els.authEmail.focus({ preventScroll: true });
       } catch (error) {
         // Focus is optional.
       }
@@ -2990,6 +3864,34 @@
   async function submitAuth(event) {
     event.preventDefault();
     if (authBusy) return;
+
+    if (authMode === 'member') {
+      const code = els.authMemberCode ? els.authMemberCode.value.trim() : '';
+      setAuthError('');
+      setAuthMessage('');
+      if (!code) {
+        setAuthError('Enter your member access code.');
+        if (els.authMemberField) els.authMemberField.classList.add('has-error');
+        if (els.authMemberCode) els.authMemberCode.focus();
+        return;
+      }
+      authBusy = true;
+      els.authSubmit.disabled = true;
+      els.authSubmit.textContent = 'Opening your record…';
+      try {
+        await loginMember(code);
+        if (els.authMemberCode) els.authMemberCode.value = '';
+      } catch (error) {
+        setAuthError((error && error.message) || 'Could not open your member record. Try again.');
+        if (els.authMemberField) els.authMemberField.classList.add('has-error');
+        if (els.authMemberCode) els.authMemberCode.focus();
+      } finally {
+        authBusy = false;
+        els.authSubmit.disabled = false;
+        if (!els.authScreen.hidden) els.authSubmit.textContent = AUTH_COPY[authMode].submit;
+      }
+      return;
+    }
 
     const isReset = authMode === 'reset';
     const email = els.authEmail.value.trim().toLowerCase();
@@ -3121,6 +4023,8 @@
 
   async function enterApp() {
     authScreen.hidden = true;
+    if (els.memberPortal) els.memberPortal.hidden = true;
+    stopMemberPortalTimers();
     appPage.hidden = false;
     classBar.hidden = !isRemote;
     setSaveStatus('connecting');
@@ -3763,7 +4667,7 @@
 
     // Native Android builds still save CSV until the app has its own PDF saver.
     if (window.AndroidApp && typeof window.AndroidApp.saveCsv === 'function') {
-      const rows = [['Date', 'Class', 'Student', 'Roll number', 'Status']];
+      const rows = [['Date', 'Class or Quorum', 'Member', 'Roll number', 'Status']];
       for (const date of dates) {
         const record = state.records[date] || {};
         for (const student of students) {
@@ -3814,10 +4718,28 @@
     els.authToggle.addEventListener('click', () => {
       setAuthError('');
       setAuthMessage('');
-      applyAuthMode(authMode === 'signin' ? 'signup' : 'signin');
+      const nextMode = authMode === 'signin' ? 'signup' : 'signin';
+      applyAuthMode(nextMode);
       els.authPassword.value = '';
-      els.authPassword.focus();
+      if (els.authMemberCode) els.authMemberCode.value = '';
+      if (nextMode === 'member' && els.authMemberCode) els.authMemberCode.focus();
+      else els.authEmail.focus();
     });
+    if (els.authMemberBtn) {
+      els.authMemberBtn.addEventListener('click', () => {
+        setAuthError('');
+        setAuthMessage('');
+        els.authForm.reset();
+        applyAuthMode('member');
+        if (els.authMemberCode) els.authMemberCode.focus();
+      });
+    }
+    if (els.authMemberCode) {
+      els.authMemberCode.addEventListener('input', () => {
+        setAuthError('');
+        if (els.authMemberField) els.authMemberField.classList.remove('has-error');
+      });
+    }
     els.authEmail.addEventListener('input', () => setAuthError(''));
     els.authPassword.addEventListener('input', () => setAuthError(''));
     els.authConfirm.addEventListener('input', () => setAuthError(''));
@@ -3829,11 +4751,16 @@
     els.oauthGoogle.addEventListener('click', () => startOAuth('google'));
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && oauthBusy) resetOAuthBusy();
+      if (!document.hidden) refreshMemberPortalIfVisible();
     });
     window.addEventListener('pageshow', () => {
       if (oauthBusy) resetOAuthBusy();
+      refreshMemberPortalIfVisible();
     });
+    window.addEventListener('focus', () => refreshMemberPortalIfVisible());
     els.signOutBtn.addEventListener('click', signOut);
+    if (els.memberSignOutBtn) els.memberSignOutBtn.addEventListener('click', () => memberSignOut('You signed out.'));
+    if (els.memberQrRefreshBtn) els.memberQrRefreshBtn.addEventListener('click', () => issueMemberQr());
 
     els.editForm.addEventListener('submit', saveStudentEdit);
     els.editCancel.addEventListener('click', () => els.editDialog.close());
@@ -3862,6 +4789,67 @@
       document.body.classList.remove('modal-open');
       clearClassError();
     });
+    if (els.classCopyBox) {
+      [els.classStartEmpty, els.classStartCopy].forEach((input) => {
+        if (!input) return;
+        input.addEventListener('change', () => {
+          const copy = Boolean(els.classStartCopy && els.classStartCopy.checked);
+          if (els.classCopyFields) els.classCopyFields.hidden = !copy;
+          if (copy) renderClassCopyList();
+        });
+      });
+      if (els.classCopySource) els.classCopySource.addEventListener('change', renderClassCopyList);
+      if (els.classCopyList) els.classCopyList.addEventListener('change', updateClassCopyHint);
+      if (els.classCopySelectAll) {
+        els.classCopySelectAll.addEventListener('click', () => {
+          els.classCopyList.querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = true; });
+          updateClassCopyHint();
+        });
+      }
+      if (els.classCopyClear) {
+        els.classCopyClear.addEventListener('click', () => {
+          els.classCopyList.querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = false; });
+          updateClassCopyHint();
+        });
+      }
+    }
+
+    els.memberCodesBtn.addEventListener('click', openCodesDialog);
+    els.codesCloseBtn.addEventListener('click', () => els.codesDialog.close());
+    els.codesDialog.addEventListener('close', () => document.body.classList.remove('modal-open'));
+    els.codesCopyAllBtn.addEventListener('click', copyAllMemberCodes);
+    els.codesList.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-copy-code]');
+      if (!button) return;
+      try {
+        await copyText(formatMemberCode(button.dataset.copyCode));
+        showToast(`Code copied for ${button.dataset.copyName || 'member'}.`);
+      } catch (error) {
+        showToast('Could not copy the code. Select it and copy it manually.');
+      }
+    });
+
+    els.scanOpenBtn.addEventListener('click', openScanDialog);
+    els.scanStartBtn.addEventListener('click', startScanCamera);
+    els.scanStopBtn.addEventListener('click', () => {
+      stopScanCamera();
+      setScanResult('ready', 'Camera stopped', 'Tap Start camera to scan again.');
+    });
+    els.scanCloseBtn.addEventListener('click', () => els.scanDialog.close());
+    els.scanDialog.addEventListener('close', () => {
+      stopScanCamera();
+      scanLastRaw = '';
+      scanLastToken = '';
+      scanInFlight = false;
+      document.body.classList.remove('modal-open');
+    });
+    [els.scanClass, els.scanDate, els.scanStatus].forEach((input) => {
+      if (!input) return;
+      input.addEventListener('change', () => {
+        showScanError('');
+        setScanResult('ready', 'Ready to scan', 'The member pass must be valid and not expired.');
+      });
+    });
 
     els.addForm.addEventListener('submit', addStudent);
     els.studentName.addEventListener('input', clearFormError);
@@ -3875,7 +4863,7 @@
     els.bulkDialog.addEventListener('close', () => {
       bulkInFlight = false;
       els.bulkSubmit.disabled = false;
-      els.bulkSubmit.textContent = 'Add students';
+      els.bulkSubmit.textContent = 'Add members';
       document.body.classList.remove('modal-open');
       clearBulkError();
     });
@@ -4179,7 +5167,13 @@
       currentUser = stored.user;
       await enterApp();
     } else {
-      showAuth('signin');
+      const storedMember = readStoredMemberSession();
+      if (storedMember) {
+        memberSession = storedMember;
+        await enterMemberPortal();
+      } else {
+        showAuth('signin');
+      }
     }
   }
 

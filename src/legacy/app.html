@@ -20,6 +20,10 @@
       </div>
       <p class="auth-divider" id="authDivider"><span>or use email</span></p>
       <form id="authForm" novalidate>
+        <div class="field" id="authMemberField" hidden>
+          <label for="authMemberCode">Member access code</label>
+          <input type="text" id="authMemberCode" name="memberCode" placeholder="e.g. ABCD-EFGH" maxlength="20" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false">
+        </div>
         <div class="field" id="authEmailField">
           <label for="authEmail">Email</label>
           <input type="email" id="authEmail" name="email" placeholder="you@example.com" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false" inputmode="email">
@@ -41,11 +45,12 @@
         <button class="btn btn-primary btn-block auth-submit" id="authSubmit" type="submit">Sign in</button>
       </form>
       <p class="auth-switch" id="authSwitch"><span id="authSwitchText">New to Roll Call?</span> <button type="button" id="authToggle">Create an account</button></p>
+      <p class="auth-member-switch" id="authMemberSwitch"><button type="button" id="authMemberBtn">Sign in with member access code</button></p>
       <p class="auth-fine">Your classes and attendance are private to your account. Data is stored securely online.</p>
     </section>
-    <section class="quote-band" aria-label="Thoughts on shepherding">
+    <section class="quote-band" aria-label="Thoughts on counting and accounting">
       <div class="quote-head">
-        <span class="quote-kicker">Thoughts on shepherding</span>
+        <span class="quote-kicker">Thoughts on counting and accounting</span>
         <div class="quote-dots" role="group" aria-label="Choose a quote">
           <button class="quote-dot is-active" type="button" aria-label="Show quote 1" aria-current="true"></button>
           <button class="quote-dot" type="button" aria-label="Show quote 2" aria-current="false"></button>
@@ -92,11 +97,13 @@
     <div class="page-inner">
     <section class="class-bar" id="classBar" aria-label="Class" hidden>
       <div class="class-picker">
-        <label for="classSelect">Class</label>
+        <label for="classSelect">Class or quorum</label>
         <select id="classSelect"></select>
-        <button class="btn btn-soft" id="newClassBtn" type="button">New class</button>
-        <button class="btn btn-ghost" id="renameClassBtn" type="button">Rename class</button>
-        <button class="btn btn-ghost" id="deleteClassBtn" type="button">Delete class</button>
+        <button class="btn btn-soft" id="newClassBtn" type="button">New class or quorum</button>
+        <button class="btn btn-soft" id="scanOpenBtn" type="button">Teacher scan</button>
+        <button class="btn btn-soft" id="memberCodesBtn" type="button">Member codes</button>
+        <button class="btn btn-ghost" id="renameClassBtn" type="button">Rename</button>
+        <button class="btn btn-ghost" id="deleteClassBtn" type="button">Delete</button>
       </div>
     </section>
 
@@ -104,7 +111,7 @@
       <section class="intro" aria-labelledby="pageTitle">
         <div class="intro-copy">
           <p class="eyebrow" id="dateEyebrow">Today</p>
-          <h1 id="pageTitle">Who's in class <em>today?</em></h1>
+          <h1 id="pageTitle">Who's in class or quorum <em>today?</em></h1>
           <p class="lede">Tap a name to mark present, late, or absent. Your changes save as you go.</p>
         </div>
         <button class="btn export-cta" id="exportTop" type="button">
@@ -187,7 +194,7 @@
           <section class="panel roll-panel" aria-labelledby="rollTitle">
             <div class="panel-head">
               <div>
-                <h2 id="rollTitle">Today's roll</h2>
+                <h2 id="rollTitle">Attendance roll</h2>
                 <p id="rollSub">Tap a status for each member. Changes save automatically.</p>
               </div>
               <div class="panel-actions">
@@ -262,7 +269,7 @@
                 <rect x="102" y="109.5" width="28" height="5" rx="2.5" fill="#e4dac9"/>
                 <path d="m159 45 2.6 6 6.4 1-4.8 4.4 1.3 6.3-5.5-3.1-5.5 3.1 1.3-6.3-4.8-4.4 6.4-1z" fill="#eaa37c"/>
               </svg>
-              <h3>Your class list is empty</h3>
+              <h3>Your class or quorum list is empty</h3>
               <p>Add your first member to start taking attendance. It only takes a second.</p>
               <button class="btn btn-primary" id="emptyAddBtn" type="button">Add your first member</button>
             </div>
@@ -276,7 +283,7 @@
                 </span>
                 <h2>Add a member</h2>
               </div>
-              <p class="side-copy">Build your class list. You can add more at any time.</p>
+              <p class="side-copy">Build your class or quorum list. You can add more at any time.</p>
               <form id="addForm" novalidate>
                 <div class="field" id="nameField">
                   <label for="studentName">Member name</label>
@@ -289,7 +296,7 @@
                 <p class="form-error" id="formError" role="alert" hidden></p>
                 <button class="btn btn-primary btn-block" type="submit">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                  Add to class
+                  Add to class or quorum
                 </button>
               </form>
               <button class="btn btn-soft btn-block bulk-open-btn" id="openBulkBtn" type="button">Add many members</button>
@@ -301,7 +308,7 @@
               </span>
               <div>
                 <h3>Saved to your database</h3>
-                <p>Your class list and attendance are stored securely online. Use Download PDF for one day, a date range, or all marked days.</p>
+                <p>Your class or quorum list and attendance are stored securely online. Use Download PDF for one day, a date range, or all marked days.</p>
               </div>
             </section>
           </aside>
@@ -344,9 +351,9 @@
       </section>
     </main>
 
-    <section class="quote-band" aria-label="Thoughts on shepherding">
+    <section class="quote-band" aria-label="Thoughts on counting and accounting">
       <div class="quote-head">
-        <span class="quote-kicker">Thoughts on shepherding</span>
+        <span class="quote-kicker">Thoughts on counting and accounting</span>
         <div class="quote-dots" role="group" aria-label="Choose a quote">
           <button class="quote-dot is-active" type="button" aria-label="Show quote 1" aria-current="true"></button>
           <button class="quote-dot" type="button" aria-label="Show quote 2" aria-current="false"></button>
@@ -394,13 +401,164 @@
       <div class="footer-bottom">
         <div class="footer-context">
           <span class="footer-class" id="footerClass" hidden></span>
-          <span>Simple attendance for your class.</span>
+          <span>Simple attendance for your class or quorum.</span>
         </div>
         <span class="footer-year">Roll Call &middot; 2026</span>
       </div>
     </footer>
     </div>
   </div>
+
+  <dialog class="modal codes-modal" id="codesDialog" aria-labelledby="codesDialogTitle">
+    <div class="codes-head">
+      <p class="export-eyebrow">Member access</p>
+      <h2 id="codesDialogTitle">Member codes</h2>
+      <p id="codesDialogSub">Give each member their code. They use it to open their attendance record and dynamic pass.</p>
+    </div>
+    <div class="codes-list" id="codesList"></div>
+    <div class="modal-actions">
+      <button class="btn btn-soft" id="codesCopyAllBtn" type="button">Copy all codes</button>
+      <button class="btn btn-primary" id="codesCloseBtn" type="button">Close</button>
+    </div>
+  </dialog>
+
+  <dialog class="modal scan-modal" id="scanDialog" aria-labelledby="scanDialogTitle">
+    <div class="scan-head">
+      <p class="export-eyebrow">Member pass</p>
+      <h2 id="scanDialogTitle">Teacher scan</h2>
+      <p>Choose a class or quorum and meeting first, then scan a member pass.</p>
+    </div>
+    <div class="scan-controls">
+      <div class="field">
+        <label for="scanClass">Class or quorum</label>
+        <select id="scanClass"></select>
+      </div>
+      <div class="field">
+        <label for="scanDate">Meeting date</label>
+        <input type="date" id="scanDate">
+      </div>
+      <div class="field">
+        <label for="scanStatus">Record as</label>
+        <select id="scanStatus">
+          <option value="present">Present</option>
+          <option value="late">Late</option>
+        </select>
+      </div>
+    </div>
+    <div class="scan-stage">
+      <div class="scan-video-wrap">
+        <video id="scanVideo" playsinline muted></video>
+        <canvas id="scanCanvas" hidden></canvas>
+        <div class="scan-placeholder" id="scanPlaceholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+          <p>Camera is off. Tap Start camera to scan a pass.</p>
+        </div>
+        <div class="scan-frame" aria-hidden="true"></div>
+      </div>
+      <div class="scan-side">
+        <div class="scan-result" id="scanResult" role="status" aria-live="polite">
+          <strong id="scanResultTitle">Ready to scan</strong>
+          <span id="scanResultText">The member pass must be valid and not expired.</span>
+        </div>
+        <div class="scan-actions">
+          <button class="btn btn-primary" id="scanStartBtn" type="button">Start camera</button>
+          <button class="btn btn-soft" id="scanStopBtn" type="button" hidden>Stop camera</button>
+        </div>
+        <p class="scan-hint">Passes refresh every 25 seconds. Ask the member to keep their profile open.</p>
+      </div>
+    </div>
+    <p class="form-error" id="scanError" role="alert" hidden></p>
+    <div class="modal-actions">
+      <button class="btn btn-modal-cancel" id="scanCloseBtn" type="button">Close</button>
+    </div>
+  </dialog>
+
+  <section class="member-portal" id="memberPortal" hidden>
+    <div class="top-strip">
+      <div class="strip-brand">
+        <img class="strip-icon" src="icon.png" alt="" aria-hidden="true">
+        <span class="strip-title">Roll Call</span>
+      </div>
+      <div class="account header-account">
+        <span class="account-email" id="memberPortalName"></span>
+        <button class="btn btn-signout" id="memberSignOutBtn" type="button">Sign out</button>
+      </div>
+    </div>
+    <div class="page-inner member-inner">
+      <main>
+        <section class="intro member-intro" aria-labelledby="memberGreeting">
+          <div class="intro-copy">
+            <p class="eyebrow">My attendance record</p>
+            <h1 id="memberGreeting">Welcome</h1>
+            <p class="lede">Show your pass to your teacher or leader at your class or quorum meeting.</p>
+          </div>
+        </section>
+        <section class="stats member-stats" aria-label="Attendance summary">
+          <article class="stat stat-present">
+            <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
+            <div><span class="stat-label">Present</span><strong id="memberStatPresent">0</strong></div>
+          </article>
+          <article class="stat stat-late">
+            <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <div><span class="stat-label">Late</span><strong id="memberStatLate">0</strong></div>
+          </article>
+          <article class="stat stat-absent">
+            <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></span>
+            <div><span class="stat-label">Absent</span><strong id="memberStatAbsent">0</strong></div>
+          </article>
+          <article class="stat stat-total">
+            <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></span>
+            <div><span class="stat-label">Meetings recorded</span><strong id="memberStatTotal">0</strong></div>
+          </article>
+        </section>
+        <div class="member-grid">
+          <section class="panel member-pass-panel" aria-labelledby="memberPassTitle">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Member pass</p>
+                <h2 id="memberPassTitle">My Attendance Pass</h2>
+                <p>Show this pass to your teacher or leader.</p>
+              </div>
+            </div>
+            <div class="pass-stage">
+              <canvas id="memberQrCanvas" width="320" height="320" aria-label="Dynamic attendance QR pass"></canvas>
+              <div class="pass-timer" id="memberQrStatus" role="status">Preparing your pass…</div>
+              <button class="btn btn-soft" id="memberQrRefreshBtn" type="button">Refresh pass</button>
+              <p class="form-error" id="memberQrError" role="alert" hidden></p>
+            </div>
+          </section>
+          <section class="panel member-record-panel" aria-labelledby="memberRecordTitle">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">My record</p>
+                <h2 id="memberRecordTitle">My Classes and Quorums</h2>
+              </div>
+            </div>
+            <div class="member-class-list" id="memberClassList"></div>
+            <div class="panel-head member-history-head">
+              <div>
+                <h2>Attendance History</h2>
+                <p>Your recorded meetings and status.</p>
+              </div>
+            </div>
+            <div class="member-attendance-list" id="memberAttendanceList"></div>
+          </section>
+        </div>
+      </main>
+      <footer class="footer">
+        <div class="footer-main">
+          <div class="footer-brand-block">
+            <span class="footer-mark"><img class="footer-icon" src="icon.png" alt="" aria-hidden="true"></span>
+            <div class="footer-brand-text"><span class="footer-brand">Roll Call</span><span class="footer-author">Built by Angelo Caringal</span></div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <div class="footer-context"><span>Simple attendance for your class or quorum.</span></div>
+          <span class="footer-year">Roll Call &middot; 2026</span>
+        </div>
+      </footer>
+    </div>
+  </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite">
     <span id="toastMessage"></span>
@@ -444,17 +602,41 @@
   </dialog>
 
   <dialog class="modal" id="classDialog" aria-labelledby="classDialogTitle">
-    <h2 id="classDialogTitle">New class</h2>
-    <p id="classDialogLede">Give this class a name, for example “Grade 8A”.</p>
+    <h2 id="classDialogTitle">New class or quorum</h2>
+    <p id="classDialogLede">Give this class or quorum a name, for example “Sunday School”.</p>
     <form id="classForm" novalidate>
       <div class="field" id="classNameField">
-        <label for="classNameInput">Class name</label>
-        <input type="text" id="classNameInput" maxlength="60" placeholder="e.g. Grade 8A" autocomplete="off" autocapitalize="words">
+        <label for="classNameInput">Class or quorum name</label>
+        <input type="text" id="classNameInput" maxlength="60" placeholder="e.g. Sunday School" autocomplete="off" autocapitalize="words">
+      </div>
+      <div class="copy-members-box" id="classCopyBox">
+        <p class="copy-box-title">Members</p>
+        <label class="choice-row">
+          <input type="radio" name="classStart" id="classStartEmpty" value="empty" checked>
+          <span><strong>Start with an empty class or quorum</strong><small>You can add members later.</small></span>
+        </label>
+        <label class="choice-row">
+          <input type="radio" name="classStart" id="classStartCopy" value="copy">
+          <span><strong>Copy members from another class or quorum</strong><small>Attendance starts fresh for the new class.</small></span>
+        </label>
+        <div class="copy-fields" id="classCopyFields" hidden>
+          <div class="field">
+            <label for="classCopySource">Copy from</label>
+            <select id="classCopySource"></select>
+          </div>
+          <div class="copy-tools">
+            <button class="link-btn" id="classCopySelectAll" type="button">Select all</button>
+            <button class="link-btn" id="classCopyClear" type="button">Clear selection</button>
+            <span class="copy-count" id="classCopyCount">0 selected</span>
+          </div>
+          <div class="copy-member-list" id="classCopyList"></div>
+          <p class="bulk-hint" id="classCopyHint"></p>
+        </div>
       </div>
       <p class="form-error" id="classError" role="alert" hidden></p>
       <div class="modal-actions">
         <button class="btn btn-modal-cancel" id="classCancel" type="button">Cancel</button>
-        <button class="btn btn-primary" id="classSubmit" type="submit">Create class</button>
+        <button class="btn btn-primary" id="classSubmit" type="submit">Create class or quorum</button>
       </div>
     </form>
   </dialog>
