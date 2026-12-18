@@ -1,0 +1,9 @@
+node_modules
+android
+.toolchain
+scripts
+dist
+tmp
+*.zip
+.env.local
+.git

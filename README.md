@@ -2,6 +2,8 @@
 
 A class attendance app for churches and classes. Make a class, add members, mark attendance for each day, and download a PDF report.
 
+Live website: https://roll-call-attendance-three.vercel.app/
+
 ## Stack
 
 - Vite + React
