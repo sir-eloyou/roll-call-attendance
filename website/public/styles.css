@@ -2762,6 +2762,7 @@ h2,
   align-items: center;
   justify-content: space-between;
   gap: 16px 28px;
+  width: 100%;
 }
 
 .footer-brand-block {
@@ -2852,6 +2853,7 @@ h2,
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 6px 20px;
+  width: 100%;
   margin-top: 16px;
   padding-top: 12px;
   border-top: 1px solid rgba(234, 217, 174, 0.18);
