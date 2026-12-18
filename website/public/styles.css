@@ -2541,7 +2541,16 @@ a:focus-visible {
   object-fit: contain;
 }
 
+@font-face {
+  font-family: 'Fraunces';
+  src: url('fonts/fraunces-normal-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 .strip-title {
+  font-family: 'Fraunces', Georgia, serif;
   font-weight: 700;
   color: var(--ink);
   margin-right: 6px;
