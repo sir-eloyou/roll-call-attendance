@@ -84,6 +84,7 @@
         <label for="classSelect">Class</label>
         <select id="classSelect"></select>
         <button class="btn btn-soft" id="newClassBtn" type="button">New class</button>
+        <button class="btn btn-ghost" id="renameClassBtn" type="button">Rename class</button>
         <button class="btn btn-ghost" id="deleteClassBtn" type="button">Delete class</button>
       </div>
       <div class="account">
@@ -361,7 +362,7 @@
 
   <dialog class="modal" id="classDialog" aria-labelledby="classDialogTitle">
     <h2 id="classDialogTitle">New class</h2>
-    <p>Give this class a name, for example “Grade 8A”.</p>
+    <p id="classDialogLede">Give this class a name, for example “Grade 8A”.</p>
     <form id="classForm" novalidate>
       <div class="field" id="classNameField">
         <label for="classNameInput">Class name</label>

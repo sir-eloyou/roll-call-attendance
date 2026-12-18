@@ -105,6 +105,7 @@
     classBar: $('classBar'),
     classSelect: $('classSelect'),
     newClassBtn: $('newClassBtn'),
+    renameClassBtn: $('renameClassBtn'),
     deleteClassBtn: $('deleteClassBtn'),
     accountEmail: $('accountEmail'),
     signOutBtn: $('signOutBtn'),
@@ -168,6 +169,8 @@
     editCancel: $('editCancel'),
     editSubmit: $('editSubmit'),
     classDialog: $('classDialog'),
+    classDialogTitle: $('classDialogTitle'),
+    classDialogLede: $('classDialogLede'),
     classForm: $('classForm'),
     classNameInput: $('classNameInput'),
     classNameField: $('classNameField'),
@@ -288,6 +291,7 @@
   let bulkInFlight = false;
   let classInFlight = false;
   let switchingClass = false;
+  let classDialogMode = 'create';
   let editingStudentId = null;
   let editInFlight = false;
   let selectionMode = false;
@@ -1136,6 +1140,7 @@
     const busy = isBusy() || classInFlight;
     els.classSelect.disabled = state.classes.length === 0 || busy;
     els.deleteClassBtn.disabled = state.classes.length <= 1 || busy;
+    els.renameClassBtn.disabled = state.classes.length === 0 || busy;
     els.newClassBtn.disabled = busy;
     els.accountEmail.textContent = currentUser ? currentUser.email : '';
     els.accountEmail.title = currentUser ? currentUser.email : '';
@@ -2356,6 +2361,10 @@
       showToast('Please wait for the current change to finish.');
       return;
     }
+    classDialogMode = 'create';
+    els.classDialogTitle.textContent = 'New class';
+    els.classDialogLede.textContent = 'Give this class a name, for example “Grade 8A”.';
+    els.classSubmit.textContent = 'Create class';
     clearClassError();
     els.classNameInput.value = '';
     if (typeof els.classDialog.showModal === 'function') {
@@ -2366,6 +2375,100 @@
       const name = window.prompt('Class name');
       if (name !== null) createClass(name);
     }
+  }
+
+  function openRenameDialog() {
+    if (isBusy() || classInFlight) {
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+    const current = activeClass();
+    if (!current) return;
+
+    classDialogMode = 'rename';
+    els.classDialogTitle.textContent = 'Rename class';
+    els.classDialogLede.textContent = 'Choose a new name. Students and attendance records stay the same.';
+    els.classSubmit.textContent = 'Save name';
+    clearClassError();
+    els.classNameInput.value = current.name;
+    if (typeof els.classDialog.showModal === 'function') {
+      els.classDialog.showModal();
+      document.body.classList.add('modal-open');
+      setTimeout(() => {
+        els.classNameInput.focus();
+        els.classNameInput.select();
+      }, 40);
+    } else if (typeof window.prompt === 'function') {
+      const name = window.prompt('Class name', current.name);
+      if (name !== null) submitRenameClass(name);
+    }
+  }
+
+  async function submitRenameClass(rawName) {
+    if (classInFlight) return;
+    const current = activeClass();
+    if (!current) {
+      if (typeof els.classDialog.close === 'function') els.classDialog.close();
+      return;
+    }
+
+    const name = String(rawName ?? els.classNameInput.value ?? '').trim().replace(/\s+/g, ' ').slice(0, 60);
+    clearClassError();
+    if (!name) {
+      showClassError('Please enter a class name.');
+      return;
+    }
+    if (state.classes.some((item) => item.id !== current.id && item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      showClassError('You already have a class with this name.');
+      return;
+    }
+    if (name === current.name) {
+      if (typeof els.classDialog.close === 'function') els.classDialog.close();
+      return;
+    }
+    if (!canWrite()) return;
+
+    if (!isRemote) {
+      current.name = name;
+      if (typeof els.classDialog.close === 'function') els.classDialog.close();
+      persist();
+      renderClassBar();
+      renderAll();
+      showToast(`Class renamed to “${name}”.`);
+      return;
+    }
+
+    classInFlight = true;
+    els.classSubmit.disabled = true;
+    try {
+      await apiRequest(`classes?id=eq.${encodeURIComponent(current.id)}`, {
+        method: 'PATCH',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ name })
+      });
+    } catch (error) {
+      classInFlight = false;
+      els.classSubmit.disabled = false;
+      if (error && error.isAuth) {
+        handleAuthLost();
+        return;
+      }
+      markRemoteOffline();
+      showClassError('Could not rename the class. Check your connection and try again.');
+      return;
+    }
+
+    classInFlight = false;
+    els.classSubmit.disabled = false;
+    const target = state.classes.find((item) => item.id === current.id);
+    if (target) target.name = name;
+    if (typeof els.classDialog.close === 'function') els.classDialog.close();
+    markRemoteOnline();
+    cacheState();
+    hideToast();
+    renderClassBar();
+    renderAll();
+    showToast(`Class renamed to “${name}”.`);
   }
 
   async function createClass(rawName) {
@@ -3248,10 +3351,12 @@
 
     els.classSelect.addEventListener('change', () => switchClass(els.classSelect.value));
     els.newClassBtn.addEventListener('click', openClassDialog);
+    els.renameClassBtn.addEventListener('click', openRenameDialog);
     els.deleteClassBtn.addEventListener('click', requestDeleteClass);
     els.classForm.addEventListener('submit', (event) => {
       event.preventDefault();
-      createClass(els.classNameInput.value);
+      if (classDialogMode === 'rename') submitRenameClass(els.classNameInput.value);
+      else createClass(els.classNameInput.value);
     });
     els.classCancel.addEventListener('click', () => els.classDialog.close());
     els.classNameInput.addEventListener('input', clearClassError);
