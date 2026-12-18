@@ -1,0 +1,6 @@
+.toolchain/
+android/build/
+android/keystore.properties
+android/keystore/
+dist/
+tmp/

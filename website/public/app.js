@@ -1,0 +1,3027 @@
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'rollcall-attendance-v2';
+  const SESSION_KEY = 'rollcall-session-v1';
+  const OAUTH_KEY = 'rollcall-oauth-v1';
+  const OAUTH_REDIRECT = 'rollcall://auth-callback';
+  const DEFAULT_CLASS_NAME = 'My Class';
+  const STATUSES = ['present', 'late', 'absent'];
+  const STATUS_LABELS = {
+    present: 'Present',
+    late: 'Late',
+    absent: 'Absent',
+    unmarked: 'Not marked'
+  };
+  const AVATAR_TONES = ['sage', 'peach', 'sky', 'lilac', 'butter', 'rose'];
+
+  const remoteConfig = window.ROLLCALL_CONFIG || {};
+  const isRemote = Boolean(remoteConfig.supabaseUrl && remoteConfig.supabaseKey);
+  const supabaseUrl = isRemote ? String(remoteConfig.supabaseUrl).replace(/\/+$/, '') : '';
+  const apiBase = isRemote ? `${supabaseUrl}/rest/v1` : '';
+  const authBase = isRemote ? `${supabaseUrl}/auth/v1` : '';
+  const apiKey = isRemote ? String(remoteConfig.supabaseKey) : '';
+
+  const JSON_HEADERS = { 'Content-Type': 'application/json', Prefer: 'return=minimal' };
+  const UPSERT_HEADERS = { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' };
+  const DELETE_HEADERS = { Prefer: 'return=minimal' };
+
+  const SAVE_STATES = {
+    connecting: {
+      text: 'Connecting to database…',
+      title: 'Connecting to your Supabase project.'
+    },
+    online: {
+      text: 'Synced with Supabase',
+      title: 'Your classes, students, and attendance are saved in your Supabase project.'
+    },
+    offline: {
+      text: 'Offline — showing saved copy',
+      title: 'Cannot reach Supabase. You are seeing the last copy saved on this device.'
+    },
+    local: {
+      text: 'Saved on this device',
+      title: 'Your changes are saved in this browser.'
+    },
+    'local-error': {
+      text: 'Not saved — storage is blocked',
+      title: 'This browser is blocking local storage. Use Download PDF to keep a copy.'
+    }
+  };
+
+  const AUTH_COPY = {
+    signin: {
+      eyebrow: 'Welcome back',
+      title: 'Sign in to Roll Call',
+      lede: 'Use your email and password to open your classes.',
+      submit: 'Sign in',
+      toggle: 'New to Roll Call?',
+      toggleLabel: 'Create an account',
+      passwordAutocomplete: 'current-password'
+    },
+    signup: {
+      eyebrow: 'Create your account',
+      title: 'Start your attendance book',
+      lede: 'Use your email to make an account. Your classes stay private to you.',
+      submit: 'Create account',
+      toggle: 'Already have an account?',
+      toggleLabel: 'Sign in',
+      passwordAutocomplete: 'new-password'
+    }
+  };
+
+  const svg = (body, width = 2.2) =>
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+
+  const ICONS = {
+    present: svg('<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'),
+    late: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    absent: svg('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>'),
+    trash: svg('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>', 2),
+    chevronRight: svg('<path d="m9 18 6-6-6-6"/>', 2.2),
+    edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 2)
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    authScreen: $('authScreen'),
+    authEyebrow: $('authEyebrow'),
+    authTitle: $('authTitle'),
+    authLede: $('authLede'),
+    authForm: $('authForm'),
+    authEmail: $('authEmail'),
+    authPassword: $('authPassword'),
+    authEmailField: $('authEmailField'),
+    authPasswordField: $('authPasswordField'),
+    authError: $('authError'),
+    authMessage: $('authMessage'),
+    authSubmit: $('authSubmit'),
+    authSwitchText: $('authSwitchText'),
+    authToggle: $('authToggle'),
+    oauthGoogle: $('oauthGoogle'),
+    oauthGithub: $('oauthGithub'),
+    appPage: $('appPage'),
+    classBar: $('classBar'),
+    classSelect: $('classSelect'),
+    newClassBtn: $('newClassBtn'),
+    deleteClassBtn: $('deleteClassBtn'),
+    accountEmail: $('accountEmail'),
+    signOutBtn: $('signOutBtn'),
+    saveStatus: $('saveStatus'),
+    saveText: $('saveText'),
+    exportTop: $('exportTop'),
+    dateEyebrow: $('dateEyebrow'),
+    pageTitle: $('pageTitle'),
+    statTotal: $('statTotal'),
+    statPresent: $('statPresent'),
+    statLate: $('statLate'),
+    statAbsent: $('statAbsent'),
+    statUnmarked: $('statUnmarked'),
+    tabAttendance: $('tabAttendance'),
+    tabHistory: $('tabHistory'),
+    historyCount: $('historyCount'),
+    dateNav: $('dateNav'),
+    prevDate: $('prevDate'),
+    datePicker: $('datePicker'),
+    nextDate: $('nextDate'),
+    todayBtn: $('todayBtn'),
+    attendanceView: $('attendanceView'),
+    rollTitle: $('rollTitle'),
+    rollSub: $('rollSub'),
+    jumpAddBtn: $('jumpAddBtn'),
+    markAllBtn: $('markAllBtn'),
+    clearBtn: $('clearBtn'),
+    progressWrap: $('progressWrap'),
+    progressFill: $('progressFill'),
+    progressLabel: $('progressLabel'),
+    studentList: $('studentList'),
+    emptyState: $('emptyState'),
+    emptyAddBtn: $('emptyAddBtn'),
+    addPanel: $('addPanel'),
+    addForm: $('addForm'),
+    studentName: $('studentName'),
+    studentRoll: $('studentRoll'),
+    nameField: $('nameField'),
+    rollField: $('rollField'),
+    formError: $('formError'),
+    historyView: $('historyView'),
+    historyList: $('historyList'),
+    historyEmpty: $('historyEmpty'),
+    historyBackBtn: $('historyBackBtn'),
+    exportHistory: $('exportHistory'),
+    toast: $('toast'),
+    toastMessage: $('toastMessage'),
+    toastAction: $('toastAction'),
+    confirmDialog: $('confirmDialog'),
+    confirmTitle: $('confirmTitle'),
+    confirmMessage: $('confirmMessage'),
+    confirmCancel: $('confirmCancel'),
+    confirmOk: $('confirmOk'),
+    editDialog: $('editDialog'),
+    editForm: $('editForm'),
+    editName: $('editName'),
+    editRoll: $('editRoll'),
+    editNameField: $('editNameField'),
+    editRollField: $('editRollField'),
+    editError: $('editError'),
+    editCancel: $('editCancel'),
+    editSubmit: $('editSubmit'),
+    classDialog: $('classDialog'),
+    classForm: $('classForm'),
+    classNameInput: $('classNameInput'),
+    classNameField: $('classNameField'),
+    classError: $('classError'),
+    classCancel: $('classCancel'),
+    classSubmit: $('classSubmit'),
+    openBulkBtn: $('openBulkBtn'),
+    bulkDialog: $('bulkDialog'),
+    bulkForm: $('bulkForm'),
+    bulkInput: $('bulkInput'),
+    bulkField: $('bulkField'),
+    bulkError: $('bulkError'),
+    bulkCancel: $('bulkCancel'),
+    bulkSubmit: $('bulkSubmit')
+  };
+
+  const controlsEl = document.querySelector('.controls');
+  const addSubmitBtn = els.addForm.querySelector('button[type="submit"]');
+  const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ---------- Date helpers ---------- */
+
+  const pad = (number) => String(number).padStart(2, '0');
+
+  function toDateStr(date) {
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+
+  function getTodayStr() {
+    return toDateStr(new Date());
+  }
+
+  function parseDateStr(dateStr) {
+    const [year, month, day] = dateStr.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  function isDateStr(value) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(value);
+  }
+
+  const longDateFmt = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+  const weekdayShortFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
+  const dayMonthFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
+  const dayMonthYearFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  function formatLong(dateStr) {
+    return longDateFmt.format(parseDateStr(dateStr));
+  }
+
+  function formatRollDate(dateStr) {
+    const date = parseDateStr(dateStr);
+    const sameYear = date.getFullYear() === new Date().getFullYear();
+    return (sameYear ? dayMonthFmt : dayMonthYearFmt).format(date);
+  }
+
+  /* ---------- Local storage, session, and sync status ---------- */
+
+  function checkStorage() {
+    try {
+      const testKey = '__rollcall_test__';
+      localStorage.setItem(testKey, '1');
+      localStorage.removeItem(testKey);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  let storageOK = checkStorage();
+  let session = null;
+  let currentUser = null;
+  let authMode = 'signin';
+  let authBusy = false;
+  let oauthBusy = false;
+  let refreshPromise = null;
+  let state = emptyState();
+  let selectedDate = getTodayStr();
+  let activeView = 'attendance';
+  let pendingConfirm = null;
+  let toastTimer = null;
+  let toastCallback = null;
+
+  // Database mode state.
+  let remoteOnline = !isRemote;
+  let dbAvailable = !isRemote;
+  let initialSyncDone = !isRemote;
+  let pendingMarks = 0;
+  let pendingBulk = false;
+  let addInFlight = false;
+  let bulkInFlight = false;
+  let classInFlight = false;
+  let switchingClass = false;
+  let editingStudentId = null;
+  let editInFlight = false;
+
+  function emptyState() {
+    return { classes: [], activeClassId: null, students: [], records: {} };
+  }
+
+  function cacheKey() {
+    return currentUser ? `${STORAGE_KEY}:${currentUser.id}` : STORAGE_KEY;
+  }
+
+  function sanitizeState(data) {
+    const classes = [];
+    const seenClasses = new Set();
+    if (data && Array.isArray(data.classes)) {
+      for (const item of data.classes) {
+        if (!item || typeof item.id !== 'string' || typeof item.name !== 'string') continue;
+        const name = item.name.trim().slice(0, 60);
+        const id = item.id.slice(0, 80);
+        if (!name || !id || seenClasses.has(id)) continue;
+        seenClasses.add(id);
+        classes.push({ id, name });
+      }
+    }
+
+    const students = [];
+    const seenIds = new Set();
+    if (data && Array.isArray(data.students)) {
+      for (const item of data.students) {
+        if (!item || typeof item.id !== 'string' || typeof item.name !== 'string') continue;
+        const name = item.name.trim().slice(0, 60);
+        const id = item.id.slice(0, 80);
+        const classId = typeof item.class_id === 'string' ? item.class_id : '';
+        if (!name || !id || seenIds.has(id) || !seenClasses.has(classId)) continue;
+        seenIds.add(id);
+        students.push({
+          id,
+          name,
+          roll: typeof item.roll === 'string' ? item.roll.trim().slice(0, 20) : '',
+          class_id: classId
+        });
+      }
+    }
+
+    const records = {};
+    if (data && data.records && typeof data.records === 'object' && !Array.isArray(data.records)) {
+      for (const [date, record] of Object.entries(data.records)) {
+        if (!isDateStr(date) || !record || typeof record !== 'object') continue;
+        const clean = {};
+        for (const [id, status] of Object.entries(record)) {
+          if (seenIds.has(id) && STATUSES.includes(status)) clean[id] = status;
+        }
+        if (Object.keys(clean).length) records[date] = clean;
+      }
+    }
+
+    const activeClassId =
+      data && typeof data.activeClassId === 'string' && seenClasses.has(data.activeClassId)
+        ? data.activeClassId
+        : classes.length
+          ? classes[0].id
+          : null;
+
+    return { classes, activeClassId, students, records };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(cacheKey());
+      if (!raw) return emptyState();
+      return sanitizeState(JSON.parse(raw));
+    } catch (error) {
+      return emptyState();
+    }
+  }
+
+  function setSaveStatus(kind) {
+    const meta = SAVE_STATES[kind] || SAVE_STATES.local;
+    els.saveStatus.classList.toggle('is-error', kind === 'offline' || kind === 'local-error');
+    els.saveStatus.classList.toggle('is-syncing', kind === 'connecting');
+    els.saveText.textContent = meta.text;
+    els.saveStatus.title = meta.title;
+  }
+
+  // Used in local-only mode.
+  function persist() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (!storageOK) {
+        storageOK = true;
+        setSaveStatus('local');
+      }
+      return true;
+    } catch (error) {
+      storageOK = false;
+      setSaveStatus('local-error');
+      return false;
+    }
+  }
+
+  // Used in database mode to keep a copy for quick and offline loading.
+  function cacheState() {
+    try {
+      localStorage.setItem(cacheKey(), JSON.stringify(state));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function notifyStorageBlocked() {
+    showToast('Changes are not saved. This browser is blocking local storage.');
+  }
+
+  function markRemoteOnline() {
+    remoteOnline = true;
+    dbAvailable = true;
+    setSaveStatus('online');
+  }
+
+  function markRemoteOffline() {
+    remoteOnline = false;
+    setSaveStatus('offline');
+  }
+
+  function canWrite() {
+    if (!isRemote || dbAvailable) return true;
+    showToast(
+      initialSyncDone
+        ? 'Cannot reach the database. Check your connection, then reload the page.'
+        : 'Still connecting to the database. Please try again in a moment.'
+    );
+    return false;
+  }
+
+  /* ---------- Supabase auth ---------- */
+
+  function readStoredSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (
+        !data ||
+        typeof data.access_token !== 'string' ||
+        typeof data.refresh_token !== 'string' ||
+        !data.user ||
+        typeof data.user.id !== 'string'
+      ) {
+        return null;
+      }
+      return {
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token,
+        expiresAt: Number(data.expires_at) || 0,
+        user: { id: data.user.id, email: data.user.email || '' }
+      };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeStoredSession() {
+    if (!session) return;
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        access_token: session.accessToken,
+        refresh_token: session.refreshToken,
+        expires_at: session.expiresAt,
+        user: { id: session.user.id, email: session.user.email }
+      }));
+    } catch (error) {
+      // The session stays in memory.
+    }
+  }
+
+  function forgetSession() {
+    session = null;
+    currentUser = null;
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch (error) {
+      // Nothing else to clear.
+    }
+  }
+
+  function authError(message) {
+    const error = new Error(message);
+    error.isAuth = true;
+    return error;
+  }
+
+  async function authRequest(path, options = {}) {
+    const headers = {
+      apikey: apiKey,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    };
+    if (options.token) headers.Authorization = `Bearer ${options.token}`;
+
+    let response;
+    try {
+      response = await fetch(`${authBase}/${path}`, {
+        method: options.method || 'POST',
+        headers,
+        body: options.body ? JSON.stringify(options.body) : undefined
+      });
+    } catch (error) {
+      throw new Error('Could not reach the server. Check your internet connection.');
+    }
+
+    let data = null;
+    try {
+      const text = await response.text();
+      data = text ? JSON.parse(text) : null;
+    } catch (error) {
+      data = null;
+    }
+
+    if (!response.ok) {
+      const raw = (data && (data.error_description || data.msg || data.message || data.error)) || '';
+      const error = authError(raw || `Request failed (${response.status}).`);
+      error.status = response.status;
+      error.code = (data && (data.error_code || data.error)) || '';
+      throw error;
+    }
+
+    return data;
+  }
+
+  function setSessionFromAuth(data) {
+    if (!data || typeof data.access_token !== 'string' || !data.user || typeof data.user.id !== 'string') {
+      return false;
+    }
+    session = {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token || (session ? session.refreshToken : ''),
+      expiresAt: Number(data.expires_at) || Math.floor(Date.now() / 1000) + (Number(data.expires_in) || 3600),
+      user: { id: data.user.id, email: data.user.email || '' }
+    };
+    currentUser = session.user;
+    writeStoredSession();
+    return true;
+  }
+
+  async function refreshSession() {
+    if (!session || !session.refreshToken) {
+      throw authError('Your session has ended. Sign in again.');
+    }
+    if (refreshPromise) return refreshPromise;
+
+    refreshPromise = (async () => {
+      try {
+        const data = await authRequest('token?grant_type=refresh_token', {
+          body: { refresh_token: session.refreshToken }
+        });
+        if (!setSessionFromAuth(data)) {
+          throw authError('Your session has ended. Sign in again.');
+        }
+      } catch (error) {
+        error.isAuth = true;
+        throw error;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+
+    return refreshPromise;
+  }
+
+  async function ensureFreshSession() {
+    if (!session) throw authError('Sign in to continue.');
+    const now = Math.floor(Date.now() / 1000);
+    if (session.expiresAt && now > session.expiresAt - 30) {
+      await refreshSession();
+    }
+    return session.accessToken;
+  }
+
+  function authErrorMessage(error) {
+    const raw = String((error && error.message) || '').toLowerCase();
+    const code = String((error && error.code) || '').toLowerCase();
+
+    if (raw.includes('invalid login') || raw.includes('invalid credentials') || code === 'invalid_credentials') {
+      return 'Email or password is wrong.';
+    }
+    if (raw.includes('email not confirmed') || code === 'email_not_confirmed') {
+      return 'Please confirm your email first. Open the link we sent you, then sign in.';
+    }
+    if (
+      (raw.includes('already') && raw.includes('registered')) ||
+      code === 'user_already_exists' ||
+      code === 'email_exists'
+    ) {
+      return 'This email already has an account. Sign in instead.';
+    }
+    if (raw.includes('password') && (raw.includes('6') || raw.includes('least') || raw.includes('weak') || raw.includes('short'))) {
+      return 'Use a password with at least 6 characters.';
+    }
+    if (raw.includes('rate') || raw.includes('too many') || raw.includes('security purposes')) {
+      return 'Too many tries. Wait a minute and try again.';
+    }
+    if (raw.includes('could not reach')) return error.message;
+    if (error && error.isAuth) return 'Sign in failed. Check your email and password.';
+    return 'Something went wrong. Check your connection and try again.';
+  }
+
+  /* ---------- Google and GitHub sign in (OAuth with PKCE) ---------- */
+
+  function base64Url(bytes) {
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function randomVerifier() {
+    const bytes = new Uint8Array(32);
+    window.crypto.getRandomValues(bytes);
+    return base64Url(bytes);
+  }
+
+  async function codeChallenge(verifier) {
+    const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    return base64Url(new Uint8Array(digest));
+  }
+
+  function oauthLabel(provider) {
+    return provider === 'github' ? 'GitHub' : 'Google';
+  }
+
+  function oauthRedirectUrl() {
+    if (window.AndroidApp && typeof window.AndroidApp.startOAuth === 'function') {
+      return OAUTH_REDIRECT;
+    }
+    return `${window.location.origin}${window.location.pathname}`;
+  }
+
+  function readOAuthParams(search) {
+    const params = new URLSearchParams(search || '');
+    const code = params.get('code');
+    const error = params.get('error_description') || params.get('error');
+    const errorCode = params.get('error_code') || '';
+    return (code || error || errorCode) ? { code, error, errorCode } : null;
+  }
+
+  function readAuthRedirect() {
+    const query = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const accessToken = query.get('access_token') || hash.get('access_token');
+    const refreshToken = query.get('refresh_token') || hash.get('refresh_token');
+    if (accessToken && refreshToken) {
+      return {
+        tokens: {
+          access_token: accessToken,
+          refresh_token: refreshToken,
+          expires_in: query.get('expires_in') || hash.get('expires_in')
+        }
+      };
+    }
+
+    const params = new URLSearchParams(query);
+    for (const [key, value] of hash) params.set(key, value);
+    const code = params.get('code');
+    const error = params.get('error_description') || params.get('error');
+    const errorCode = params.get('error_code') || '';
+    if (code || error || errorCode) return { params: { code, error, errorCode } };
+    return null;
+  }
+
+  function readPendingOAuth() {
+    try {
+      const raw = localStorage.getItem(OAUTH_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || typeof data.verifier !== 'string' || !data.verifier) return null;
+      if (!data.createdAt || Date.now() - Number(data.createdAt) > 10 * 60 * 1000) return null;
+      return data;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function clearPendingOAuth() {
+    try {
+      localStorage.removeItem(OAUTH_KEY);
+    } catch (error) {
+      // Nothing else to clear.
+    }
+  }
+
+  function resetOAuthBusy() {
+    oauthBusy = false;
+    if (els.oauthGoogle) els.oauthGoogle.disabled = false;
+    if (els.oauthGithub) els.oauthGithub.disabled = false;
+  }
+
+  async function startOAuth(provider) {
+    if (!isRemote || oauthBusy || authBusy) return;
+    const label = oauthLabel(provider);
+    setAuthError('');
+    setAuthMessage('');
+
+    if (!window.crypto || !window.crypto.subtle || typeof TextEncoder === 'undefined') {
+      setAuthError(`Could not start ${label} sign in in this browser. Use your email instead.`);
+      return;
+    }
+
+    oauthBusy = true;
+    els.oauthGoogle.disabled = true;
+    els.oauthGithub.disabled = true;
+
+    try {
+      const verifier = randomVerifier();
+      const challenge = await codeChallenge(verifier);
+      try {
+        localStorage.setItem(OAUTH_KEY, JSON.stringify({
+          provider,
+          verifier,
+          createdAt: Date.now()
+        }));
+      } catch (error) {
+        // The redirect cannot finish without the verifier.
+        throw new Error('storage');
+      }
+
+      const scopes = provider === 'github' ? 'user:email' : 'email profile';
+      const url = `${authBase}/authorize?provider=${encodeURIComponent(provider)}`
+        + `&redirect_to=${encodeURIComponent(oauthRedirectUrl())}`
+        + `&scopes=${encodeURIComponent(scopes)}`
+        + `&code_challenge=${encodeURIComponent(challenge)}`
+        + `&code_challenge_method=s256`;
+
+      if (window.AndroidApp && typeof window.AndroidApp.startOAuth === 'function') {
+        window.AndroidApp.startOAuth(url);
+        return;
+      }
+      window.location.href = url;
+    } catch (error) {
+      resetOAuthBusy();
+      clearPendingOAuth();
+      setAuthError(`Could not start ${label} sign in. Try again or use your email.`);
+    }
+  }
+
+  async function completeOAuth(params) {
+    const pending = readPendingOAuth();
+    const label = oauthLabel(pending ? pending.provider : 'google');
+    clearPendingOAuth();
+    resetOAuthBusy();
+    showAuth('signin');
+
+    const rawError = `${params.error || ''} ${params.errorCode || ''}`.toLowerCase();
+    if (rawError.trim()) {
+      const cancelled = rawError.includes('denied') || rawError.includes('cancel');
+      const linkProblem = rawError.includes('expired') || rawError.includes('invalid') || rawError.includes('otp');
+      if (linkProblem) {
+        setAuthError('That link is old or already used. Sign in, or sign up again for a new link.');
+      } else if (cancelled) {
+        setAuthError('Sign in was cancelled. Try again.');
+      } else if (pending) {
+        setAuthError(`Could not sign in with ${label}. Try again or use your email.`);
+      } else {
+        setAuthError('Could not confirm your email. Sign in, or sign up again for a new link.');
+      }
+      return false;
+    }
+
+    if (!pending || !params.code) {
+      setAuthError('That sign in link expired. Click the button again.');
+      return false;
+    }
+
+    setAuthMessage(`Signing you in with ${label}…`);
+    try {
+      const data = await authRequest('token?grant_type=pkce', {
+        body: { auth_code: params.code, code_verifier: pending.verifier }
+      });
+      if (!setSessionFromAuth(data)) throw new Error('Could not sign in. Try again.');
+      setAuthMessage('');
+      await enterApp();
+      showToast(`Signed in with ${label}. Welcome back.`);
+      return true;
+    } catch (error) {
+      setAuthMessage('');
+      const message = error && String(error.message || '').includes('Could not reach')
+        ? error.message
+        : `Could not finish ${label} sign in. Try again or use your email.`;
+      setAuthError(message);
+      return false;
+    }
+  }
+
+  async function completeEmailConfirmation(tokens) {
+    resetOAuthBusy();
+    showAuth('signin');
+    setAuthMessage('Checking your email confirmation…');
+    try {
+      const user = await authRequest('user', { method: 'GET', token: tokens.access_token });
+      if (!user || typeof user.id !== 'string') throw new Error('Could not confirm your email.');
+      if (!setSessionFromAuth({
+        access_token: tokens.access_token,
+        refresh_token: tokens.refresh_token,
+        expires_in: tokens.expires_in,
+        user
+      })) {
+        throw new Error('Could not confirm your email.');
+      }
+      setAuthMessage('');
+      await enterApp();
+      showToast('Email confirmed. You are signed in.');
+      return true;
+    } catch (error) {
+      setAuthMessage('');
+      setAuthError('That confirmation link is old or already used. Sign in with your email and password.');
+      return false;
+    }
+  }
+
+  window.onNativeOAuthCallback = async function (url) {
+    if (session) return;
+    let params = null;
+    try {
+      const parsed = new URL(String(url));
+      if (parsed.protocol !== 'rollcall:' || parsed.hostname !== 'auth-callback') return;
+      params = readOAuthParams(parsed.search);
+    } catch (error) {
+      params = null;
+    }
+    if (!params) {
+      resetOAuthBusy();
+      showAuth('signin');
+      setAuthError('Could not finish sign in. Try again.');
+      return;
+    }
+    await completeOAuth(params);
+  };
+
+  window.onNativeOAuthError = function (message) {
+    resetOAuthBusy();
+    clearPendingOAuth();
+    if (!els.authScreen.hidden) setAuthError(message || 'Could not open the sign-in page.');
+  };
+
+  /* ---------- Supabase data access ---------- */
+
+  async function apiRequest(path, options = {}) {
+    const token = isRemote ? await ensureFreshSession() : apiKey;
+    const headers = {
+      apikey: apiKey,
+      Authorization: `Bearer ${token}`,
+      ...(options.headers || {})
+    };
+
+    let response;
+    try {
+      response = await fetch(`${apiBase}/${path}`, { ...options, headers });
+    } catch (error) {
+      throw new Error('Could not reach the database.');
+    }
+
+    if (!response.ok) {
+      let detail = '';
+      try {
+        detail = await response.text();
+      } catch (error) {
+        detail = '';
+      }
+      const error = new Error(`Database error ${response.status}${detail ? `: ${detail.slice(0, 240)}` : ''}`);
+      error.status = response.status;
+      throw error;
+    }
+
+    if (response.status === 204) return null;
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  function attendanceRow(date, studentId, status) {
+    return {
+      attendance_date: date,
+      student_id: studentId,
+      status,
+      updated_at: new Date().toISOString()
+    };
+  }
+
+  async function fetchRemoteState() {
+    const [classRows, studentRows, attendanceRows] = await Promise.all([
+      apiRequest('classes?select=id,name,created_at&order=created_at.asc,id.asc'),
+      apiRequest('students?select=id,name,roll,class_id,created_at&order=created_at.asc,id.asc'),
+      apiRequest('attendance?select=attendance_date,student_id,status')
+    ]);
+
+    let classes = (Array.isArray(classRows) ? classRows : []).map((row) => ({
+      id: row.id,
+      name: row.name
+    }));
+
+    // A new account starts with one class, so the roll book is ready to use.
+    if (!classes.length) {
+      const id = makeId();
+      await apiRequest('classes', {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ id, name: DEFAULT_CLASS_NAME })
+      });
+      classes = [{ id, name: DEFAULT_CLASS_NAME }];
+    }
+
+    const classIds = new Set(classes.map((item) => item.id));
+    const students = (Array.isArray(studentRows) ? studentRows : [])
+      .filter((row) => classIds.has(row.class_id))
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        roll: row.roll || '',
+        class_id: row.class_id
+      }));
+
+    const validIds = new Set(students.map((student) => student.id));
+    const records = {};
+
+    if (Array.isArray(attendanceRows)) {
+      for (const row of attendanceRows) {
+        if (!validIds.has(row.student_id) || !STATUSES.includes(row.status) || !isDateStr(row.attendance_date)) continue;
+        if (!records[row.attendance_date]) records[row.attendance_date] = {};
+        records[row.attendance_date][row.student_id] = row.status;
+      }
+    }
+
+    const previousActive = state.activeClassId;
+    const activeClassId = classIds.has(previousActive) ? previousActive : classes[0].id;
+
+    return { classes, activeClassId, students, records };
+  }
+
+  /* ---------- Small helpers ---------- */
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[character]));
+  }
+
+  function makeId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+
+    const bytes = new Uint8Array(16);
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let index = 0; index < bytes.length; index += 1) {
+        bytes[index] = Math.floor(Math.random() * 256);
+      }
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0'));
+    return `${hex.slice(0, 4).join('')}-${hex.slice(4, 6).join('')}-${hex.slice(6, 8).join('')}-${hex.slice(8, 10).join('')}-${hex.slice(10, 16).join('')}`;
+  }
+
+  function avatarTone(name) {
+    let hash = 0;
+    for (const character of name) {
+      hash = (hash * 31 + character.codePointAt(0)) >>> 0;
+    }
+    return AVATAR_TONES[hash % AVATAR_TONES.length];
+  }
+
+  function getInitials(name) {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return Array.from(parts[0]).slice(0, 2).join('').toUpperCase();
+    const first = Array.from(parts[0])[0];
+    const last = Array.from(parts[parts.length - 1])[0];
+    return `${first}${last}`.toUpperCase();
+  }
+
+  function activeClass() {
+    return state.classes.find((item) => item.id === state.activeClassId) || null;
+  }
+
+  function classStudents() {
+    return state.students.filter((student) => student.class_id === state.activeClassId);
+  }
+
+  function getRecord(date) {
+    return state.records[date] || {};
+  }
+
+  function countForDate(date) {
+    const record = state.records[date] || {};
+    const students = classStudents();
+    const counts = {
+      total: students.length,
+      present: 0,
+      late: 0,
+      absent: 0,
+      unmarked: 0,
+      marked: 0
+    };
+    for (const student of students) {
+      const status = record[student.id];
+      if (STATUSES.includes(status)) counts[status] += 1;
+      else counts.unmarked += 1;
+    }
+    counts.marked = counts.present + counts.late + counts.absent;
+    return counts;
+  }
+
+  function getRecordDates() {
+    const ids = new Set(classStudents().map((student) => student.id));
+    return Object.keys(state.records)
+      .filter((date) => {
+        const record = state.records[date];
+        return record && Object.keys(record).some((id) => ids.has(id));
+      })
+      .sort();
+  }
+
+  function cleanRecord(source) {
+    const validIds = new Set(classStudents().map((student) => student.id));
+    const clean = {};
+    for (const [id, status] of Object.entries(source || {})) {
+      if (validIds.has(id) && STATUSES.includes(status)) clean[id] = status;
+    }
+    return clean;
+  }
+
+  function setRecordLocal(date, source) {
+    const clean = cleanRecord(source);
+    if (Object.keys(clean).length) state.records[date] = clean;
+    else delete state.records[date];
+  }
+
+  function findStudentRow(studentId) {
+    return Array.from(els.studentList.querySelectorAll('.student-row'))
+      .find((row) => row.dataset.id === studentId) || null;
+  }
+
+  function isBusy() {
+    return pendingMarks > 0 || pendingBulk || switchingClass || editInFlight;
+  }
+
+  function handleAuthLost(message) {
+    const oldUserId = currentUser ? currentUser.id : null;
+    hideToast();
+    if (oldUserId) {
+      try {
+        localStorage.removeItem(`${STORAGE_KEY}:${oldUserId}`);
+      } catch (error) {
+        // Nothing else to clear.
+      }
+    }
+    forgetSession();
+    state = emptyState();
+    remoteOnline = false;
+    dbAvailable = false;
+    pendingMarks = 0;
+    pendingBulk = false;
+    switchingClass = false;
+    showAuth('signin', message || 'Your session ended. Sign in again.');
+  }
+
+  /* ---------- Toast and dialog ---------- */
+
+  function showToast(message, actionLabel, action) {
+    clearTimeout(toastTimer);
+    toastCallback = typeof action === 'function' ? action : null;
+    els.toastMessage.textContent = message;
+
+    if (toastCallback) {
+      els.toastAction.textContent = actionLabel || 'Undo';
+      els.toastAction.hidden = false;
+    } else {
+      els.toastAction.hidden = true;
+      els.toastAction.textContent = '';
+    }
+
+    els.toast.classList.add('is-visible');
+    toastTimer = setTimeout(hideToast, toastCallback ? 6500 : 3800);
+  }
+
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    toastCallback = null;
+    els.toast.classList.remove('is-visible');
+    els.toastAction.hidden = true;
+  }
+
+  function openConfirm({ title, message, confirmLabel, onConfirm }) {
+    els.confirmTitle.textContent = title;
+    els.confirmMessage.textContent = message;
+    els.confirmOk.textContent = confirmLabel || 'Remove';
+
+    if (typeof els.confirmDialog.showModal === 'function') {
+      pendingConfirm = onConfirm;
+      els.confirmDialog.showModal();
+      document.body.classList.add('modal-open');
+    } else if (window.confirm(`${title}\n\n${message}`)) {
+      onConfirm();
+    }
+  }
+
+  /* ---------- Rendering ---------- */
+
+  function renderDateUI(isToday) {
+    const today = getTodayStr();
+
+    els.datePicker.max = today;
+    els.datePicker.value = selectedDate;
+    els.nextDate.disabled = selectedDate >= today;
+    els.todayBtn.disabled = isToday;
+
+    els.dateEyebrow.textContent = `${formatLong(selectedDate)}${isToday ? ' · Today' : ''}`;
+    els.pageTitle.innerHTML = isToday
+      ? "Who's in class <em>today?</em>"
+      : 'Attendance for <em>that day</em>';
+
+    const cls = activeClass();
+    const prefix = cls ? `${cls.name} · ` : '';
+    els.rollTitle.textContent = isToday ? `${prefix}Today's roll` : `${prefix}Roll for ${formatRollDate(selectedDate)}`;
+    els.rollSub.textContent = isToday
+      ? 'Tap a status for each student. Changes save automatically.'
+      : 'You are viewing a past day. Changes save automatically.';
+  }
+
+  function renderClassBar() {
+    if (!isRemote) return;
+
+    els.classSelect.innerHTML = state.classes.map((item) =>
+      `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`
+    ).join('');
+    if (state.activeClassId) els.classSelect.value = state.activeClassId;
+
+    const busy = isBusy() || classInFlight;
+    els.classSelect.disabled = state.classes.length === 0 || busy;
+    els.deleteClassBtn.disabled = state.classes.length <= 1 || busy;
+    els.newClassBtn.disabled = busy;
+    els.accountEmail.textContent = currentUser ? currentUser.email : '';
+    els.accountEmail.title = currentUser ? currentUser.email : '';
+  }
+
+  function renderStudentList(record) {
+    els.studentList.innerHTML = classStudents().map((student) => {
+      const status = STATUSES.includes(record[student.id]) ? record[student.id] : 'unmarked';
+      const rollMarkup = student.roll
+        ? `<span>Roll ${escapeHtml(student.roll)}</span><span class="meta-dot" aria-hidden="true">·</span>`
+        : '';
+      const buttons = STATUSES.map((value) => {
+        const active = status === value;
+        return `<button type="button" class="status-btn${active ? ' is-active' : ''}" data-status="${value}" aria-pressed="${active}" title="Mark ${escapeHtml(student.name)} ${STATUS_LABELS[value].toLowerCase()}">${ICONS[value]}<span>${STATUS_LABELS[value]}</span></button>`;
+      }).join('');
+
+      return `<li class="student-row" data-id="${escapeHtml(student.id)}" data-status="${status}">
+        <div class="student-top">
+          <span class="avatar avatar-${avatarTone(student.name)}" aria-hidden="true">${escapeHtml(getInitials(student.name))}</span>
+          <div class="student-text">
+            <p class="student-name">${escapeHtml(student.name)}</p>
+            <p class="student-meta">${rollMarkup}<span class="meta-status">${STATUS_LABELS[status]}</span></p>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="edit-btn" data-action="edit" aria-label="Edit ${escapeHtml(student.name)}" title="Edit student">${ICONS.edit}</button>
+            <button type="button" class="remove-btn" data-action="remove" aria-label="Remove ${escapeHtml(student.name)}" title="Remove student">${ICONS.trash}</button>
+          </div>
+        </div>
+        <div class="status-group" role="group" aria-label="Attendance for ${escapeHtml(student.name)}">${buttons}</div>
+      </li>`;
+    }).join('');
+  }
+
+  function updateRow(row, studentId) {
+    const status = getRecord(selectedDate)[studentId] || 'unmarked';
+    row.dataset.status = status;
+
+    row.querySelectorAll('.status-btn').forEach((button) => {
+      const active = button.dataset.status === status;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+
+    const metaStatus = row.querySelector('.meta-status');
+    if (metaStatus) metaStatus.textContent = STATUS_LABELS[status];
+  }
+
+  function renderSummary() {
+    const counts = countForDate(selectedDate);
+    const dates = getRecordDates();
+    const busy = isBusy() || classInFlight;
+
+    els.statTotal.textContent = counts.total;
+    els.statPresent.textContent = counts.present;
+    els.statLate.textContent = counts.late;
+    els.statAbsent.textContent = counts.absent;
+    els.statUnmarked.textContent = counts.unmarked;
+
+    const percent = counts.total ? Math.round((counts.marked / counts.total) * 100) : 0;
+    els.progressFill.style.width = `${percent}%`;
+    els.progressLabel.textContent = `${counts.marked} of ${counts.total} marked`;
+
+    els.markAllBtn.disabled = busy || counts.total === 0 || counts.present === counts.total;
+    els.clearBtn.disabled = busy || counts.marked === 0;
+
+    els.historyCount.textContent = dates.length;
+    const canExport = dates.length > 0;
+    els.exportTop.disabled = !canExport;
+    els.exportHistory.disabled = !canExport;
+  }
+
+  function renderAll() {
+    const today = getTodayStr();
+    const isToday = selectedDate === today;
+    const record = getRecord(selectedDate);
+
+    renderDateUI(isToday);
+    renderStudentList(record);
+    renderSummary();
+
+    const hasStudents = classStudents().length > 0;
+    els.studentList.hidden = !hasStudents;
+    els.emptyState.hidden = hasStudents;
+    els.progressWrap.hidden = !hasStudents;
+
+    if (activeView === 'history') renderHistory();
+  }
+
+  function renderHistory() {
+    const dates = getRecordDates().reverse();
+    const hasHistory = dates.length > 0;
+    const today = getTodayStr();
+
+    els.historyList.hidden = !hasHistory;
+    els.historyEmpty.hidden = hasHistory;
+
+    if (!hasHistory) {
+      els.historyList.innerHTML = '';
+      return;
+    }
+
+    els.historyList.innerHTML = dates.map((date) => {
+      const counts = countForDate(date);
+      const dateObj = parseDateStr(date);
+      const rate = counts.marked
+        ? Math.round(((counts.present + counts.late) / counts.marked) * 100)
+        : 0;
+      const level = rate >= 90 ? 'high' : rate >= 75 ? 'mid' : 'low';
+      const isToday = date === today;
+
+      const parts = [
+        `${counts.present} present`,
+        `${counts.late} late`,
+        `${counts.absent} absent`
+      ];
+      if (counts.unmarked > 0) parts.push(`${counts.unmarked} not marked`);
+
+      return `<button type="button" class="history-row" data-date="${date}">
+        <span class="date-tile" aria-hidden="true">
+          <span class="dow">${escapeHtml(weekdayShortFmt.format(dateObj))}</span>
+          <span class="day">${dateObj.getDate()}</span>
+        </span>
+        <span class="history-info">
+          <span class="history-title">${escapeHtml(formatLong(date))}${isToday ? '<span class="today-tag">Today</span>' : ''}</span>
+          <span class="history-detail">${parts.join(' · ')}</span>
+        </span>
+        <span class="rate-badge" data-level="${level}">${rate}% in class</span>
+        <span class="history-arrow" aria-hidden="true">${ICONS.chevronRight}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function setView(view) {
+    activeView = view === 'history' ? 'history' : 'attendance';
+    const isAttendance = activeView === 'attendance';
+
+    els.tabAttendance.classList.toggle('is-active', isAttendance);
+    els.tabAttendance.setAttribute('aria-selected', String(isAttendance));
+    els.tabHistory.classList.toggle('is-active', !isAttendance);
+    els.tabHistory.setAttribute('aria-selected', String(!isAttendance));
+
+    els.attendanceView.hidden = !isAttendance;
+    els.historyView.hidden = isAttendance;
+    els.dateNav.hidden = !isAttendance;
+
+    if (isAttendance) renderAll();
+    else renderHistory();
+  }
+
+  /* ---------- Attendance actions ---------- */
+
+  function markStudent(studentId, status, row) {
+    if (!STATUSES.includes(status) || row.classList.contains('is-pending')) return;
+
+    const record = state.records[selectedDate] || (state.records[selectedDate] = {});
+    const previous = STATUSES.includes(record[studentId]) ? record[studentId] : null;
+    if (previous === status) return;
+    if (!canWrite()) return;
+
+    const date = selectedDate;
+    hideToast();
+    record[studentId] = status;
+    updateRow(row, studentId);
+
+    if (!isRemote) {
+      const saved = persist();
+      renderSummary();
+      if (!saved) notifyStorageBlocked();
+      return;
+    }
+
+    writeAttendanceMark(date, studentId, status, previous, row);
+  }
+
+  async function writeAttendanceMark(date, studentId, status, previous, row) {
+    pendingMarks += 1;
+    row.classList.add('is-pending');
+    row.setAttribute('aria-busy', 'true');
+    renderSummary();
+
+    try {
+      await apiRequest('attendance?on_conflict=attendance_date,student_id', {
+        method: 'POST',
+        headers: UPSERT_HEADERS,
+        body: JSON.stringify(attendanceRow(date, studentId, status))
+      });
+      markRemoteOnline();
+      cacheState();
+
+      const freshRow = findStudentRow(studentId);
+      if (freshRow) {
+        freshRow.classList.remove('is-pending');
+        freshRow.removeAttribute('aria-busy');
+        if (selectedDate === date) updateRow(freshRow, studentId);
+      }
+    } catch (error) {
+      if (error && error.isAuth) {
+        pendingMarks -= 1;
+        renderSummary();
+        handleAuthLost();
+        return;
+      }
+      markRemoteOffline();
+      const record = state.records[date];
+      if (record) {
+        if (previous) {
+          record[studentId] = previous;
+        } else {
+          delete record[studentId];
+          if (Object.keys(record).length === 0) delete state.records[date];
+        }
+      }
+      cacheState();
+
+      if (selectedDate === date) {
+        const freshRow = findStudentRow(studentId) || row;
+        freshRow.classList.remove('is-pending');
+        freshRow.removeAttribute('aria-busy');
+        updateRow(freshRow, studentId);
+      }
+      showToast('Could not save that mark. Check your connection and try again.');
+    } finally {
+      pendingMarks -= 1;
+      renderSummary();
+    }
+  }
+
+  async function markAllPresent() {
+    if (isBusy()) return;
+
+    const students = classStudents();
+    const total = students.length;
+    if (!total) return;
+
+    const record = state.records[selectedDate] || {};
+    if (students.every((student) => record[student.id] === 'present')) return;
+    if (!canWrite()) return;
+
+    const date = selectedDate;
+    const snapshot = {};
+    for (const student of students) {
+      if (STATUSES.includes(record[student.id])) snapshot[student.id] = record[student.id];
+    }
+    const nextRecord = { ...record };
+    for (const student of students) nextRecord[student.id] = 'present';
+    state.records[date] = nextRecord;
+    hideToast();
+
+    if (!isRemote) {
+      const saved = persist();
+      renderAll();
+      if (saved) {
+        showToast(`All ${total} ${total === 1 ? 'student' : 'students'} marked present.`, 'Undo', () => {
+          restoreRecord(date, snapshot, 'Previous marks restored.');
+        });
+      } else {
+        notifyStorageBlocked();
+      }
+      return;
+    }
+
+    pendingBulk = true;
+    renderAll();
+
+    try {
+      const rows = students.map((student) => attendanceRow(date, student.id, 'present'));
+      await apiRequest('attendance?on_conflict=attendance_date,student_id', {
+        method: 'POST',
+        headers: UPSERT_HEADERS,
+        body: JSON.stringify(rows)
+      });
+      markRemoteOnline();
+      cacheState();
+      pendingBulk = false;
+      renderSummary();
+      showToast(`All ${total} ${total === 1 ? 'student' : 'students'} marked present.`, 'Undo', () => {
+        restoreRecord(date, snapshot, 'Previous marks restored.');
+      });
+    } catch (error) {
+      pendingBulk = false;
+      if (error && error.isAuth) {
+        handleAuthLost();
+        return;
+      }
+      markRemoteOffline();
+      setRecordLocal(date, snapshot);
+      cacheState();
+      renderAll();
+      showToast('Could not mark everyone present. Check your connection and try again.');
+    }
+  }
+
+  async function restoreRecord(date, snapshot, message) {
+    if (isBusy()) {
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+    if (isRemote && !canWrite()) return;
+
+    const students = classStudents();
+    const target = cleanRecord(snapshot);
+    const before = cleanRecord(state.records[date] || {});
+
+    hideToast();
+    setRecordLocal(date, target);
+
+    if (!isRemote) {
+      const saved = persist();
+      renderAll();
+      if (saved) showToast(message);
+      else notifyStorageBlocked();
+      return;
+    }
+
+    pendingBulk = true;
+    renderAll();
+
+    const upsertRows = [];
+    const deleteIds = [];
+    for (const student of students) {
+      if (target[student.id]) upsertRows.push(attendanceRow(date, student.id, target[student.id]));
+      else if (before[student.id]) deleteIds.push(student.id);
+    }
+
+    try {
+      const requests = [];
+      if (upsertRows.length) {
+        requests.push(apiRequest('attendance?on_conflict=attendance_date,student_id', {
+          method: 'POST',
+          headers: UPSERT_HEADERS,
+          body: JSON.stringify(upsertRows)
+        }));
+      }
+      if (deleteIds.length) {
+        requests.push(apiRequest(`attendance?attendance_date=eq.${date}&student_id=in.(${deleteIds.map(encodeURIComponent).join(',')})`, {
+          method: 'DELETE',
+          headers: DELETE_HEADERS
+        }));
+      }
+      await Promise.all(requests);
+      markRemoteOnline();
+      cacheState();
+      pendingBulk = false;
+      renderSummary();
+      showToast(message);
+    } catch (error) {
+      pendingBulk = false;
+      if (error && error.isAuth) {
+        handleAuthLost();
+        return;
+      }
+      markRemoteOffline();
+      try {
+        state = await fetchRemoteState();
+        markRemoteOnline();
+        cacheState();
+      } catch (refreshError) {
+        setRecordLocal(date, before);
+        cacheState();
+      }
+      renderClassBar();
+      renderAll();
+      showToast('Could not restore the previous marks. Showing the latest saved records.');
+    }
+  }
+
+  function requestClearDay() {
+    if (isBusy()) {
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+    if (countForDate(selectedDate).marked === 0) return;
+
+    const isToday = selectedDate === getTodayStr();
+    const label = isToday ? 'today' : formatRollDate(selectedDate);
+
+    openConfirm({
+      title: `Clear all marks for ${label}?`,
+      message: 'Every student in this class will go back to “Not marked” for this day.',
+      confirmLabel: 'Clear marks',
+      onConfirm: clearDay
+    });
+  }
+
+  async function clearDay() {
+    if (isBusy()) return;
+    if (!canWrite()) return;
+
+    const date = selectedDate;
+    const isToday = date === getTodayStr();
+    const label = isToday ? 'today' : formatRollDate(date);
+    const students = classStudents();
+    const snapshot = {};
+    const existing = state.records[date] || {};
+    for (const student of students) {
+      if (STATUSES.includes(existing[student.id])) snapshot[student.id] = existing[student.id];
+    }
+
+    const nextRecords = { ...(state.records[date] || {}) };
+    for (const student of students) delete nextRecords[student.id];
+    if (Object.keys(nextRecords).length) state.records[date] = nextRecords;
+    else delete state.records[date];
+    hideToast();
+
+    if (!isRemote) {
+      const saved = persist();
+      renderAll();
+      if (saved) showToast(`All marks cleared for ${label}.`);
+      else notifyStorageBlocked();
+      return;
+    }
+
+    pendingBulk = true;
+    renderAll();
+
+    try {
+      const ids = students.map((student) => student.id);
+      if (ids.length) {
+        await apiRequest(`attendance?attendance_date=eq.${date}&student_id=in.(${ids.map(encodeURIComponent).join(',')})`, {
+          method: 'DELETE',
+          headers: DELETE_HEADERS
+        });
+      }
+      markRemoteOnline();
+      cacheState();
+      pendingBulk = false;
+      renderSummary();
+      showToast(`All marks cleared for ${label}.`);
+    } catch (error) {
+      pendingBulk = false;
+      if (error && error.isAuth) {
+        handleAuthLost();
+        return;
+      }
+      markRemoteOffline();
+      if (Object.keys(snapshot).length) {
+        state.records[date] = { ...(state.records[date] || {}), ...snapshot };
+      }
+      cacheState();
+      renderAll();
+      showToast('Could not clear the marks. Check your connection and try again.');
+    }
+  }
+
+  function requestRemoveStudent(studentId) {
+    if (isBusy()) {
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+
+    const student = state.students.find((item) => item.id === studentId);
+    if (!student) return;
+
+    openConfirm({
+      title: `Remove ${student.name}?`,
+      message: 'Their attendance records will also be removed. This cannot be undone.',
+      confirmLabel: 'Remove student',
+      onConfirm: () => removeStudent(studentId)
+    });
+  }
+
+  async function removeStudent(studentId) {
+    if (!canWrite()) return;
+
+    const student = state.students.find((item) => item.id === studentId);
+    if (!student) return;
+
+    if (isRemote) {
+      try {
+        await apiRequest(`students?id=eq.${encodeURIComponent(studentId)}`, {
+          method: 'DELETE',
+          headers: DELETE_HEADERS
+        });
+      } catch (error) {
+        if (error && error.isAuth) {
+          handleAuthLost();
+          return;
+        }
+        markRemoteOffline();
+        showToast('Could not remove the student. Check your connection and try again.');
+        return;
+      }
+    }
+
+    state.students = state.students.filter((item) => item.id !== studentId);
+    for (const date of Object.keys(state.records)) {
+      delete state.records[date][studentId];
+      if (Object.keys(state.records[date]).length === 0) delete state.records[date];
+    }
+
+    hideToast();
+
+    if (isRemote) {
+      markRemoteOnline();
+      cacheState();
+      renderAll();
+      showToast(`${student.name} removed from the class.`);
+      return;
+    }
+
+    const saved = persist();
+    renderAll();
+    if (saved) showToast(`${student.name} removed from the class.`);
+    else notifyStorageBlocked();
+  }
+
+  /* ---------- Add student ---------- */
+
+  function clearFormError() {
+    els.formError.hidden = true;
+    els.formError.textContent = '';
+    els.nameField.classList.remove('has-error');
+    els.rollField.classList.remove('has-error');
+    els.studentName.removeAttribute('aria-invalid');
+    els.studentRoll.removeAttribute('aria-invalid');
+    els.studentName.removeAttribute('aria-describedby');
+    els.studentRoll.removeAttribute('aria-describedby');
+  }
+
+  function showFormError(message, fieldName) {
+    clearFormError();
+    els.formError.textContent = message;
+    els.formError.hidden = false;
+
+    const field = fieldName === 'roll' ? els.studentRoll : els.studentName;
+    const wrapper = fieldName === 'roll' ? els.rollField : els.nameField;
+    wrapper.classList.add('has-error');
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', 'formError');
+    field.focus();
+  }
+
+  async function addStudent(event) {
+    event.preventDefault();
+    if (addInFlight) return;
+
+    const name = els.studentName.value.trim().replace(/\s+/g, ' ');
+    const roll = els.studentRoll.value.trim().replace(/\s+/g, ' ');
+    clearFormError();
+
+    if (!name) {
+      showFormError('Please enter the student’s name.', 'name');
+      return;
+    }
+
+    if (!state.activeClassId) {
+      showFormError('Create a class first, then add students to it.', 'name');
+      return;
+    }
+
+    const duplicate = classStudents().some(
+      (student) =>
+        student.name.toLocaleLowerCase() === name.toLocaleLowerCase() &&
+        student.roll.toLocaleLowerCase() === roll.toLocaleLowerCase()
+    );
+
+    if (duplicate) {
+      showFormError('A student with this name and roll number is already in this class.', 'name');
+      return;
+    }
+
+    if (!canWrite()) return;
+
+    const newStudent = { id: makeId(), name, roll, class_id: state.activeClassId };
+    addInFlight = true;
+    addSubmitBtn.disabled = true;
+
+    if (isRemote) {
+      try {
+        await apiRequest('students', {
+          method: 'POST',
+          headers: JSON_HEADERS,
+          body: JSON.stringify({
+            id: newStudent.id,
+            name: newStudent.name,
+            roll: newStudent.roll,
+            class_id: newStudent.class_id
+          })
+        });
+      } catch (error) {
+        addInFlight = false;
+        addSubmitBtn.disabled = false;
+        if (error && error.isAuth) {
+          handleAuthLost();
+          return;
+        }
+        markRemoteOffline();
+        showToast('Could not add the student. Check your connection and try again.');
+        return;
+      } finally {
+        addInFlight = false;
+        addSubmitBtn.disabled = false;
+      }
+    } else {
+      addInFlight = false;
+      addSubmitBtn.disabled = false;
+    }
+
+    state.students.push(newStudent);
+    hideToast();
+    els.studentName.value = '';
+    els.studentRoll.value = '';
+
+    if (isRemote) {
+      markRemoteOnline();
+      cacheState();
+      renderAll();
+      showToast(`${name} added to the class.`);
+    } else {
+      const saved = persist();
+      renderAll();
+      if (saved) showToast(`${name} added to the class.`);
+      else notifyStorageBlocked();
+    }
+
+    els.studentName.focus({ preventScroll: true });
+  }
+
+  function goToAddForm() {
+    els.studentName.focus({ preventScroll: true });
+    els.addPanel.scrollIntoView({
+      behavior: reduceMotionQuery.matches ? 'auto' : 'smooth',
+      block: 'center'
+    });
+  }
+
+  /* ---------- Bulk add students ---------- */
+
+  const BULK_MAX_STUDENTS = 200;
+
+  function clearBulkError() {
+    els.bulkError.hidden = true;
+    els.bulkError.textContent = '';
+    els.bulkField.classList.remove('has-error');
+    els.bulkInput.removeAttribute('aria-invalid');
+    els.bulkInput.removeAttribute('aria-describedby');
+  }
+
+  function showBulkError(message) {
+    clearBulkError();
+    els.bulkError.textContent = message;
+    els.bulkError.hidden = false;
+    els.bulkField.classList.add('has-error');
+    els.bulkInput.setAttribute('aria-invalid', 'true');
+    els.bulkInput.setAttribute('aria-describedby', 'bulkError');
+    els.bulkInput.focus();
+  }
+
+  function openBulkDialog() {
+    if (isBusy() || addInFlight || bulkInFlight) {
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+    if (!state.activeClassId) {
+      showToast('Create a class first, then add students to it.');
+      return;
+    }
+    clearBulkError();
+    els.bulkInput.value = '';
+    els.bulkSubmit.disabled = false;
+    els.bulkSubmit.textContent = 'Add students';
+    if (typeof els.bulkDialog.showModal === 'function') {
+      els.bulkDialog.showModal();
+      document.body.classList.add('modal-open');
+      setTimeout(() => els.bulkInput.focus(), 40);
+    } else if (typeof window.prompt === 'function') {
+      const text = window.prompt('One student per line. Use a comma before an optional roll number.');
+      if (text !== null) {
+        els.bulkInput.value = text;
+        submitBulk(new Event('submit'));
+      }
+    }
+  }
+
+  function parseBulkStudents(raw) {
+    const lines = String(raw || '').split(/\r?\n/);
+    const seen = new Set(classStudents().map(
+      (student) => `${student.name.toLocaleLowerCase()}\u0000${student.roll.toLocaleLowerCase()}`
+    ));
+    const students = [];
+    let skipped = 0;
+
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index].trim();
+      if (!line) continue;
+
+      const sep = line.search(/[\t,]/);
+      const name = (sep === -1 ? line : line.slice(0, sep)).trim().replace(/\s+/g, ' ');
+      const roll = (sep === -1 ? '' : line.slice(sep + 1)).trim().replace(/\s+/g, ' ');
+
+      if (!name) {
+        return { error: `Line ${index + 1}: add a name before the roll number.` };
+      }
+      if (name.length > 60) {
+        return { error: `Line ${index + 1}: the name has more than 60 characters.` };
+      }
+      if (roll.length > 20) {
+        return { error: `Line ${index + 1}: the roll number has more than 20 characters.` };
+      }
+
+      const key = `${name.toLocaleLowerCase()}\u0000${roll.toLocaleLowerCase()}`;
+      if (seen.has(key)) {
+        skipped += 1;
+        continue;
+      }
+      seen.add(key);
+      students.push({ name, roll });
+      if (students.length > BULK_MAX_STUDENTS) {
+        return { error: `Add ${BULK_MAX_STUDENTS} students or fewer at one time.` };
+      }
+    }
+
+    if (!students.length && !skipped) {
+      return { error: 'Type at least one student, one on each line.' };
+    }
+    return { students, skipped };
+  }
+
+  async function submitBulk(event) {
+    event.preventDefault();
+    if (bulkInFlight) return;
+    clearBulkError();
+
+    const parsed = parseBulkStudents(els.bulkInput.value);
+    if (parsed.error) {
+      showBulkError(parsed.error);
+      return;
+    }
+
+    if (!parsed.students.length) {
+      const count = parsed.skipped;
+      if (els.bulkDialog.open) els.bulkDialog.close();
+      showToast(count === 1
+        ? 'That student is already in this class.'
+        : `All ${count} students are already in this class.`);
+      return;
+    }
+
+    if (!state.activeClassId) {
+      showBulkError('Create a class first, then add students to it.');
+      return;
+    }
+    if (!canWrite()) return;
+
+    const newStudents = parsed.students.map((student) => ({
+      id: makeId(),
+      name: student.name,
+      roll: student.roll,
+      class_id: state.activeClassId
+    }));
+
+    bulkInFlight = true;
+    els.bulkSubmit.disabled = true;
+    els.bulkSubmit.textContent = 'Adding…';
+
+    try {
+      if (isRemote) {
+        await apiRequest('students', {
+          method: 'POST',
+          headers: JSON_HEADERS,
+          body: JSON.stringify(newStudents.map((student) => ({
+            id: student.id,
+            name: student.name,
+            roll: student.roll,
+            class_id: student.class_id
+          })))
+        });
+      }
+
+      state.students.push(...newStudents);
+      hideToast();
+      els.bulkInput.value = '';
+      if (els.bulkDialog.open) els.bulkDialog.close();
+
+      if (isRemote) {
+        markRemoteOnline();
+        cacheState();
+        renderAll();
+      } else {
+        const saved = persist();
+        renderAll();
+        if (!saved) {
+          notifyStorageBlocked();
+          return;
+        }
+      }
+
+      const added = newStudents.length;
+      const skipped = parsed.skipped;
+      const addedText = `${added} ${added === 1 ? 'student' : 'students'} added`;
+      if (!skipped) {
+        showToast(`${addedText} to the class.`);
+      } else {
+        showToast(`${addedText}. ${skipped} ${skipped === 1 ? 'duplicate was' : 'duplicates were'} skipped.`);
+      }
+    } catch (error) {
+      if (error && error.isAuth) {
+        handleAuthLost();
+        return;
+      }
+      markRemoteOffline();
+      showBulkError('Could not add the students. Check your connection and try again.');
+    } finally {
+      bulkInFlight = false;
+      els.bulkSubmit.disabled = false;
+      els.bulkSubmit.textContent = 'Add students';
+    }
+  }
+
+  /* ---------- Edit student ---------- */
+
+  function clearEditError() {
+    els.editError.hidden = true;
+    els.editError.textContent = '';
+    els.editNameField.classList.remove('has-error');
+    els.editRollField.classList.remove('has-error');
+    els.editName.removeAttribute('aria-invalid');
+    els.editRoll.removeAttribute('aria-invalid');
+  }
+
+  function showEditError(message, fieldName) {
+    clearEditError();
+    els.editError.textContent = message;
+    els.editError.hidden = false;
+    const field = fieldName === 'roll' ? els.editRoll : els.editName;
+    const wrapper = fieldName === 'roll' ? els.editRollField : els.editNameField;
+    wrapper.classList.add('has-error');
+    field.setAttribute('aria-invalid', 'true');
+    field.focus();
+  }
+
+  function openEditDialog(studentId) {
+    if (isBusy()) {
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+    const student = state.students.find((item) => item.id === studentId);
+    if (!student) return;
+
+    editingStudentId = student.id;
+    clearEditError();
+    els.editName.value = student.name;
+    els.editRoll.value = student.roll || '';
+
+    if (typeof els.editDialog.showModal === 'function') {
+      els.editDialog.showModal();
+      document.body.classList.add('modal-open');
+      setTimeout(() => els.editName.focus(), 40);
+    } else {
+      const name = window.prompt('Student name', student.name);
+      if (name !== null) {
+        els.editName.value = name;
+        const roll = window.prompt('Roll number (optional)', student.roll || '');
+        if (roll !== null) {
+          els.editRoll.value = roll;
+          applyStudentEdit();
+        } else {
+          editingStudentId = null;
+        }
+      } else {
+        editingStudentId = null;
+      }
+    }
+  }
+
+  async function applyStudentEdit() {
+    if (editInFlight || !editingStudentId) return;
+    const studentId = editingStudentId;
+    const student = state.students.find((item) => item.id === studentId);
+    if (!student) {
+      editingStudentId = null;
+      return;
+    }
+
+    const name = els.editName.value.trim().replace(/\s+/g, ' ');
+    const roll = els.editRoll.value.trim().replace(/\s+/g, ' ');
+    clearEditError();
+
+    if (!name) {
+      showEditError('Please enter the student’s name.', 'name');
+      return;
+    }
+
+    const duplicate = classStudents().some(
+      (item) =>
+        item.id !== studentId &&
+        item.name.toLocaleLowerCase() === name.toLocaleLowerCase() &&
+        item.roll.toLocaleLowerCase() === roll.toLocaleLowerCase()
+    );
+    if (duplicate) {
+      showEditError('Another student in this class has this name and roll number.', 'name');
+      return;
+    }
+
+    if (name === student.name && roll === (student.roll || '')) {
+      if (typeof els.editDialog.close === 'function') els.editDialog.close();
+      return;
+    }
+
+    if (!canWrite()) return;
+
+    editInFlight = true;
+    els.editSubmit.disabled = true;
+
+    if (isRemote) {
+      try {
+        await apiRequest(`students?id=eq.${encodeURIComponent(studentId)}`, {
+          method: 'PATCH',
+          headers: JSON_HEADERS,
+          body: JSON.stringify({ name, roll })
+        });
+      } catch (error) {
+        editInFlight = false;
+        els.editSubmit.disabled = false;
+        if (error && error.isAuth) {
+          handleAuthLost();
+          return;
+        }
+        markRemoteOffline();
+        showEditError('Could not save the changes. Check your connection and try again.', 'name');
+        return;
+      }
+    }
+
+    editInFlight = false;
+    els.editSubmit.disabled = false;
+    student.name = name;
+    student.roll = roll;
+    editingStudentId = null;
+    if (typeof els.editDialog.close === 'function') els.editDialog.close();
+    hideToast();
+
+    if (isRemote) {
+      markRemoteOnline();
+      cacheState();
+    } else {
+      persist();
+    }
+
+    renderAll();
+    if (activeView === 'history') renderHistory();
+    showToast(`${name} updated.`);
+  }
+
+  function saveStudentEdit(event) {
+    event.preventDefault();
+    applyStudentEdit();
+  }
+
+  /* ---------- Classes ---------- */
+
+  function clearClassError() {
+    els.classError.hidden = true;
+    els.classError.textContent = '';
+    els.classNameField.classList.remove('has-error');
+    els.classNameInput.removeAttribute('aria-invalid');
+  }
+
+  function showClassError(message) {
+    els.classError.textContent = message;
+    els.classError.hidden = false;
+    els.classNameField.classList.add('has-error');
+    els.classNameInput.setAttribute('aria-invalid', 'true');
+    els.classNameInput.focus();
+  }
+
+  function openClassDialog() {
+    if (isBusy() || classInFlight) {
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+    clearClassError();
+    els.classNameInput.value = '';
+    if (typeof els.classDialog.showModal === 'function') {
+      els.classDialog.showModal();
+      document.body.classList.add('modal-open');
+      setTimeout(() => els.classNameInput.focus(), 40);
+    } else if (typeof window.prompt === 'function') {
+      const name = window.prompt('Class name');
+      if (name !== null) createClass(name);
+    }
+  }
+
+  async function createClass(rawName) {
+    if (classInFlight) return;
+
+    const name = String(rawName || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+    clearClassError();
+    if (!name) {
+      showClassError('Please enter a class name.');
+      return;
+    }
+    if (state.classes.some((item) => item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      showClassError('You already have a class with this name.');
+      return;
+    }
+    if (!canWrite()) return;
+
+    if (!isRemote) {
+      const created = { id: makeId(), name };
+      state.classes.push(created);
+      state.activeClassId = created.id;
+      els.classDialog.close();
+      persist();
+      renderClassBar();
+      renderAll();
+      return;
+    }
+
+    classInFlight = true;
+    els.classSubmit.disabled = true;
+    const newClass = { id: makeId(), name };
+
+    try {
+      await apiRequest('classes', {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ id: newClass.id, name: newClass.name })
+      });
+    } catch (error) {
+      classInFlight = false;
+      els.classSubmit.disabled = false;
+      if (error && error.isAuth) {
+        handleAuthLost();
+        return;
+      }
+      markRemoteOffline();
+      showClassError('Could not create the class. Check your connection and try again.');
+      return;
+    }
+
+    classInFlight = false;
+    els.classSubmit.disabled = false;
+    state.classes.push(newClass);
+    state.activeClassId = newClass.id;
+    if (typeof els.classDialog.close === 'function') els.classDialog.close();
+    markRemoteOnline();
+    cacheState();
+    hideToast();
+    renderClassBar();
+    renderAll();
+    showToast(`Class “${name}” created.`);
+  }
+
+  function switchClass(classId) {
+    if (!classId || classId === state.activeClassId) {
+      renderClassBar();
+      return;
+    }
+    if (isBusy() || classInFlight) {
+      els.classSelect.value = state.activeClassId || '';
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+    if (!state.classes.some((item) => item.id === classId)) {
+      renderClassBar();
+      return;
+    }
+
+    hideToast();
+    state.activeClassId = classId;
+    cacheState();
+    renderClassBar();
+    renderAll();
+    const current = activeClass();
+    if (current) showToast(`Showing ${current.name}.`);
+  }
+
+  function requestDeleteClass() {
+    if (isBusy() || classInFlight) {
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+    const target = activeClass();
+    if (!target) return;
+    if (state.classes.length <= 1) {
+      showToast('Keep at least one class.');
+      return;
+    }
+
+    const count = classStudents().length;
+    openConfirm({
+      title: `Delete ${target.name}?`,
+      message: `This removes the class, its ${count} ${count === 1 ? 'student' : 'students'}, and all attendance marks for this class. This cannot be undone.`,
+      confirmLabel: 'Delete class',
+      onConfirm: () => deleteClass(target.id)
+    });
+  }
+
+  async function deleteClass(classId) {
+    if (isBusy() || classInFlight) return;
+    const target = state.classes.find((item) => item.id === classId);
+    if (!target || state.classes.length <= 1) return;
+    if (isRemote && !canWrite()) return;
+
+    switchingClass = true;
+    renderClassBar();
+
+    if (isRemote) {
+      try {
+        await apiRequest(`classes?id=eq.${encodeURIComponent(classId)}`, {
+          method: 'DELETE',
+          headers: DELETE_HEADERS
+        });
+      } catch (error) {
+        switchingClass = false;
+        if (error && error.isAuth) {
+          handleAuthLost();
+          return;
+        }
+        markRemoteOffline();
+        renderClassBar();
+        showToast('Could not delete the class. Check your connection and try again.');
+        return;
+      }
+    }
+
+    const removedIds = new Set(
+      state.students.filter((student) => student.class_id === classId).map((student) => student.id)
+    );
+    state.classes = state.classes.filter((item) => item.id !== classId);
+    state.students = state.students.filter((student) => student.class_id !== classId);
+    for (const date of Object.keys(state.records)) {
+      for (const id of removedIds) delete state.records[date][id];
+      if (Object.keys(state.records[date]).length === 0) delete state.records[date];
+    }
+    state.activeClassId = state.classes[0].id;
+    switchingClass = false;
+    hideToast();
+
+    if (isRemote) {
+      markRemoteOnline();
+      cacheState();
+    } else {
+      persist();
+    }
+
+    renderClassBar();
+    renderAll();
+    showToast(`${target.name} deleted.`);
+  }
+
+  /* ---------- Auth UI ---------- */
+
+  function setAuthMessage(text) {
+    els.authMessage.textContent = text || '';
+    els.authMessage.hidden = !text;
+  }
+
+  function setAuthError(text) {
+    els.authError.hidden = !text;
+    els.authError.textContent = text || '';
+    els.authEmailField.classList.toggle('has-error', Boolean(text));
+    els.authPasswordField.classList.toggle('has-error', Boolean(text));
+  }
+
+  function applyAuthMode(mode) {
+    authMode = mode === 'signup' ? 'signup' : 'signin';
+    const copy = AUTH_COPY[authMode];
+    els.authEyebrow.textContent = copy.eyebrow;
+    els.authTitle.textContent = copy.title;
+    els.authLede.textContent = copy.lede;
+    els.authSubmit.textContent = copy.submit;
+    els.authSwitchText.textContent = copy.toggle;
+    els.authToggle.textContent = copy.toggleLabel;
+    els.authPassword.setAttribute('autocomplete', copy.passwordAutocomplete);
+    setAuthError('');
+  }
+
+  function showAuth(mode, message) {
+    appPage.hidden = true;
+    classBar.hidden = true;
+    authScreen.hidden = false;
+    applyAuthMode(mode || 'signin');
+    setAuthMessage(message || '');
+    els.authForm.reset();
+    document.body.classList.remove('modal-open');
+    setTimeout(() => {
+      try {
+        els.authEmail.focus({ preventScroll: true });
+      } catch (error) {
+        // Focus is optional.
+      }
+    }, 60);
+  }
+
+  async function submitAuth(event) {
+    event.preventDefault();
+    if (authBusy) return;
+
+    const email = els.authEmail.value.trim().toLowerCase();
+    const password = els.authPassword.value;
+    setAuthError('');
+    setAuthMessage('');
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setAuthError('Please enter a valid email address.');
+      els.authEmail.focus();
+      return;
+    }
+    if (password.length < 6) {
+      setAuthError('Your password needs at least 6 characters.');
+      els.authPassword.focus();
+      return;
+    }
+
+    authBusy = true;
+    els.authSubmit.disabled = true;
+    els.authSubmit.textContent = authMode === 'signup' ? 'Creating account…' : 'Signing in…';
+
+    try {
+      if (authMode === 'signup') {
+        const data = await authRequest('signup', { body: { email, password } });
+        if (data && data.access_token && setSessionFromAuth(data)) {
+          els.authPassword.value = '';
+          await enterApp();
+          showToast('Account created. Welcome to Roll Call.');
+        } else {
+          // This project confirms email addresses before the first sign in.
+          els.authPassword.value = '';
+          applyAuthMode('signin');
+          els.authEmail.value = email;
+          setAuthMessage('Account created. Open the link in your email to confirm it, then sign in here.');
+        }
+      } else {
+        const data = await authRequest('token?grant_type=password', { body: { email, password } });
+        if (!setSessionFromAuth(data)) throw new Error('Could not sign in. Try again.');
+        els.authPassword.value = '';
+        await enterApp();
+      }
+    } catch (error) {
+      if (error && error.isAuth) {
+        els.authPassword.value = '';
+      }
+      setAuthError(authErrorMessage(error));
+    } finally {
+      authBusy = false;
+      els.authSubmit.disabled = false;
+      els.authSubmit.textContent = AUTH_COPY[authMode].submit;
+    }
+  }
+
+  async function signOut() {
+    const oldUserId = currentUser ? currentUser.id : null;
+    const token = session ? session.accessToken : '';
+    hideToast();
+
+    if (token) {
+      try {
+        await authRequest('logout', { method: 'POST', token });
+      } catch (error) {
+        // Sign out on this device even if the server call fails.
+      }
+    }
+
+    if (oldUserId) {
+      try {
+        localStorage.removeItem(`${STORAGE_KEY}:${oldUserId}`);
+      } catch (error) {
+        // Nothing else to clear.
+      }
+    }
+
+    forgetSession();
+    state = emptyState();
+    remoteOnline = false;
+    dbAvailable = false;
+    initialSyncDone = false;
+    pendingMarks = 0;
+    pendingBulk = false;
+    switchingClass = false;
+    showAuth('signin', 'You signed out.');
+  }
+
+  async function enterApp() {
+    authScreen.hidden = true;
+    appPage.hidden = false;
+    classBar.hidden = !isRemote;
+    setSaveStatus('connecting');
+    renderClassBar();
+    renderAll();
+
+    try {
+      state = await fetchRemoteState();
+      markRemoteOnline();
+      cacheState();
+    } catch (error) {
+      if (error && (error.isAuth || error.status === 401)) {
+        handleAuthLost('Your session ended. Sign in again.');
+        return;
+      }
+      dbAvailable = false;
+      remoteOnline = false;
+      state = loadState();
+      setSaveStatus('offline');
+      renderClassBar();
+      renderAll();
+      showToast('Could not reach the database. Showing the copy saved on this device.');
+    } finally {
+      initialSyncDone = true;
+    }
+
+    if (!authScreen.hidden) return;
+    renderClassBar();
+    renderAll();
+  }
+
+  /* ---------- Dates ---------- */
+
+  function setSelectedDate(dateStr) {
+    const today = getTodayStr();
+    if (!isDateStr(dateStr) || dateStr > today) return;
+    if (dateStr === selectedDate) {
+      renderAll();
+      return;
+    }
+
+    hideToast();
+    selectedDate = dateStr;
+    renderAll();
+  }
+
+  function changeDateBy(days) {
+    const date = parseDateStr(selectedDate);
+    date.setDate(date.getDate() + days);
+    const next = toDateStr(date);
+    if (next > getTodayStr()) return;
+    setSelectedDate(next);
+  }
+
+  function goToToday() {
+    hideToast();
+    selectedDate = getTodayStr();
+    renderAll();
+  }
+
+  /* ---------- Attendance report (PDF) ---------- */
+
+  // Helvetica character widths for codes 32-126, used to align PDF text.
+  const PDF_WIDTHS = [
+    278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+    1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+    333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+    556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584
+  ];
+
+  const PDF_COLORS = {
+    forest: [0.106, 0.302, 0.243],
+    ink: [0.114, 0.176, 0.161],
+    muted: [0.412, 0.455, 0.435],
+    light: [0.541, 0.576, 0.557],
+    line: [0.894, 0.863, 0.804],
+    zebra: [0.988, 0.976, 0.953],
+    head: [0.949, 0.929, 0.898],
+    soft: [0.98, 0.965, 0.933],
+    green: [0.09, 0.384, 0.31],
+    greenSoft: [0.886, 0.949, 0.922],
+    amber: [0.659, 0.384, 0.039],
+    amberSoft: [0.984, 0.937, 0.851],
+    red: [0.722, 0.275, 0.2],
+    redSoft: [0.984, 0.91, 0.886]
+  };
+
+  // Map common Unicode punctuation to Windows-1252 codes for the PDF fonts.
+  const PDF_CP1252 = {
+    0x2018: 0x91, 0x2019: 0x92, 0x201c: 0x93, 0x201d: 0x94, 0x2022: 0x95,
+    0x2013: 0x96, 0x2014: 0x97, 0x2026: 0x85, 0x20ac: 0x80, 0x2122: 0x99
+  };
+
+  function pdfNormalize(value) {
+    let out = '';
+    for (const ch of String(value ?? '')) {
+      const code = ch.codePointAt(0);
+      if ((code >= 32 && code <= 126) || (code >= 128 && code <= 255)) {
+        out += ch;
+      } else if (PDF_CP1252[code]) {
+        out += String.fromCharCode(PDF_CP1252[code]);
+      } else if (code === 9 || code === 10 || code === 13) {
+        out += ' ';
+      } else {
+        const plain = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        out += plain && /^[\x20-\x7e]+$/.test(plain) ? plain : '?';
+      }
+    }
+    return out;
+  }
+
+  function pdfMeasure(text, size, bold) {
+    let units = 0;
+    for (let index = 0; index < text.length; index += 1) {
+      const code = text.charCodeAt(index);
+      units += code >= 32 && code <= 126 ? PDF_WIDTHS[code - 32] : 556;
+    }
+    return (units / 1000) * size * (bold ? 1.06 : 1);
+  }
+
+  function pdfFit(value, maxWidth, size, bold) {
+    const text = pdfNormalize(value);
+    if (pdfMeasure(text, size, bold) <= maxWidth) return text;
+    const chars = Array.from(text);
+    while (chars.length && pdfMeasure(`${chars.join('')}...`, size, bold) > maxWidth) chars.pop();
+    return `${chars.join('').trimEnd()}...`;
+  }
+
+  function pdfString(value) {
+    const text = pdfNormalize(value);
+    let out = '';
+    for (let index = 0; index < text.length; index += 1) {
+      const code = text.charCodeAt(index);
+      if (code === 40 || code === 41 || code === 92) {
+        out += `\\${text[index]}`;
+      } else if (code < 32 || code > 126) {
+        out += `\\${code.toString(8).padStart(3, '0')}`;
+      } else {
+        out += text[index];
+      }
+    }
+    return `(${out})`;
+  }
+
+  function pdfBuildReport({ className, students, dates, records }) {
+    const W = 595.28;
+    const H = 841.89;
+    const M = 42;
+    const CW = W - M * 2;
+    const BOTTOM = 50;
+    const C = PDF_COLORS;
+    const ROW_H = 19;
+    const COL_NAME = M + 10;
+    const COL_ROLL = M + 336;
+    const COL_STATUS = M + 424;
+    const pages = [];
+    let current = null;
+    let y = 0;
+
+    const num = (value) => (Math.round(value * 100) / 100).toString();
+
+    function setFill(color) {
+      current.ops += `${color.map(num).join(' ')} rg\n`;
+    }
+
+    function setStroke(color) {
+      current.ops += `${color.map(num).join(' ')} RG\n`;
+    }
+
+    function text(x, baseline, value, size, font, color) {
+      setFill(color);
+      current.ops += `BT /${font} ${size} Tf 1 0 0 1 ${num(x)} ${num(baseline)} Tm ${pdfString(value)} Tj ET\n`;
+    }
+
+    function rightText(right, baseline, value, size, font, color) {
+      const normalized = pdfNormalize(value);
+      text(right - pdfMeasure(normalized, size, font === 'F2'), baseline, normalized, size, font, color);
+    }
+
+    function line(x1, yPos, x2, color, width) {
+      current.ops += 'q\n';
+      setStroke(color);
+      current.ops += `${num(width)} w\n${num(x1)} ${num(yPos)} m\n${num(x2)} ${num(yPos)} l\nS\nQ\n`;
+    }
+
+    function rect(x, top, width, height, fill) {
+      setFill(fill);
+      current.ops += `${num(x)} ${num(top - height)} ${num(width)} ${num(height)} re f\n`;
+    }
+
+    function roundedRect(x, top, width, height, radius, fill, stroke, strokeWidth) {
+      const bottom = top - height;
+      const k = 0.5523 * radius;
+      current.ops += 'q\n';
+      setFill(fill);
+      setStroke(stroke);
+      current.ops += `${num(strokeWidth)} w\n`;
+      current.ops += `${num(x + radius)} ${num(bottom)} m\n`;
+      current.ops += `${num(x + width - radius)} ${num(bottom)} l\n`;
+      current.ops += `${num(x + width - radius + k)} ${num(bottom)} ${num(x + width)} ${num(bottom + radius - k)} ${num(x + width)} ${num(bottom + radius)} c\n`;
+      current.ops += `${num(x + width)} ${num(top - radius)} l\n`;
+      current.ops += `${num(x + width)} ${num(top - radius + k)} ${num(x + width - radius + k)} ${num(top)} ${num(x + width - radius)} ${num(top)} c\n`;
+      current.ops += `${num(x + radius)} ${num(top)} l\n`;
+      current.ops += `${num(x + radius - k)} ${num(top)} ${num(x)} ${num(top - radius + k)} ${num(x)} ${num(top - radius)} c\n`;
+      current.ops += `${num(x)} ${num(bottom + radius)} l\n`;
+      current.ops += `${num(x)} ${num(bottom + radius - k)} ${num(x + radius - k)} ${num(bottom)} ${num(x + radius)} ${num(bottom)} c\n`;
+      current.ops += `h\nB\nQ\n`;
+    }
+
+    function dot(cx, cy, radius, color) {
+      const k = 0.5523 * radius;
+      setFill(color);
+      current.ops += `${num(cx + radius)} ${num(cy)} m\n`;
+      current.ops += `${num(cx + radius)} ${num(cy + k)} ${num(cx + k)} ${num(cy + radius)} ${num(cx)} ${num(cy + radius)} c\n`;
+      current.ops += `${num(cx - k)} ${num(cy + radius)} ${num(cx - radius)} ${num(cy + k)} ${num(cx - radius)} ${num(cy)} c\n`;
+      current.ops += `${num(cx - radius)} ${num(cy - k)} ${num(cx - k)} ${num(cy - radius)} ${num(cx)} ${num(cy - radius)} c\n`;
+      current.ops += `${num(cx + k)} ${num(cy - radius)} ${num(cx + radius)} ${num(cy - k)} ${num(cx + radius)} ${num(cy)} c\nf\n`;
+    }
+
+    function tableHeader() {
+      rect(M, y, CW, 18, C.head);
+      text(COL_NAME, y - 12, 'STUDENT', 7, 'F2', C.muted);
+      text(COL_ROLL, y - 12, 'ROLL NO.', 7, 'F2', C.muted);
+      text(COL_STATUS, y - 12, 'STATUS', 7, 'F2', C.muted);
+      y -= 18;
+    }
+
+    function startPage(first) {
+      current = { ops: '' };
+      pages.push(current);
+
+      if (first) {
+        rect(0, H, W, 7, C.forest);
+        text(M, H - 58, 'Roll Call', 24, 'F2', C.forest);
+        rightText(W - M, H - 58, 'ATTENDANCE REPORT', 9, 'F2', C.muted);
+        text(M, H - 88, className, 17, 'F2', C.ink);
+        const period = dates.length === 1
+          ? formatLong(dates[0])
+          : `${formatLong(dates[0])} to ${formatLong(dates[dates.length - 1])}`;
+        text(M, H - 105, `${period}  ·  ${dates.length} ${dates.length === 1 ? 'day' : 'days'} recorded`, 9.5, 'F1', C.muted);
+
+        let present = 0;
+        let late = 0;
+        let absent = 0;
+        for (const date of dates) {
+          const record = records[date] || {};
+          for (const student of students) {
+            if (record[student.id] === 'present') present += 1;
+            else if (record[student.id] === 'late') late += 1;
+            else if (record[student.id] === 'absent') absent += 1;
+          }
+        }
+
+        const cards = [
+          ['STUDENTS', students.length, C.forest, C.soft],
+          ['DAYS', dates.length, C.forest, C.soft],
+          ['PRESENT', present, C.green, C.greenSoft],
+          ['LATE', late, C.amber, C.amberSoft],
+          ['ABSENT', absent, C.red, C.redSoft]
+        ];
+        const gap = 8;
+        const cardW = (CW - gap * (cards.length - 1)) / cards.length;
+        const cardH = 46;
+        const top = H - 128;
+        cards.forEach((card, index) => {
+          const x = M + index * (cardW + gap);
+          roundedRect(x, top, cardW, cardH, 8, card[3], C.line, 0.6);
+          text(x + 10, top - 16, card[0], 6.8, 'F2', C.muted);
+          text(x + 10, top - 36, String(card[1]), 17, 'F2', card[2]);
+        });
+        y = top - cardH - 24;
+      } else {
+        text(M, H - 34, 'Roll Call', 9.5, 'F2', C.forest);
+        rightText(W - M, H - 34, `${className}  ·  Attendance report`, 8, 'F1', C.muted);
+        line(M, H - 44, W - M, C.line, 0.7);
+        y = H - 64;
+      }
+    }
+
+    startPage(true);
+
+    for (const date of dates) {
+      if (y - (20 + 18 + ROW_H) < BOTTOM) startPage(false);
+      const record = records[date] || {};
+      let marked = 0;
+      let present = 0;
+      let late = 0;
+      let absent = 0;
+      for (const student of students) {
+        const status = record[student.id];
+        if (status === 'present') { marked += 1; present += 1; }
+        else if (status === 'late') { marked += 1; late += 1; }
+        else if (status === 'absent') { marked += 1; absent += 1; }
+      }
+
+      text(M, y - 9, formatLong(date), 11, 'F2', C.ink);
+      const summary = `${present} present · ${late} late · ${absent} absent · ${students.length - marked} not marked`;
+      rightText(W - M, y - 9, pdfFit(summary, 250, 8, false), 8, 'F1', C.muted);
+      y -= 20;
+      tableHeader();
+
+      for (let index = 0; index < students.length; index += 1) {
+        if (y - ROW_H < BOTTOM) {
+          startPage(false);
+          text(M, y - 9, `${formatLong(date)} (continued)`, 9, 'F2', C.muted);
+          y -= 18;
+          tableHeader();
+        }
+
+        const student = students[index];
+        const rawStatus = record[student.id];
+        const status = STATUSES.includes(rawStatus) ? rawStatus : 'unmarked';
+        const color = status === 'present' ? C.green
+          : status === 'late' ? C.amber
+          : status === 'absent' ? C.red
+          : C.muted;
+
+        if (index % 2 === 1) rect(M, y, CW, ROW_H, C.zebra);
+        text(COL_NAME, y - 13, pdfFit(student.name, 304, 9.5, false), 9.5, 'F1', C.ink);
+        text(COL_ROLL, y - 13, pdfFit(student.roll || '—', 78, 9, false), 9, 'F1', C.muted);
+        dot(COL_STATUS + 3.5, y - 10, 2.3, color);
+        text(COL_STATUS + 12, y - 13, STATUS_LABELS[status], 9, 'F2', color);
+        line(M, y - ROW_H, W - M, [0.937, 0.914, 0.863], 0.5);
+        y -= ROW_H;
+      }
+      y -= 18;
+    }
+
+    pages.forEach((page, index) => {
+      current = page;
+      line(M, 41, W - M, C.line, 0.6);
+      text(M, 28, `${className}  ·  Generated ${formatRollDate(getTodayStr())} by Roll Call`, 7.5, 'F1', C.light);
+      rightText(W - M, 28, `Page ${index + 1} of ${pages.length}`, 7.5, 'F1', C.light);
+    });
+
+    const bodies = [];
+    bodies[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+    bodies[2] = `<< /Type /Pages /Kids [${pages.map((_, index) => `${5 + index * 2} 0 R`).join(' ')}] /Count ${pages.length} >>`;
+    bodies[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    bodies[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+    pages.forEach((page, index) => {
+      const pageId = 5 + index * 2;
+      const contentId = pageId + 1;
+      bodies[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`;
+      bodies[contentId] = `<< /Length ${page.ops.length} >>\nstream\n${page.ops}endstream`;
+    });
+
+    let file = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
+    const offsets = [0];
+    for (let id = 1; id < bodies.length; id += 1) {
+      offsets[id] = file.length;
+      file += `${id} 0 obj\n${bodies[id]}\nendobj\n`;
+    }
+    const xrefStart = file.length;
+    file += `xref\n0 ${bodies.length}\n0000000000 65535 f \n`;
+    for (let id = 1; id < bodies.length; id += 1) {
+      file += `${String(offsets[id]).padStart(10, '0')} 00000 n \n`;
+    }
+    file += `trailer\n<< /Size ${bodies.length} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+
+    const bytes = new Uint8Array(file.length);
+    for (let index = 0; index < file.length; index += 1) bytes[index] = file.charCodeAt(index) & 0xff;
+    return bytes;
+  }
+
+  function csvCell(value) {
+    let text = String(value ?? '');
+    // Stop a spreadsheet from reading a name as a formula.
+    if (/^[=+\-@]/.test(text)) text = `'${text}`;
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+
+  function exportAttendance() {
+    const students = classStudents();
+    const dates = getRecordDates();
+    if (!dates.length || !students.length) {
+      showToast('No attendance to download yet.');
+      return;
+    }
+
+    const cls = activeClass();
+    const className = cls ? cls.name : 'Class';
+    const slug = className.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'class';
+
+    // Native Android builds still save CSV until the app has its own PDF saver.
+    if (window.AndroidApp && typeof window.AndroidApp.saveCsv === 'function') {
+      const rows = [['Date', 'Class', 'Student', 'Roll number', 'Status']];
+      for (const date of dates) {
+        const record = state.records[date] || {};
+        for (const student of students) {
+          const status = record[student.id];
+          if (!STATUSES.includes(status)) continue;
+          rows.push([date, className, student.name, student.roll || '', STATUS_LABELS[status]]);
+        }
+      }
+      if (rows.length === 1) {
+        showToast('No attendance to download yet.');
+        return;
+      }
+      const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+      window.AndroidApp.saveCsv(`attendance-${slug}-${getTodayStr()}.csv`, csv);
+      return;
+    }
+
+    let bytes;
+    try {
+      bytes = pdfBuildReport({ className, students, dates, records: state.records });
+    } catch (error) {
+      showToast('Could not make the PDF. Try again.');
+      return;
+    }
+
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `attendance-${slug}-${getTodayStr()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    showToast(`Downloaded ${className} attendance PDF for ${dates.length} ${dates.length === 1 ? 'day' : 'days'}.`);
+  }
+
+  // Called by the Android app after it saves the CSV file.
+  window.onNativeCsvSaved = function (ok, message) {
+    showToast(message || (ok ? 'CSV saved to your Downloads folder.' : 'Could not save the CSV file.'));
+  };
+
+  /* ---------- Events ---------- */
+
+  function bindEvents() {
+    els.authForm.addEventListener('submit', submitAuth);
+    els.authToggle.addEventListener('click', () => {
+      setAuthError('');
+      setAuthMessage('');
+      applyAuthMode(authMode === 'signin' ? 'signup' : 'signin');
+      els.authPassword.value = '';
+      els.authPassword.focus();
+    });
+    els.authEmail.addEventListener('input', () => setAuthError(''));
+    els.authPassword.addEventListener('input', () => setAuthError(''));
+    els.oauthGoogle.addEventListener('click', () => startOAuth('google'));
+    els.oauthGithub.addEventListener('click', () => startOAuth('github'));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && oauthBusy) resetOAuthBusy();
+    });
+    window.addEventListener('pageshow', () => {
+      if (oauthBusy) resetOAuthBusy();
+    });
+    els.signOutBtn.addEventListener('click', signOut);
+
+    els.editForm.addEventListener('submit', saveStudentEdit);
+    els.editCancel.addEventListener('click', () => els.editDialog.close());
+    els.editName.addEventListener('input', clearEditError);
+    els.editRoll.addEventListener('input', clearEditError);
+    els.editDialog.addEventListener('close', () => {
+      editingStudentId = null;
+      editInFlight = false;
+      els.editSubmit.disabled = false;
+      document.body.classList.remove('modal-open');
+      clearEditError();
+    });
+
+    els.classSelect.addEventListener('change', () => switchClass(els.classSelect.value));
+    els.newClassBtn.addEventListener('click', openClassDialog);
+    els.deleteClassBtn.addEventListener('click', requestDeleteClass);
+    els.classForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      createClass(els.classNameInput.value);
+    });
+    els.classCancel.addEventListener('click', () => els.classDialog.close());
+    els.classNameInput.addEventListener('input', clearClassError);
+    els.classDialog.addEventListener('close', () => {
+      document.body.classList.remove('modal-open');
+      clearClassError();
+    });
+
+    els.addForm.addEventListener('submit', addStudent);
+    els.studentName.addEventListener('input', clearFormError);
+    els.studentRoll.addEventListener('input', clearFormError);
+    els.emptyAddBtn.addEventListener('click', goToAddForm);
+    els.jumpAddBtn.addEventListener('click', goToAddForm);
+    els.openBulkBtn.addEventListener('click', openBulkDialog);
+    els.bulkForm.addEventListener('submit', submitBulk);
+    els.bulkCancel.addEventListener('click', () => els.bulkDialog.close());
+    els.bulkInput.addEventListener('input', clearBulkError);
+    els.bulkDialog.addEventListener('close', () => {
+      bulkInFlight = false;
+      els.bulkSubmit.disabled = false;
+      els.bulkSubmit.textContent = 'Add students';
+      document.body.classList.remove('modal-open');
+      clearBulkError();
+    });
+
+    els.studentList.addEventListener('click', (event) => {
+      const row = event.target.closest('.student-row');
+      if (!row) return;
+
+      if (event.target.closest('[data-action="edit"]')) {
+        openEditDialog(row.dataset.id);
+        return;
+      }
+
+      if (event.target.closest('[data-action="remove"]')) {
+        requestRemoveStudent(row.dataset.id);
+        return;
+      }
+
+      const statusButton = event.target.closest('.status-btn');
+      if (statusButton) markStudent(row.dataset.id, statusButton.dataset.status, row);
+    });
+
+    els.markAllBtn.addEventListener('click', markAllPresent);
+    els.clearBtn.addEventListener('click', requestClearDay);
+    els.toastAction.addEventListener('click', () => {
+      const action = toastCallback;
+      hideToast();
+      if (action) action();
+    });
+
+    els.prevDate.addEventListener('click', () => changeDateBy(-1));
+    els.nextDate.addEventListener('click', () => changeDateBy(1));
+    els.todayBtn.addEventListener('click', goToToday);
+    els.datePicker.addEventListener('change', () => {
+      const value = els.datePicker.value;
+      const today = getTodayStr();
+
+      if (!isDateStr(value)) {
+        els.datePicker.value = selectedDate;
+        return;
+      }
+      if (value > today) {
+        els.datePicker.value = selectedDate;
+        showToast('You cannot take attendance for a future day.');
+        return;
+      }
+
+      hideToast();
+      selectedDate = value;
+      renderAll();
+    });
+
+    els.tabAttendance.addEventListener('click', () => {
+      if (activeView === 'attendance') return;
+      hideToast();
+      setView('attendance');
+    });
+    els.tabHistory.addEventListener('click', () => {
+      if (activeView === 'history') return;
+      hideToast();
+      setView('history');
+    });
+
+    els.historyList.addEventListener('click', (event) => {
+      const row = event.target.closest('.history-row');
+      if (!row || !isDateStr(row.dataset.date)) return;
+
+      hideToast();
+      selectedDate = row.dataset.date;
+      setView('attendance');
+      controlsEl.scrollIntoView({
+        behavior: reduceMotionQuery.matches ? 'auto' : 'smooth',
+        block: 'start'
+      });
+    });
+
+    els.historyBackBtn.addEventListener('click', () => setView('attendance'));
+    els.exportTop.addEventListener('click', exportAttendance);
+    els.exportHistory.addEventListener('click', exportAttendance);
+    if (window.AndroidApp && typeof window.AndroidApp.saveCsv === 'function') {
+      [els.exportTop, els.exportHistory].forEach((button) => {
+        const label = button.querySelector('span');
+        if (label) label.textContent = 'Download CSV';
+      });
+    }
+
+    els.confirmCancel.addEventListener('click', () => els.confirmDialog.close());
+    els.confirmOk.addEventListener('click', () => {
+      const action = pendingConfirm;
+      pendingConfirm = null;
+      els.confirmDialog.close();
+      if (action) action();
+    });
+    els.confirmDialog.addEventListener('close', () => {
+      pendingConfirm = null;
+      document.body.classList.remove('modal-open');
+    });
+  }
+
+  /* ---------- Start ---------- */
+
+  async function init() {
+    bindEvents();
+
+    if (!isRemote) {
+      authScreen.hidden = true;
+      appPage.hidden = false;
+      classBar.hidden = true;
+      setSaveStatus(storageOK ? 'local' : 'local-error');
+      state = loadState();
+      renderAll();
+      if (!storageOK) {
+        showToast('This browser is blocking local storage. Records will not be kept after you close the page.');
+      }
+      return;
+    }
+
+    const redirect = readAuthRedirect();
+    if (redirect) {
+      try {
+        window.history.replaceState(null, '', window.location.pathname);
+      } catch (error) {
+        // The tokens stay out of the address bar when the browser allows it.
+      }
+      if (redirect.tokens) {
+        await completeEmailConfirmation(redirect.tokens);
+      } else {
+        await completeOAuth(redirect.params);
+      }
+      return;
+    }
+
+    const stored = readStoredSession();
+    if (stored) {
+      session = stored;
+      currentUser = stored.user;
+      await enterApp();
+    } else {
+      showAuth('signin');
+    }
+  }
+
+  init();
+})();

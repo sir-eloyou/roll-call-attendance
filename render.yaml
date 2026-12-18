@@ -1,0 +1,5 @@
+services:
+  - type: web
+    name: roll-call-attendance
+    runtime: static
+    staticPublishPath: ./website/public

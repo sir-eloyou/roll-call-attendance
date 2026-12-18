@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f0e6">
+  <title>Roll Call — Attendance Book</title>
+  <meta name="description" content="A simple attendance book for your students. Mark present, late, or absent, then download a CSV copy.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%231b4d3e'/%3E%3Cpath d='M19 33l9 9 17-20' fill='none' stroke='%23fff8ec' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <main class="auth-screen" id="authScreen" hidden>
+    <section class="auth-card panel" aria-labelledby="authTitle">
+      <div class="brand auth-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </span>
+        <div class="brand-copy">
+          <span class="brand-name">Roll Call</span>
+          <span class="brand-tag">Attendance book</span>
+        </div>
+      </div>
+      <p class="eyebrow" id="authEyebrow">Welcome back</p>
+      <h1 id="authTitle">Sign in to Roll Call</h1>
+      <p class="lede" id="authLede">Use your email and password to open your classes.</p>
+      <div class="auth-social">
+        <button class="btn btn-outline btn-block auth-oauth" id="oauthGoogle" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.95-2.91l-3.88-3c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.37-2.28V6.63H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.37l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.59 1.79l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.63l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"/></svg>
+          <span>Continue with Google</span>
+        </button>
+        <button class="btn btn-outline btn-block auth-oauth" id="oauthGithub" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          <span>Continue with GitHub</span>
+        </button>
+      </div>
+      <p class="auth-divider"><span>or use email</span></p>
+      <form id="authForm" novalidate>
+        <div class="field" id="authEmailField">
+          <label for="authEmail">Email</label>
+          <input type="email" id="authEmail" name="email" placeholder="you@example.com" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false" inputmode="email">
+        </div>
+        <div class="field" id="authPasswordField">
+          <label for="authPassword">Password</label>
+          <input type="password" id="authPassword" name="password" placeholder="At least 6 characters" maxlength="72" autocomplete="current-password">
+        </div>
+        <p class="form-error" id="authError" role="alert" hidden></p>
+        <p class="auth-message" id="authMessage" role="status" hidden></p>
+        <button class="btn btn-primary btn-block auth-submit" id="authSubmit" type="submit">Sign in</button>
+      </form>
+      <p class="auth-switch"><span id="authSwitchText">New to Roll Call?</span> <button type="button" id="authToggle">Create an account</button></p>
+      <p class="auth-fine">Your classes and attendance are private to your account. Data is stored in Supabase.</p>
+    </section>
+  </main>
+
+  <div class="page" id="appPage" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </span>
+        <div class="brand-copy">
+          <span class="brand-name">Roll Call</span>
+          <span class="brand-tag">Attendance book</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <span class="save-status" id="saveStatus">
+          <span class="save-dot" aria-hidden="true"></span>
+          <span id="saveText">Connecting to database…</span>
+        </span>
+        <button class="btn btn-outline" id="exportTop" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>Download PDF</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="class-bar" id="classBar" aria-label="Class and account" hidden>
+      <div class="class-picker">
+        <label for="classSelect">Class</label>
+        <select id="classSelect"></select>
+        <button class="btn btn-soft" id="newClassBtn" type="button">New class</button>
+        <button class="btn btn-ghost" id="deleteClassBtn" type="button">Delete class</button>
+      </div>
+      <div class="account">
+        <span class="account-email" id="accountEmail"></span>
+        <button class="btn btn-ghost" id="signOutBtn" type="button">Sign out</button>
+      </div>
+    </section>
+
+    <main id="main">
+      <section class="intro" aria-labelledby="pageTitle">
+        <p class="eyebrow" id="dateEyebrow">Today</p>
+        <h1 id="pageTitle">Who's in class <em>today?</em></h1>
+        <p class="lede">Tap a name to mark present, late, or absent. Your changes save as you go.</p>
+      </section>
+
+      <section class="stats" aria-label="Attendance summary for the selected day">
+        <article class="stat stat-total">
+          <span class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+          <div>
+            <span class="stat-label">Total students</span>
+            <strong id="statTotal">0</strong>
+          </div>
+        </article>
+        <article class="stat stat-present">
+          <span class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+          </span>
+          <div>
+            <span class="stat-label">Present</span>
+            <strong id="statPresent">0</strong>
+          </div>
+        </article>
+        <article class="stat stat-late">
+          <span class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          <div>
+            <span class="stat-label">Late</span>
+            <strong id="statLate">0</strong>
+          </div>
+        </article>
+        <article class="stat stat-absent">
+          <span class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>
+          </span>
+          <div>
+            <span class="stat-label">Absent</span>
+            <strong id="statAbsent">0</strong>
+          </div>
+        </article>
+        <article class="stat stat-unmarked">
+          <span class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-dasharray="2.5 3.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <div>
+            <span class="stat-label">Not marked</span>
+            <strong id="statUnmarked">0</strong>
+          </div>
+        </article>
+      </section>
+
+      <section class="controls" aria-label="Attendance controls">
+        <div class="tabs" role="tablist" aria-label="Views">
+          <button class="tab is-active" id="tabAttendance" type="button" role="tab" aria-selected="true" aria-controls="attendanceView" data-view="attendance">Take attendance</button>
+          <button class="tab" id="tabHistory" type="button" role="tab" aria-selected="false" aria-controls="historyView" data-view="history">History <span class="tab-count" id="historyCount">0</span></button>
+        </div>
+
+        <div class="date-nav" id="dateNav" aria-label="Choose a day">
+          <button class="icon-btn" id="prevDate" type="button" aria-label="Previous day">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <label class="date-field">
+            <span class="sr-only">Choose a date</span>
+            <input type="date" id="datePicker" aria-label="Choose a date">
+          </label>
+          <button class="icon-btn" id="nextDate" type="button" aria-label="Next day">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button class="btn btn-today" id="todayBtn" type="button">Today</button>
+        </div>
+      </section>
+
+      <section class="view" id="attendanceView" role="tabpanel" aria-labelledby="tabAttendance">
+        <div class="board-layout">
+          <section class="panel roll-panel" aria-labelledby="rollTitle">
+            <div class="panel-head">
+              <div>
+                <h2 id="rollTitle">Today's roll</h2>
+                <p id="rollSub">Tap a status for each student. Changes save automatically.</p>
+              </div>
+              <div class="panel-actions">
+                <button class="btn btn-soft mobile-add-btn" id="jumpAddBtn" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  Add student
+                </button>
+                <button class="btn btn-soft" id="markAllBtn" type="button">All present</button>
+                <button class="btn btn-ghost" id="clearBtn" type="button">Clear</button>
+              </div>
+            </div>
+
+            <div class="progress-wrap" id="progressWrap">
+              <div class="progress-track" aria-hidden="true"><span class="progress-fill" id="progressFill"></span></div>
+              <span class="progress-label" id="progressLabel">0 of 0 marked</span>
+            </div>
+
+            <ul class="student-list" id="studentList" aria-label="Students"></ul>
+
+            <div class="empty-state" id="emptyState" hidden>
+              <svg class="empty-art" viewBox="0 0 220 160" role="img" aria-label="A clipboard with a checklist">
+                <ellipse cx="110" cy="84" rx="90" ry="64" fill="#f2ecdf"/>
+                <circle cx="43" cy="50" r="4" fill="#e9a178"/>
+                <circle cx="181" cy="112" r="5" fill="#a8cdbb"/>
+                <circle cx="186" cy="38" r="3" fill="#e3b766"/>
+                <path d="M46 112c-7 0-11-4-11-10M176 62c0-7 4-11 10-12" fill="none" stroke="#d9cfbd" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 8"/>
+                <rect x="66" y="35" width="88" height="103" rx="13" fill="#fffdf8" stroke="#285648" stroke-width="2.6"/>
+                <rect x="91" y="25" width="38" height="19" rx="8" fill="#1b4d3e"/>
+                <circle cx="110" cy="34.5" r="3" fill="#fff8ec"/>
+                <rect x="78" y="58" width="64" height="64" rx="10" fill="#f8f3e9"/>
+                <circle cx="90" cy="74" r="7" fill="#2a846b"/>
+                <path d="m86.5 74 2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="102" y="71.5" width="30" height="5" rx="2.5" fill="#d7ccba"/>
+                <circle cx="90" cy="94" r="7" fill="#2a846b"/>
+                <path d="m86.5 94 2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="102" y="91.5" width="24" height="5" rx="2.5" fill="#d7ccba"/>
+                <circle cx="90" cy="112" r="6.2" fill="#fffdf8" stroke="#c9beab" stroke-width="2" stroke-dasharray="3 3"/>
+                <rect x="102" y="109.5" width="28" height="5" rx="2.5" fill="#e4dac9"/>
+                <path d="m159 45 2.6 6 6.4 1-4.8 4.4 1.3 6.3-5.5-3.1-5.5 3.1 1.3-6.3-4.8-4.4 6.4-1z" fill="#eaa37c"/>
+              </svg>
+              <h3>Your class list is empty</h3>
+              <p>Add your first student to start taking attendance. It only takes a second.</p>
+              <button class="btn btn-primary" id="emptyAddBtn" type="button">Add your first student</button>
+            </div>
+          </section>
+
+          <aside class="side-panel" aria-label="Add students and privacy note">
+            <section class="panel add-panel" id="addPanel">
+              <div class="side-heading">
+                <span class="side-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg>
+                </span>
+                <h2>Add a student</h2>
+              </div>
+              <p class="side-copy">Build your class list. You can add more at any time.</p>
+              <form id="addForm" novalidate>
+                <div class="field" id="nameField">
+                  <label for="studentName">Student name</label>
+                  <input type="text" id="studentName" name="name" placeholder="e.g. Maya Chen" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false">
+                </div>
+                <div class="field" id="rollField">
+                  <label for="studentRoll">Roll number <span class="optional">Optional</span></label>
+                  <input type="text" id="studentRoll" name="roll" placeholder="e.g. 12" maxlength="20" autocomplete="off" spellcheck="false">
+                </div>
+                <p class="form-error" id="formError" role="alert" hidden></p>
+                <button class="btn btn-primary btn-block" type="submit">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  Add to class
+                </button>
+              </form>
+              <button class="btn btn-soft btn-block bulk-open-btn" id="openBulkBtn" type="button">Add many students</button>
+            </section>
+
+            <section class="panel note-panel">
+              <span class="note-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H7a5 5 0 0 1-.9-9.92A6 6 0 0 1 17.7 7.6 5.75 5.75 0 0 1 17.5 19Z"/></svg>
+              </span>
+              <div>
+                <h3>Saved to your database</h3>
+                <p>Your class list and attendance are stored in your Supabase project. Use Download PDF for a formatted report.</p>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view panel history-panel" id="historyView" role="tabpanel" aria-labelledby="tabHistory" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Attendance history</h2>
+            <p>Open any day to view or change its marks.</p>
+          </div>
+          <button class="btn btn-soft" id="exportHistory" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span>Download PDF</span>
+          </button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+        <div class="empty-state history-empty" id="historyEmpty" hidden>
+          <svg class="empty-art small" viewBox="0 0 220 140" role="img" aria-label="An empty calendar">
+            <ellipse cx="110" cy="76" rx="86" ry="54" fill="#f2ecdf"/>
+            <rect x="66" y="34" width="88" height="82" rx="14" fill="#fffdf8" stroke="#285648" stroke-width="2.6"/>
+            <path d="M66 60h88" stroke="#285648" stroke-width="2.6"/>
+            <rect x="66" y="34" width="88" height="26" rx="14" fill="#e4efe9"/>
+            <rect x="83" y="24" width="7" height="18" rx="3.5" fill="#1b4d3e"/>
+            <rect x="130" y="24" width="7" height="18" rx="3.5" fill="#1b4d3e"/>
+            <circle cx="90" cy="78" r="5" fill="#d7ccba"/>
+            <circle cx="110" cy="78" r="5" fill="#d7ccba"/>
+            <circle cx="130" cy="78" r="5" fill="#d7ccba"/>
+            <circle cx="90" cy="98" r="5" fill="#d7ccba"/>
+            <circle cx="110" cy="98" r="5" fill="#d7ccba"/>
+            <circle cx="130" cy="98" r="5" fill="#eaa37c"/>
+            <circle cx="34" cy="56" r="4" fill="#e9a178"/>
+            <circle cx="184" cy="92" r="4" fill="#a8cdbb"/>
+          </svg>
+          <h3>No attendance yet</h3>
+          <p>Days with at least one marked student will appear here.</p>
+          <button class="btn btn-primary" id="historyBackBtn" type="button">Take attendance</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Roll Call</span>
+      <span>Simple attendance for busy classrooms.</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastMessage"></span>
+    <button id="toastAction" type="button" hidden></button>
+  </div>
+
+  <dialog class="modal" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <div class="modal-icon" id="confirmIcon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
+    </div>
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmMessage"></p>
+    <div class="modal-actions">
+      <button class="btn btn-modal-cancel" id="confirmCancel" type="button">Cancel</button>
+      <button class="btn btn-danger" id="confirmOk" type="button">Remove</button>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="editDialog" aria-labelledby="editDialogTitle">
+    <h2 id="editDialogTitle">Edit student</h2>
+    <p>Change the name or roll number. Attendance marks stay the same.</p>
+    <form id="editForm" novalidate>
+      <div class="field" id="editNameField">
+        <label for="editName">Student name</label>
+        <input type="text" id="editName" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false">
+      </div>
+      <div class="field" id="editRollField">
+        <label for="editRoll">Roll number <span class="optional">Optional</span></label>
+        <input type="text" id="editRoll" maxlength="20" autocomplete="off" spellcheck="false">
+      </div>
+      <p class="form-error" id="editError" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button class="btn btn-modal-cancel" id="editCancel" type="button">Cancel</button>
+        <button class="btn btn-primary" id="editSubmit" type="submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="classDialog" aria-labelledby="classDialogTitle">
+    <h2 id="classDialogTitle">New class</h2>
+    <p>Give this class a name, for example “Grade 8A”.</p>
+    <form id="classForm" novalidate>
+      <div class="field" id="classNameField">
+        <label for="classNameInput">Class name</label>
+        <input type="text" id="classNameInput" maxlength="60" placeholder="e.g. Grade 8A" autocomplete="off" autocapitalize="words">
+      </div>
+      <p class="form-error" id="classError" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button class="btn btn-modal-cancel" id="classCancel" type="button">Cancel</button>
+        <button class="btn btn-primary" id="classSubmit" type="submit">Create class</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="bulkDialog" aria-labelledby="bulkDialogTitle">
+    <h2 id="bulkDialogTitle">Add many students</h2>
+    <p>Type or paste one student on each line. Add a comma and then a roll number if you want one.</p>
+    <form id="bulkForm" novalidate>
+      <div class="field" id="bulkField">
+        <label for="bulkInput">Students</label>
+        <textarea id="bulkInput" rows="8" maxlength="12000" placeholder="Maya Chen, 12&#10;Leo Santos, 13&#10;Ana Cruz" autocomplete="off" autocapitalize="words" spellcheck="false"></textarea>
+      </div>
+      <p class="form-error" id="bulkError" role="alert" hidden></p>
+      <p class="bulk-hint">One line for each student. Roll numbers are optional. Duplicates are skipped.</p>
+      <div class="modal-actions">
+        <button class="btn btn-modal-cancel" id="bulkCancel" type="button">Cancel</button>
+        <button class="btn btn-primary" id="bulkSubmit" type="submit">Add students</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
