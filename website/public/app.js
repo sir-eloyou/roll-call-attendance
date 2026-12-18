@@ -222,6 +222,8 @@
     exportMember: $('exportMember'),
     exportMemberFields: $('exportMemberFields'),
     exportRangeFields: $('exportRangeFields'),
+    exportRangeTitle: $('exportRangeTitle'),
+    exportCondition: $('exportConditionFields'),
     exportError: $('exportError'),
     exportAllHint: $('exportAllHint'),
     exportHint: $('exportHint'),
@@ -3566,20 +3568,53 @@
     if (field) field.closest('.field').classList.add('has-error');
   }
 
+  function memberExportDates(studentId) {
+    return getRecordDates().filter((date) => state.records[date] && STATUSES.includes(state.records[date][studentId]));
+  }
+
+  function fillMemberExportDates() {
+    if (!els.exportMember) return;
+    const dates = memberExportDates(els.exportMember.value);
+    if (dates.length) {
+      els.exportFrom.value = dates[0];
+      els.exportTo.value = dates[dates.length - 1];
+    } else {
+      els.exportFrom.value = '';
+      els.exportTo.value = '';
+    }
+  }
+
+  function resetOverallExportDates() {
+    const marked = getRecordDates();
+    if (marked.length) {
+      els.exportFrom.value = marked[0];
+      els.exportTo.value = marked[marked.length - 1];
+    }
+  }
+
   function syncExportScopeUI() {
     const scope = currentExportScope();
+    if (els.exportCondition) els.exportCondition.hidden = scope === 'all';
     els.exportOneFields.hidden = scope !== 'one';
-    els.exportRangeFields.hidden = scope !== 'range';
-    if (els.exportMemberFields) els.exportMemberFields.hidden = scope !== 'member';
+    els.exportMemberFields.hidden = scope !== 'member';
+    els.exportRangeFields.hidden = scope !== 'range' && scope !== 'member';
+    if (els.exportRangeTitle) {
+      els.exportRangeTitle.textContent = scope === 'member' ? 'Attendance dates' : 'Dates to include';
+    }
     const count = getRecordDates().length;
     els.exportAllHint.textContent = count === 1 ? '1 day with attendance' : `${count} days with attendance`;
-    els.exportHint.textContent = scope === 'all'
-      ? 'The report shows every member for each marked day.'
-      : scope === 'one'
-        ? 'The report shows every member for the chosen day.'
-        : scope === 'range'
-          ? 'The report shows every member for each marked day in this range.'
-          : 'The report shows one member for all marked days.';
+    if (scope === 'member') {
+      const student = classStudents().find((item) => item.id === (els.exportMember ? els.exportMember.value : ''));
+      els.exportHint.textContent = student
+        ? `The report shows ${student.name} for the marked days in this date range.`
+        : 'The report shows one member for the marked days in this date range.';
+    } else {
+      els.exportHint.textContent = scope === 'all'
+        ? 'The report shows every member for each marked day.'
+        : scope === 'one'
+          ? 'The report shows every member for the chosen day.'
+          : 'The report shows every member for each marked day in this range.';
+    }
     clearExportError();
   }
 
@@ -3676,12 +3711,31 @@
         setExportError('Choose a member for the report.', els.exportMember);
         return;
       }
-      dates = marked.filter((date) => state.records[date] && STATUSES.includes(state.records[date][studentId]));
-      if (!dates.length) {
-        setExportError(`There is no attendance for ${student.name}.`, els.exportMember);
+      const memberDates = memberExportDates(studentId);
+      if (!memberDates.length) {
+        setExportError(`There is no attendance for ${student.name} yet.`, els.exportMember);
         return;
       }
-      stamp = today;
+      const from = els.exportFrom.value;
+      const to = els.exportTo.value;
+      if (!isDateStr(from) || !isDateStr(to)) {
+        setExportError('Choose a From date and a To date.', !isDateStr(from) ? els.exportFrom : els.exportTo);
+        return;
+      }
+      if (from > to) {
+        setExportError('The From date must be on or before the To date.', els.exportFrom);
+        return;
+      }
+      if (to > today) {
+        setExportError('You cannot pick a future day.', els.exportTo);
+        return;
+      }
+      dates = memberDates.filter((date) => date >= from && date <= to);
+      if (!dates.length) {
+        setExportError(`There is no attendance for ${student.name} in this date range.`, els.exportFrom);
+        return;
+      }
+      stamp = dates.length === 1 ? dates[0] : `${dates[0]}-to-${dates[dates.length - 1]}`;
     }
 
     const exportStudentIds = scope === 'member' ? [els.exportMember.value] : null;
@@ -3977,7 +4031,20 @@
     els.historyBackBtn.addEventListener('click', () => setView('attendance'));
     els.exportTop.addEventListener('click', openExportDialog);
     els.exportHistory.addEventListener('click', openExportDialog);
-    exportScopeInputs.forEach((input) => input.addEventListener('change', syncExportScopeUI));
+    exportScopeInputs.forEach((input) => input.addEventListener('change', () => {
+      const scope = currentExportScope();
+      if (scope === 'member') fillMemberExportDates();
+      else if (scope === 'range') resetOverallExportDates();
+      syncExportScopeUI();
+    }));
+    if (els.exportMember) {
+      els.exportMember.addEventListener('change', () => {
+        if (currentExportScope() === 'member') {
+          fillMemberExportDates();
+          syncExportScopeUI();
+        }
+      });
+    }
     els.exportDay.addEventListener('input', clearExportError);
     els.exportFrom.addEventListener('input', clearExportError);
     els.exportTo.addEventListener('input', clearExportError);

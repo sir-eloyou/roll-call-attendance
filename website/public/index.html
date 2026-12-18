@@ -7,7 +7,7 @@
   <title>Roll Call — Attendance Book</title>
   <meta name="description" content="A simple attendance book for your class members. Mark present, late, or absent, then download a PDF report for one day or a date range.">
   <link rel="icon" href="icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261218i">
+  <link rel="stylesheet" href="styles.css?v=20261218j">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -488,68 +488,96 @@
     </form>
   </dialog>
 
-  <dialog class="modal" id="exportDialog" aria-labelledby="exportDialogTitle">
-    <h2 id="exportDialogTitle">Download PDF report</h2>
-    <p>Pick the days you want in the report.</p>
+  <dialog class="modal export-modal" id="exportDialog" aria-labelledby="exportDialogTitle">
+    <div class="export-head">
+      <span class="export-eyebrow">PDF report</span>
+      <h2 id="exportDialogTitle">Download attendance report</h2>
+      <p>Pick the days and members you want. The PDF saves to your device.</p>
+    </div>
     <form id="exportForm" novalidate>
       <fieldset class="export-scope">
-        <legend>Days to include</legend>
-        <label class="scope-option">
-          <input type="radio" name="exportScope" value="all" checked>
-          <span>
-            <strong>All marked days</strong>
-            <small id="exportAllHint">Every day with attendance</small>
-          </span>
-        </label>
-        <label class="scope-option">
-          <input type="radio" name="exportScope" value="one">
-          <span>
-            <strong>One day</strong>
-            <small>Only the day you pick</small>
-          </span>
-        </label>
-        <label class="scope-option">
-          <input type="radio" name="exportScope" value="range">
-          <span>
-            <strong>Date range</strong>
-            <small>From one date to another</small>
-          </span>
-        </label>
-        <label class="scope-option">
-          <input type="radio" name="exportScope" value="member">
-          <span>
-            <strong>One member</strong>
-            <small>All marked days for one member</small>
-          </span>
-        </label>
+        <legend>What should the report show?</legend>
+        <div class="export-scope-grid">
+          <label class="scope-option">
+            <input type="radio" name="exportScope" value="all" checked>
+            <span class="scope-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="m7.5 12 3 3 6-6"/></svg>
+            </span>
+            <span class="scope-copy">
+              <strong>All marked days</strong>
+              <small id="exportAllHint">Every day with attendance</small>
+            </span>
+          </label>
+          <label class="scope-option">
+            <input type="radio" name="exportScope" value="one">
+            <span class="scope-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.5" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <span class="scope-copy">
+              <strong>One day</strong>
+              <small>Only the day you pick</small>
+            </span>
+          </label>
+          <label class="scope-option">
+            <input type="radio" name="exportScope" value="range">
+            <span class="scope-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 12h16"/><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>
+            </span>
+            <span class="scope-copy">
+              <strong>Date range</strong>
+              <small>From one date to another</small>
+            </span>
+          </label>
+          <label class="scope-option">
+            <input type="radio" name="exportScope" value="member">
+            <span class="scope-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+            </span>
+            <span class="scope-copy">
+              <strong>One member</strong>
+              <small>Pick a member and dates</small>
+            </span>
+          </label>
+        </div>
       </fieldset>
-      <div class="export-one" id="exportOneFields" hidden>
-        <div class="field">
-          <label for="exportDay">Day</label>
-          <input type="date" id="exportDay">
+      <div class="export-condition" id="exportConditionFields" hidden>
+        <div class="export-one" id="exportOneFields" hidden>
+          <div class="field">
+            <label for="exportDay">Day</label>
+            <input type="date" id="exportDay">
+          </div>
+        </div>
+        <div class="export-member" id="exportMemberFields" hidden>
+          <div class="field">
+            <label for="exportMember">Member</label>
+            <select id="exportMember"></select>
+          </div>
+        </div>
+        <div class="export-range" id="exportRangeFields" hidden>
+          <p class="export-subhead" id="exportRangeTitle">Dates to include</p>
+          <div class="export-dates">
+            <div class="field">
+              <label for="exportFrom">From</label>
+              <input type="date" id="exportFrom">
+            </div>
+            <div class="field">
+              <label for="exportTo">To</label>
+              <input type="date" id="exportTo">
+            </div>
+          </div>
         </div>
       </div>
-      <div class="export-dates" id="exportRangeFields" hidden>
-        <div class="field">
-          <label for="exportFrom">From</label>
-          <input type="date" id="exportFrom">
-        </div>
-        <div class="field">
-          <label for="exportTo">To</label>
-          <input type="date" id="exportTo">
-        </div>
-      </div>
-      <div class="export-member" id="exportMemberFields" hidden>
-        <div class="field">
-          <label for="exportMember">Member</label>
-          <select id="exportMember"></select>
-        </div>
+      <div class="export-info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+        <p class="export-hint" id="exportHint">The report shows every member for each marked day.</p>
       </div>
       <p class="form-error" id="exportError" role="alert" hidden></p>
-      <p class="bulk-hint" id="exportHint">The report shows every member for each marked day.</p>
       <div class="modal-actions">
         <button class="btn btn-modal-cancel" id="exportCancel" type="button">Cancel</button>
-        <button class="btn btn-primary" id="exportSubmit" type="submit">Download PDF</button>
+        <button class="btn btn-primary" id="exportSubmit" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>Download PDF</span>
+        </button>
       </div>
     </form>
   </dialog>
@@ -564,6 +592,6 @@
   </dialog>
 
   <script src="config.js"></script>
-  <script src="app.js?v=20261218h"></script>
+  <script src="app.js?v=20261218j"></script>
 </body>
 </html>

@@ -3301,3 +3301,259 @@ h2,
     gap: 4px;
   }
 }
+
+/* ---------- Export dialog ---------- */
+
+.export-modal {
+  width: min(560px, calc(100vw - 28px));
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  padding: 26px 26px 22px;
+  border-top: 4px solid var(--gold);
+  border-radius: 18px 18px 12px 12px;
+  text-align: left;
+}
+
+.export-head {
+  margin-bottom: 18px;
+  text-align: left;
+}
+
+.export-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a6a24;
+}
+
+.export-modal h2 {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.55rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.export-head p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.export-scope {
+  margin: 0 0 14px;
+}
+
+.export-scope legend {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.export-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.scope-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.scope-option:hover {
+  border-color: var(--gold);
+  background: #fffdf8;
+}
+
+.scope-option:has(input:checked) {
+  border-color: var(--gold);
+  background: #fbf6ea;
+  box-shadow: 0 0 0 2px rgba(176, 141, 63, 0.14);
+}
+
+.scope-option:has(input:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.scope-option input {
+  width: auto;
+  margin: 5px 0 0;
+  flex: none;
+  accent-color: var(--gold);
+}
+
+.scope-option .scope-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--red-soft);
+  color: var(--red);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.scope-option .scope-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.scope-option:has(input:checked) .scope-icon {
+  background: var(--gold);
+  color: #17264a;
+}
+
+.scope-option .scope-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.scope-option strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.scope-option small {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.export-condition {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+  border-radius: 8px;
+  background: #fbf8f0;
+  text-align: left;
+}
+
+.export-condition[hidden] {
+  display: none;
+}
+
+.export-one .field,
+.export-member {
+  text-align: left;
+}
+
+.export-member select {
+  width: 100%;
+}
+
+.export-range {
+  text-align: left;
+}
+
+.export-subhead {
+  margin: 0 0 8px !important;
+  font-size: 12px !important;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.3 !important;
+  color: var(--muted) !important;
+}
+
+.export-dates {
+  display: flex;
+  gap: 10px;
+  text-align: left;
+}
+
+.export-dates .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.export-dates input {
+  width: 100%;
+}
+
+.export-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--red-tint);
+}
+
+.export-info svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--red);
+}
+
+.export-hint {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+  color: var(--muted) !important;
+}
+
+.export-modal .form-error {
+  margin: 0 0 12px;
+}
+
+.export-modal .modal-actions {
+  margin-top: 16px;
+}
+
+.export-modal .modal-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.export-modal .modal-actions .btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 520px) {
+  .export-modal {
+    width: calc(100vw - 20px);
+    padding: 20px 16px 16px;
+  }
+
+  .export-scope-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .scope-option {
+    align-items: center;
+    padding: 10px;
+  }
+
+  .scope-option input {
+    margin-top: 0;
+  }
+}
