@@ -3249,8 +3249,8 @@
           ? formatLong(dates[0])
           : `${formatLong(dates[0])} to ${formatLong(dates[dates.length - 1])}`;
         const periodText = students.length === 1
-          ? `${period}  ·  ${students[0].name}  ·  ${dates.length} ${dates.length === 1 ? 'day' : 'days'} recorded`
-          : `${period}  ·  ${dates.length} ${dates.length === 1 ? 'day' : 'days'} recorded`;
+          ? `Attendance record for ${students[0].name}: ${period} (${dates.length} ${dates.length === 1 ? 'day' : 'days'} recorded).`
+          : `Attendance record for ${className}: ${period} (${dates.length} ${dates.length === 1 ? 'day' : 'days'} recorded).`;
         text(M, H - 105, periodText, 9.5, 'F1', C.muted);
 
         let present = 0;
