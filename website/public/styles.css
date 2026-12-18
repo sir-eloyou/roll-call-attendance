@@ -2555,3 +2555,9 @@ a:focus-visible {
   color: var(--ink);
   margin-right: 6px;
 }
+
+.strip-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
