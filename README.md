@@ -2,7 +2,7 @@
 
 **A simple attendance book for classes and church groups.** Make a class, add members, mark attendance for each day, and download a PDF report.
 
-[![Live site](https://img.shields.io/badge/Live%20site-roll--call--attendance--three.vercel.app-263b6b?style=for-the-badge&logo=vercel&logoColor=white)](https://roll-call-attendance-three.vercel.app/)
+[![Live site](https://img.shields.io/badge/Live%20site-myrollcall.vercel.app-263b6b?style=for-the-badge&logo=vercel&logoColor=white)](https://myrollcall.vercel.app/)
 
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=0b1f33)](https://react.dev/)
@@ -75,7 +75,7 @@ The built site is in `dist/`.
 
 ## ☁️ Deploy on Vercel
 
-The live site is deployed at **https://roll-call-attendance-three.vercel.app/**.
+The live site is deployed at **https://myrollcall.vercel.app/**.
 
 Vercel uses `vercel.json` and runs:
 
