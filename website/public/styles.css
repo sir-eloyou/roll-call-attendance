@@ -3019,6 +3019,26 @@ h2,
   }
 }
 
+/* ---------- Auth screen quote ---------- */
+
+.auth-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.auth-shell .auth-card {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.auth-shell .quote-band {
+  margin-top: 0;
+}
+
 /* ---------- Animated quote band ---------- */
 
 .quote-band {
