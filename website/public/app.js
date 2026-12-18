@@ -29,15 +29,15 @@
   const SAVE_STATES = {
     connecting: {
       text: 'Connecting to database…',
-      title: 'Connecting to your Supabase project.'
+      title: 'Connecting to your online account.'
     },
     online: {
-      text: 'Synced with Supabase',
-      title: 'Your classes, members, and attendance are saved in your Supabase project.'
+      text: 'Synced online',
+      title: 'Your classes, members, and attendance are saved online.'
     },
     offline: {
       text: 'Offline — showing saved copy',
-      title: 'Cannot reach Supabase. You are seeing the last copy saved on this device.'
+      title: 'Cannot reach the server. You are seeing the last copy saved on this device.'
     },
     local: {
       text: 'Saved on this device',
