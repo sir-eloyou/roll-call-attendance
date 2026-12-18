@@ -202,6 +202,8 @@
     exportOneFields: $('exportOneFields'),
     exportFrom: $('exportFrom'),
     exportTo: $('exportTo'),
+    exportMember: $('exportMember'),
+    exportMemberFields: $('exportMemberFields'),
     exportRangeFields: $('exportRangeFields'),
     exportError: $('exportError'),
     exportAllHint: $('exportAllHint'),
@@ -3284,13 +3286,16 @@
     const scope = currentExportScope();
     els.exportOneFields.hidden = scope !== 'one';
     els.exportRangeFields.hidden = scope !== 'range';
+    if (els.exportMemberFields) els.exportMemberFields.hidden = scope !== 'member';
     const count = getRecordDates().length;
     els.exportAllHint.textContent = count === 1 ? '1 day with attendance' : `${count} days with attendance`;
     els.exportHint.textContent = scope === 'all'
       ? 'The report shows every member for each marked day.'
       : scope === 'one'
         ? 'The report shows every member for the chosen day.'
-        : 'The report shows every member for each marked day in this range.';
+        : scope === 'range'
+          ? 'The report shows every member for each marked day in this range.'
+          : 'The report shows one member for all marked days.';
     clearExportError();
   }
 
@@ -3314,6 +3319,12 @@
     els.exportTo.value = last;
     const all = exportScopeInputs.find((input) => input.value === 'all');
     if (all) all.checked = true;
+    if (els.exportMember) {
+      const students = classStudents();
+      els.exportMember.innerHTML = students.map((student) =>
+        `<option value="${escapeHtml(student.id)}">${escapeHtml(student.name)}</option>`
+      ).join('');
+    }
     syncExportScopeUI();
     els.exportDialog.showModal();
     document.body.classList.add('modal-open');
@@ -3371,17 +3382,34 @@
         return;
       }
       stamp = dates.length === 1 ? dates[0] : `${dates[0]}-to-${dates[dates.length - 1]}`;
-    } else {
+    } else if (scope === 'all') {
       dates = marked;
+      stamp = today;
+    } else if (scope === 'member') {
+      const studentId = els.exportMember ? els.exportMember.value : '';
+      const student = classStudents().find((item) => item.id === studentId);
+      if (!student) {
+        setExportError('Choose a member for the report.', els.exportMember);
+        return;
+      }
+      dates = marked.filter((date) => state.records[date] && STATUSES.includes(state.records[date][studentId]));
+      if (!dates.length) {
+        setExportError(`There is no attendance for ${student.name}.`, els.exportMember);
+        return;
+      }
       stamp = today;
     }
 
+    const exportStudentIds = scope === 'member' ? [els.exportMember.value] : null;
     els.exportDialog.close();
-    exportAttendance(dates, stamp);
+    exportAttendance(dates, stamp, exportStudentIds);
   }
 
-  function exportAttendance(dates, stamp) {
-    const students = classStudents();
+  function exportAttendance(dates, stamp, studentIds) {
+    const allStudents = classStudents();
+    const students = studentIds && studentIds.length
+      ? allStudents.filter((student) => studentIds.includes(student.id))
+      : allStudents;
     if (!dates || !dates.length || !students.length) {
       showToast('No attendance to download yet.');
       return;

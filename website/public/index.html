@@ -454,6 +454,13 @@
             <small>From one date to another</small>
           </span>
         </label>
+        <label class="scope-option">
+          <input type="radio" name="exportScope" value="member">
+          <span>
+            <strong>One member</strong>
+            <small>All marked days for one member</small>
+          </span>
+        </label>
       </fieldset>
       <div class="export-one" id="exportOneFields" hidden>
         <div class="field">
@@ -469,6 +476,12 @@
         <div class="field">
           <label for="exportTo">To</label>
           <input type="date" id="exportTo">
+        </div>
+      </div>
+      <div class="export-member" id="exportMemberFields" hidden>
+        <div class="field">
+          <label for="exportMember">Member</label>
+          <select id="exportMember"></select>
         </div>
       </div>
       <p class="form-error" id="exportError" role="alert" hidden></p>
