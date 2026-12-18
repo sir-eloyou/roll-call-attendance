@@ -3022,21 +3022,36 @@ h2,
 /* ---------- Auth screen quote ---------- */
 
 .auth-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 440px);
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
   width: 100%;
-  max-width: 560px;
+  max-width: 904px;
 }
 
 .auth-shell .auth-card {
   width: 100%;
   max-width: 440px;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .auth-shell .quote-band {
   margin-top: 0;
+}
+
+@media (max-width: 940px) {
+  .auth-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-width: 560px;
+  }
+
+  .auth-shell .auth-card {
+    margin: 0 auto;
+  }
 }
 
 /* ---------- Animated quote band ---------- */
