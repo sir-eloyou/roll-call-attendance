@@ -80,7 +80,7 @@
     trash: svg('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>', 2),
     chevronRight: svg('<path d="m9 18 6-6-6-6"/>', 2.2),
     edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 2),
-    history: svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', 2)
+    history: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M16.5 16.5 19 19"/>', 2)
   };
 
   const $ = (id) => document.getElementById(id);
