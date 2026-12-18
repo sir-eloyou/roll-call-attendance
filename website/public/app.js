@@ -582,7 +582,7 @@
       return 'Email or password is wrong.';
     }
     if (raw.includes('email not confirmed') || code === 'email_not_confirmed') {
-      return 'Please confirm your email first. Open the link we sent you, then sign in.';
+      return 'Please confirm your email first. Open the link we sent you, then sign in to Roll Call.';
     }
     if (
       (raw.includes('already') && raw.includes('registered')) ||
@@ -804,7 +804,7 @@
       }
       setAuthMessage('');
       await enterApp();
-      showToast('Email confirmed. You are signed in.');
+      showToast('Email confirmed. Welcome to Roll Call.');
       return true;
     } catch (error) {
       setAuthMessage('');
@@ -2720,7 +2720,7 @@
           els.authPassword.value = '';
           applyAuthMode('signin');
           els.authEmail.value = email;
-          setAuthMessage('Account created. Open the link in your email to confirm it, then sign in here.');
+          setAuthMessage('Account created. Open the link in your email to confirm your Roll Call account, then sign in here.');
         }
       } else {
         const data = await authRequest('token?grant_type=password', { body: { email, password } });
