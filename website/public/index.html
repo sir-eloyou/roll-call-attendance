@@ -7,7 +7,7 @@
   <title>Roll Call — Attendance Book</title>
   <meta name="description" content="A simple attendance book for your class members. Mark present, late, or absent, then download a PDF report for one day or a date range.">
   <link rel="icon" href="icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261218f">
+  <link rel="stylesheet" href="styles.css?v=20261218g">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -66,20 +66,23 @@
         <span class="save-dot" aria-hidden="true"></span>
         <span id="saveText">Connecting to database…</span>
       </span>
+      <div class="account header-account">
+        <span class="account-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        </span>
+        <span class="account-email" id="accountEmail"></span>
+        <button class="btn btn-signout" id="signOutBtn" type="button">Sign out</button>
+      </div>
     </div>
 
     <div class="page-inner">
-    <section class="class-bar" id="classBar" aria-label="Class and account" hidden>
+    <section class="class-bar" id="classBar" aria-label="Class" hidden>
       <div class="class-picker">
         <label for="classSelect">Class</label>
         <select id="classSelect"></select>
         <button class="btn btn-soft" id="newClassBtn" type="button">New class</button>
         <button class="btn btn-ghost" id="renameClassBtn" type="button">Rename class</button>
         <button class="btn btn-ghost" id="deleteClassBtn" type="button">Delete class</button>
-      </div>
-      <div class="account">
-        <span class="account-email" id="accountEmail"></span>
-        <button class="btn btn-ghost" id="signOutBtn" type="button">Sign out</button>
       </div>
     </section>
 
@@ -535,6 +538,6 @@
   </dialog>
 
   <script src="config.js"></script>
-  <script src="app.js?v=20261218f"></script>
+  <script src="app.js?v=20261218g"></script>
 </body>
 </html>

@@ -2896,6 +2896,129 @@ h2,
   letter-spacing: 0.04em;
 }
 
+/* ---------- Header account ---------- */
+
+.top-strip {
+  min-height: 68px;
+  padding: 10px 24px;
+  gap: 12px 20px;
+  border-bottom: 3px solid var(--gold);
+  box-shadow: 0 6px 18px rgba(23, 38, 74, 0.14);
+}
+
+.strip-brand {
+  gap: 10px;
+}
+
+.strip-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.strip-title {
+  font-size: 26px;
+  margin-right: 4px;
+  letter-spacing: 0.01em;
+}
+
+.header-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  margin-left: auto;
+  min-width: 0;
+  padding: 4px 5px 4px 6px;
+  border: 1px solid rgba(234, 217, 174, 0.3);
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.07);
+}
+
+.account-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #e7cd92, var(--gold));
+  color: #17264a;
+  box-shadow: inset 0 0 0 1px rgba(255, 253, 248, 0.35);
+}
+
+.account-avatar svg {
+  width: 18px;
+  height: 18px;
+}
+
+.header-account .account-email {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 230px;
+  color: rgba(255, 253, 248, 0.92);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+}
+
+.btn-signout {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid rgba(234, 217, 174, 0.4);
+  border-radius: 999px;
+  background: transparent;
+  color: #fffdf8;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.btn-signout:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #17264a;
+}
+
+.btn-signout:focus-visible {
+  outline: 2px solid var(--gold-soft);
+  outline-offset: 2px;
+}
+
+@media (min-width: 641px) {
+  .top-strip {
+    position: sticky;
+    top: 0;
+    z-index: 45;
+  }
+}
+
+@media (max-width: 640px) {
+  .top-strip {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 10px 14px;
+    row-gap: 8px;
+  }
+
+  .strip-brand {
+    justify-content: center;
+  }
+
+  .header-account {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: center;
+    margin-left: 0;
+    padding: 5px 8px 5px 6px;
+    border-radius: 14px;
+  }
+
+  .header-account .account-email {
+    max-width: 52vw;
+  }
+}
+
 /* ---------- Animated quote band ---------- */
 
 .quote-band {
