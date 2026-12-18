@@ -3237,8 +3237,13 @@
 
       if (first) {
         rect(0, H, W, 7, C.forest);
-        text(M, H - 58, 'Roll Call', 24, 'F2', C.forest);
-        rightText(W - M, H - 58, 'ATTENDANCE REPORT', 9, 'F2', C.muted);
+        if (students.length === 1) {
+          text(M, H - 58, pdfFit(students[0].name, CW - 120, 24, true), 24, 'F2', C.forest);
+          rightText(W - M, H - 58, 'MEMBER ATTENDANCE REPORT', 9, 'F2', C.muted);
+        } else {
+          text(M, H - 58, 'Roll Call', 24, 'F2', C.forest);
+          rightText(W - M, H - 58, 'ATTENDANCE REPORT', 9, 'F2', C.muted);
+        }
         text(M, H - 88, className, 17, 'F2', C.ink);
         const period = dates.length === 1
           ? formatLong(dates[0])
@@ -3279,7 +3284,7 @@
         });
         y = top - cardH - 24;
       } else {
-        text(M, H - 34, 'Roll Call', 9.5, 'F2', C.forest);
+        text(M, H - 34, students.length === 1 ? pdfFit(students[0].name, 180, 9.5, true) : 'Roll Call', 9.5, 'F2', C.forest);
         rightText(W - M, H - 34, `${className}  ·  Attendance report`, 8, 'F1', C.muted);
         line(M, H - 44, W - M, C.line, 0.7);
         y = H - 64;
