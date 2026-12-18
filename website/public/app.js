@@ -3291,14 +3291,12 @@
     if (students.length === 1) {
       const student = students[0];
       const COL_DATE = M + 10;
-      const COL_STATUS = M + 170;
-      const COL_NOTE = M + 260;
+      const COL_STATUS = M + 260;
 
       function tableHeaderSingle() {
         rect(M, y, CW, 18, C.head);
         text(COL_DATE, y - 12, 'DATE', 7, 'F2', C.muted);
         text(COL_STATUS, y - 12, 'STATUS', 7, 'F2', C.muted);
-        text(COL_NOTE, y - 12, 'DAY NOTE', 7, 'F2', C.muted);
         y -= 18;
       }
 
@@ -3319,13 +3317,10 @@
           : status === 'late' ? C.amber
           : status === 'absent' ? C.red
           : C.muted;
-        const note = (state.dayNotes && state.dayNotes[activeClassId] && state.dayNotes[activeClassId][date]) || '';
-
         if (rowIndex % 2 === 1) rect(M, y, CW, ROW_H, C.zebra);
-        text(COL_DATE, y - 13, pdfFit(formatLong(date), 150, 9, false), 9, 'F1', C.ink);
+        text(COL_DATE, y - 13, pdfFit(formatLong(date), 230, 9, false), 9, 'F1', C.ink);
         dot(COL_STATUS + 3.5, y - 10, 2.3, color);
         text(COL_STATUS + 12, y - 13, STATUS_LABELS[status], 9, 'F2', color);
-        text(COL_NOTE, y - 13, pdfFit(note || '—', 300, 8.5, false), 8.5, 'F1', C.muted);
         line(M, y - ROW_H, W - M, [0.937, 0.914, 0.863], 0.5);
         y -= ROW_H;
         rowIndex += 1;
