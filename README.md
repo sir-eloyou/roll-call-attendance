@@ -1,18 +1,67 @@
 # Roll Call
 
-A class attendance app. Teachers make a class, add students, mark attendance for each day, and download a formatted PDF report.
+A class attendance app for churches and classes. Make a class, add members, mark attendance for each day, and download a PDF report.
 
-Live website: https://roll-call-attendance-6cop2e.freebuff.site/
+## Stack
 
-## Website
+- Vite + React
+- Supabase for sign-in and data
+- Vercel for hosting
 
-The website is in `website/public/`. It uses plain HTML, CSS, and JavaScript, with Supabase for sign-in and data.
+## Run locally
 
-- Sign in with email and password, or with Google or GitHub (when enabled in Supabase).
-- Create a class and rename it at any time. Students and marks stay the same after a rename.
-- Add students one by one or in bulk (up to 200 in one list).
-- Select several students with **Select students**. Then mark them all Present, Late, Absent, or Unmark them for the chosen day, or remove them from the class.
-- Mark each student as Present, Late, or Absent. Use "Mark all present" for a fast start.
-- Download the attendance report as a PDF. Pick one day, a date range, or all marked days. The PDF has a green header, summary cards, one table per day, colored status dots, and page numbers.
-- `website/public/config.js` holds the Supabase project URL and the publishable key. Never put a secret or `service_role` key there.
+```bash
+npm install
+npm run dev
+```
 
+Open the local URL shown by Vite.
+
+The app uses the public Supabase connection values from `src/main.jsx`. To use other values, copy `.env.example` to `.env.local` and fill in:
+
+```bash
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
+```
+
+Never put a secret or `service_role` key in the browser env vars.
+
+## Build
+
+```bash
+npm run build
+npm run preview
+```
+
+The built site is in `dist/`.
+
+## Features
+
+- Sign in with email and password, or with Google.
+- Forgot password flow.
+- Create, rename, and delete classes.
+- Add members one by one or in bulk.
+- Mark Present, Late, or Absent per day. Mark all present, clear a day, or mark selected members.
+- Search, sort, notes, day notes, and per-member history.
+- Offline attendance queue that syncs when the connection returns.
+- Animated shepherding quotes on the sign-in screen and in the app.
+- PDF reports for all marked days, one day, a date range, or one member with a date range.
+
+## Deploy on Vercel
+
+Import this GitHub repo in Vercel. Vercel uses `vercel.json` and runs:
+
+- Build command: `npm run build`
+- Output directory: `dist`
+
+For Google sign-in on the Vercel domain, add the Vercel URL and its redirect URL in the Supabase dashboard under Authentication > URL Configuration.
+
+## Project files
+
+- `index.html`: Vite entry page.
+- `src/main.jsx`: React entry and public Supabase config.
+- `src/App.jsx`: React shell that mounts the app markup and starts the app logic.
+- `src/legacy/app.html`: Existing app markup.
+- `src/legacy/app.js`: App logic, Supabase calls, offline queue, and PDF builder.
+- `src/styles.css`: App styles.
+- `public/`: Brand icon and bundled fonts.

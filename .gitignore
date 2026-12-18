@@ -4,3 +4,7 @@ android/keystore.properties
 android/keystore/
 dist/
 tmp/
+node_modules/
+.vercel/
+
+.env.local
