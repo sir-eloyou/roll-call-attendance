@@ -2562,3 +2562,15 @@ a:focus-visible {
   align-items: center;
   gap: 8px;
 }
+
+.export-member {
+  text-align: left;
+}
+
+.export-member .field {
+  width: 100%;
+}
+
+.export-member select {
+  width: 100%;
+}
