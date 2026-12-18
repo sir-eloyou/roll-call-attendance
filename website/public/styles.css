@@ -2594,3 +2594,169 @@ a:focus-visible {
 .auth-forgot button:hover {
   text-decoration: underline;
 }
+
+/* ---------- Church theme ---------- */
+
+@font-face {
+  font-family: 'DM Sans';
+  src: url('fonts/dm-sans-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --paper: #f7f2e8;
+  --surface: #fffdf8;
+  --surface-soft: #efe7d6;
+  --ink: #231f3a;
+  --ink-soft: #3b3554;
+  --muted: #5f5875;
+  --muted-light: #857d97;
+  --line: #e3d7c1;
+  --line-strong: #cbb892;
+  --red: #263b6b;
+  --red-dark: #17264a;
+  --red-strong: #17264a;
+  --red-soft: #e6ecf7;
+  --red-tint: #f3f6fc;
+  --green: #2e6b4f;
+  --green-strong: #1f4d38;
+  --green-soft: #e7f2ea;
+  --amber: #9a6a10;
+  --amber-soft: #fbf0d8;
+  --forest: #263b6b;
+  --forest-deep: #17264a;
+  --terracotta: #b08d3f;
+  --blue: #263b6b;
+  --gold: #b08d3f;
+  --gold-soft: #ead9ae;
+  --font-sans: 'DM Sans', 'Ensign Sans', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(176, 141, 63, 0.14), transparent 30%),
+    radial-gradient(circle at 88% 4%, rgba(38, 59, 107, 0.12), transparent 34%),
+    var(--paper);
+}
+
+h1,
+h2,
+.auth-card h1,
+.intro h1,
+.brand-name,
+.footer-brand,
+.footer span:first-child {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+.top-strip {
+  border-bottom: 3px solid var(--gold);
+  background: linear-gradient(115deg, #1a2a52 0%, #263b6b 55%, #314a80 100%);
+  color: #fffdf8;
+}
+
+.strip-title {
+  color: #fffdf8;
+  letter-spacing: 0.01em;
+}
+
+.strip-icon {
+  padding: 3px;
+  border-radius: 50%;
+  background: #fffdf8;
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.top-strip .btn-outline {
+  border-color: var(--gold-soft);
+  background: transparent;
+  color: #fffdf8;
+}
+
+.top-strip .btn-outline:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #17264a;
+}
+
+.auth-screen {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(176, 141, 63, 0.24), transparent 42%),
+    linear-gradient(160deg, #ece3d0 0%, #f7f2e8 45%, #e7edf8 100%);
+}
+
+.auth-card,
+.panel {
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--gold);
+  border-radius: 18px 18px 10px 10px;
+  background: var(--surface);
+  box-shadow: 0 14px 34px rgba(35, 31, 58, 0.1);
+}
+
+.auth-card .eyebrow,
+.intro .eyebrow,
+.eyebrow {
+  color: var(--gold);
+  letter-spacing: 0.16em;
+}
+
+.auth-card h1,
+.intro h1 {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.intro h1 em {
+  color: var(--gold);
+  font-style: italic;
+}
+
+.class-bar,
+.stat,
+.card,
+.table-wrap,
+.add-panel {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.btn-primary {
+  border-color: var(--red);
+  background: linear-gradient(180deg, #314a80, var(--red));
+}
+
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--red-dark);
+  background: var(--red-dark);
+}
+
+.auth-switch button,
+.footer-links a {
+  color: var(--red);
+}
+
+.auth-forgot button {
+  color: var(--red);
+}
+
+.auth-message {
+  border-left: 3px solid var(--gold);
+}
+
+.footer {
+  border-top: 3px solid var(--gold);
+}
+
+.footer span:first-child {
+  color: var(--red);
+}
+
+@media (max-width: 640px) {
+  .top-strip {
+    justify-content: center;
+    text-align: center;
+  }
+}
