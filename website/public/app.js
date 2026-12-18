@@ -33,7 +33,7 @@
     },
     online: {
       text: 'Synced with Supabase',
-      title: 'Your classes, students, and attendance are saved in your Supabase project.'
+      title: 'Your classes, members, and attendance are saved in your Supabase project.'
     },
     offline: {
       text: 'Offline — showing saved copy',
@@ -1126,7 +1126,7 @@
     const prefix = cls ? `${cls.name} · ` : '';
     els.rollTitle.textContent = isToday ? `${prefix}Today's roll` : `${prefix}Roll for ${formatRollDate(selectedDate)}`;
     els.rollSub.textContent = isToday
-      ? 'Tap a status for each student. Changes save automatically.'
+      ? 'Tap a status for each member. Changes save automatically.'
       : 'You are viewing a past day. Changes save automatically.';
   }
 
@@ -1168,8 +1168,8 @@
             <p class="student-meta">${rollMarkup}<span class="meta-status">${STATUS_LABELS[status]}</span></p>
           </div>
           <div class="row-actions">
-            <button type="button" class="edit-btn" data-action="edit" aria-label="Edit ${escapeHtml(student.name)}" title="Edit student">${ICONS.edit}</button>
-            <button type="button" class="remove-btn" data-action="remove" aria-label="Remove ${escapeHtml(student.name)}" title="Remove student">${ICONS.trash}</button>
+            <button type="button" class="edit-btn" data-action="edit" aria-label="Edit ${escapeHtml(student.name)}" title="Edit member">${ICONS.edit}</button>
+            <button type="button" class="remove-btn" data-action="remove" aria-label="Remove ${escapeHtml(student.name)}" title="Remove member">${ICONS.trash}</button>
           </div>
         </div>
         <div class="status-group" role="group" aria-label="Attendance for ${escapeHtml(student.name)}">${buttons}</div>
@@ -1399,7 +1399,7 @@
       const saved = persist();
       renderAll();
       if (saved) {
-        showToast(`All ${total} ${total === 1 ? 'student' : 'students'} marked present.`, 'Undo', () => {
+        showToast(`All ${total} ${total === 1 ? 'member' : 'members'} marked present.`, 'Undo', () => {
           restoreRecord(date, snapshot, 'Previous marks restored.');
         });
       } else {
@@ -1422,7 +1422,7 @@
       cacheState();
       pendingBulk = false;
       renderSummary();
-      showToast(`All ${total} ${total === 1 ? 'student' : 'students'} marked present.`, 'Undo', () => {
+      showToast(`All ${total} ${total === 1 ? 'member' : 'members'} marked present.`, 'Undo', () => {
         restoreRecord(date, snapshot, 'Previous marks restored.');
       });
     } catch (error) {
@@ -1525,7 +1525,7 @@
 
     openConfirm({
       title: `Clear all marks for ${label}?`,
-      message: 'Every student in this class will go back to “Not marked” for this day.',
+      message: 'Every member in this class will go back to “Not marked” for this day.',
       confirmLabel: 'Clear marks',
       onConfirm: clearDay
     });
@@ -1638,8 +1638,8 @@
     els.studentList.classList.add('is-selecting');
 
     els.bulkCount.textContent = count === 0
-      ? 'No students selected'
-      : `${count} ${count === 1 ? 'student' : 'students'} selected`;
+      ? 'No members selected'
+      : `${count} ${count === 1 ? 'member' : 'members'} selected`;
     els.bulkSelectAllBtn.hidden = count === students.length;
     els.bulkSelectAllBtn.disabled = busy;
     els.bulkClearSelBtn.disabled = busy || count === 0;
@@ -1715,8 +1715,8 @@
 
     const count = changes.length;
     const message = targetStatus
-      ? `${count} ${count === 1 ? 'student' : 'students'} marked ${STATUS_LABELS[targetStatus].toLowerCase()}.`
-      : `Marks cleared for ${count} ${count === 1 ? 'student' : 'students'}.`;
+      ? `${count} ${count === 1 ? 'member' : 'members'} marked ${STATUS_LABELS[targetStatus].toLowerCase()}.`
+      : `Marks cleared for ${count} ${count === 1 ? 'member' : 'members'}.`;
 
     if (!isRemote) {
       const saved = persist();
@@ -1776,9 +1776,9 @@
     const count = students.length;
 
     openConfirm({
-      title: count === 1 ? `Remove ${students[0].name}?` : `Remove ${count} students?`,
+      title: count === 1 ? `Remove ${students[0].name}?` : `Remove ${count} members?`,
       message: 'Their attendance records will also be removed. This cannot be undone.',
-      confirmLabel: count === 1 ? 'Remove student' : `Remove ${count} students`,
+      confirmLabel: count === 1 ? 'Remove member' : `Remove ${count} members`,
       onConfirm: () => removeSelectedStudents(students.map((student) => student.id))
     });
   }
@@ -1803,7 +1803,7 @@
           return;
         }
         markRemoteOffline();
-        showToast('Could not remove the students. Check your connection and try again.');
+        showToast('Could not remove the members. Check your connection and try again.');
         return;
       }
     }
@@ -1818,8 +1818,8 @@
     hideToast();
     clearSelectionState();
     const message = removeIds.size === 1
-      ? '1 student removed from the class.'
-      : `${removeIds.size} students removed from the class.`;
+      ? '1 member removed from the class.'
+      : `${removeIds.size} members removed from the class.`;
 
     if (isRemote) {
       markRemoteOnline();
@@ -1847,7 +1847,7 @@
     openConfirm({
       title: `Remove ${student.name}?`,
       message: 'Their attendance records will also be removed. This cannot be undone.',
-      confirmLabel: 'Remove student',
+      confirmLabel: 'Remove member',
       onConfirm: () => removeStudent(studentId)
     });
   }
@@ -2099,12 +2099,12 @@
       seen.add(key);
       students.push({ name, roll });
       if (students.length > BULK_MAX_STUDENTS) {
-        return { error: `Add ${BULK_MAX_STUDENTS} students or fewer at one time.` };
+        return { error: `Add ${BULK_MAX_STUDENTS} members or fewer at one time.` };
       }
     }
 
     if (!students.length && !skipped) {
-      return { error: 'Type at least one student, one on each line.' };
+      return { error: 'Type at least one member, one on each line.' };
     }
     return { students, skipped };
   }
@@ -3173,10 +3173,10 @@
     const count = getRecordDates().length;
     els.exportAllHint.textContent = count === 1 ? '1 day with attendance' : `${count} days with attendance`;
     els.exportHint.textContent = scope === 'all'
-      ? 'The report shows every student for each marked day.'
+      ? 'The report shows every member for each marked day.'
       : scope === 'one'
-        ? 'The report shows every student for the chosen day.'
-        : 'The report shows every student for each marked day in this range.';
+        ? 'The report shows every member for the chosen day.'
+        : 'The report shows every member for each marked day in this range.';
     clearExportError();
   }
 

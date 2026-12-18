@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f0e6">
   <title>Roll Call — Attendance Book</title>
-  <meta name="description" content="A simple attendance book for your students. Mark present, late, or absent, then download a PDF report for one day or a date range.">
+  <meta name="description" content="A simple attendance book for your class members. Mark present, late, or absent, then download a PDF report for one day or a date range.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%231b4d3e'/%3E%3Cpath d='M19 33l9 9 17-20' fill='none' stroke='%23fff8ec' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -114,7 +114,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           </span>
           <div>
-            <span class="stat-label">Total students</span>
+            <span class="stat-label">Total members</span>
             <strong id="statTotal">0</strong>
           </div>
         </article>
@@ -183,16 +183,16 @@
             <div class="panel-head">
               <div>
                 <h2 id="rollTitle">Today's roll</h2>
-                <p id="rollSub">Tap a status for each student. Changes save automatically.</p>
+                <p id="rollSub">Tap a status for each member. Changes save automatically.</p>
               </div>
               <div class="panel-actions">
                 <button class="btn btn-soft mobile-add-btn" id="jumpAddBtn" type="button">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                  Add student
+                  Add member
                 </button>
                 <button class="btn btn-soft" id="markAllBtn" type="button">All present</button>
                 <button class="btn btn-ghost" id="clearBtn" type="button">Clear</button>
-                <button class="btn btn-ghost" id="selectModeBtn" type="button">Select students</button>
+                <button class="btn btn-ghost" id="selectModeBtn" type="button">Select members</button>
               </div>
             </div>
 
@@ -203,24 +203,24 @@
 
             <div class="bulk-bar" id="bulkBar" hidden>
               <div class="bulk-bar-top">
-                <strong class="bulk-count" id="bulkCount">No students selected</strong>
+                <strong class="bulk-count" id="bulkCount">No members selected</strong>
                 <div class="bulk-links">
                   <button class="link-btn" id="bulkSelectAllBtn" type="button">Select all</button>
                   <button class="link-btn" id="bulkClearSelBtn" type="button">Clear selection</button>
                   <button class="link-btn" id="bulkDoneBtn" type="button">Done</button>
                 </div>
               </div>
-              <div class="bulk-actions" role="group" aria-label="Actions for selected students">
+              <div class="bulk-actions" role="group" aria-label="Actions for selected members">
                 <button class="bulk-status-btn" type="button" data-bulk-status="present">Present</button>
                 <button class="bulk-status-btn" type="button" data-bulk-status="late">Late</button>
                 <button class="bulk-status-btn" type="button" data-bulk-status="absent">Absent</button>
                 <button class="bulk-status-btn bulk-unmark" type="button" id="bulkUnmarkBtn">Unmark</button>
                 <button class="bulk-status-btn bulk-remove" type="button" id="bulkRemoveBtn">Remove</button>
               </div>
-              <p class="bulk-note">Tap a student to select or clear them. Mark buttons use the selected day.</p>
+              <p class="bulk-note">Tap a member to select or clear them. Mark buttons use the selected day.</p>
             </div>
 
-            <ul class="student-list" id="studentList" aria-label="Students"></ul>
+            <ul class="student-list" id="studentList" aria-label="Members"></ul>
 
             <div class="empty-state" id="emptyState" hidden>
               <svg class="empty-art" viewBox="0 0 220 160" role="img" aria-label="A clipboard with a checklist">
@@ -244,23 +244,23 @@
                 <path d="m159 45 2.6 6 6.4 1-4.8 4.4 1.3 6.3-5.5-3.1-5.5 3.1 1.3-6.3-4.8-4.4 6.4-1z" fill="#eaa37c"/>
               </svg>
               <h3>Your class list is empty</h3>
-              <p>Add your first student to start taking attendance. It only takes a second.</p>
-              <button class="btn btn-primary" id="emptyAddBtn" type="button">Add your first student</button>
+              <p>Add your first member to start taking attendance. It only takes a second.</p>
+              <button class="btn btn-primary" id="emptyAddBtn" type="button">Add your first member</button>
             </div>
           </section>
 
-          <aside class="side-panel" aria-label="Add students and privacy note">
+          <aside class="side-panel" aria-label="Add members and privacy note">
             <section class="panel add-panel" id="addPanel">
               <div class="side-heading">
                 <span class="side-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></svg>
                 </span>
-                <h2>Add a student</h2>
+                <h2>Add a member</h2>
               </div>
               <p class="side-copy">Build your class list. You can add more at any time.</p>
               <form id="addForm" novalidate>
                 <div class="field" id="nameField">
-                  <label for="studentName">Student name</label>
+                  <label for="studentName">Member name</label>
                   <input type="text" id="studentName" name="name" placeholder="e.g. Maya Chen" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false">
                 </div>
                 <div class="field" id="rollField">
@@ -273,7 +273,7 @@
                   Add to class
                 </button>
               </form>
-              <button class="btn btn-soft btn-block bulk-open-btn" id="openBulkBtn" type="button">Add many students</button>
+              <button class="btn btn-soft btn-block bulk-open-btn" id="openBulkBtn" type="button">Add many members</button>
             </section>
 
             <section class="panel note-panel">
@@ -319,7 +319,7 @@
             <circle cx="184" cy="92" r="4" fill="#a8cdbb"/>
           </svg>
           <h3>No attendance yet</h3>
-          <p>Days with at least one marked student will appear here.</p>
+          <p>Days with at least one marked member will appear here.</p>
           <button class="btn btn-primary" id="historyBackBtn" type="button">Take attendance</button>
         </div>
       </section>
@@ -350,11 +350,11 @@
   </dialog>
 
   <dialog class="modal" id="editDialog" aria-labelledby="editDialogTitle">
-    <h2 id="editDialogTitle">Edit student</h2>
+    <h2 id="editDialogTitle">Edit member</h2>
     <p>Change the name or roll number. Attendance marks stay the same.</p>
     <form id="editForm" novalidate>
       <div class="field" id="editNameField">
-        <label for="editName">Student name</label>
+        <label for="editName">Member name</label>
         <input type="text" id="editName" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false">
       </div>
       <div class="field" id="editRollField">
@@ -386,18 +386,18 @@
   </dialog>
 
   <dialog class="modal" id="bulkDialog" aria-labelledby="bulkDialogTitle">
-    <h2 id="bulkDialogTitle">Add many students</h2>
-    <p>Type or paste one student on each line. Add a comma and then a roll number if you want one.</p>
+    <h2 id="bulkDialogTitle">Add many members</h2>
+    <p>Type or paste one member on each line. Add a comma and then a roll number if you want one.</p>
     <form id="bulkForm" novalidate>
       <div class="field" id="bulkField">
-        <label for="bulkInput">Students</label>
+        <label for="bulkInput">Members</label>
         <textarea id="bulkInput" rows="8" maxlength="12000" placeholder="Maya Chen, 12&#10;Leo Santos, 13&#10;Ana Cruz" autocomplete="off" autocapitalize="words" spellcheck="false"></textarea>
       </div>
       <p class="form-error" id="bulkError" role="alert" hidden></p>
-      <p class="bulk-hint">One line for each student. Roll numbers are optional. Duplicates are skipped.</p>
+      <p class="bulk-hint">One line for each member. Roll numbers are optional. Duplicates are skipped.</p>
       <div class="modal-actions">
         <button class="btn btn-modal-cancel" id="bulkCancel" type="button">Cancel</button>
-        <button class="btn btn-primary" id="bulkSubmit" type="submit">Add students</button>
+        <button class="btn btn-primary" id="bulkSubmit" type="submit">Add members</button>
       </div>
     </form>
   </dialog>
@@ -447,7 +447,7 @@
         </div>
       </div>
       <p class="form-error" id="exportError" role="alert" hidden></p>
-      <p class="bulk-hint" id="exportHint">The report shows every student for each marked day.</p>
+      <p class="bulk-hint" id="exportHint">The report shows every member for each marked day.</p>
       <div class="modal-actions">
         <button class="btn btn-modal-cancel" id="exportCancel" type="button">Cancel</button>
         <button class="btn btn-primary" id="exportSubmit" type="submit">Download PDF</button>
