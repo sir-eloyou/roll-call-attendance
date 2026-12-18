@@ -119,7 +119,6 @@
     authSwitchText: $('authSwitchText'),
     authToggle: $('authToggle'),
     oauthGoogle: $('oauthGoogle'),
-    oauthGithub: $('oauthGithub'),
     appPage: $('appPage'),
     classBar: $('classBar'),
     classSelect: $('classSelect'),
@@ -732,7 +731,7 @@
     return 'Something went wrong. Check your connection and try again.';
   }
 
-  /* ---------- Google and GitHub sign in (OAuth with PKCE) ---------- */
+  /* ---------- Google sign in (OAuth with PKCE) ---------- */
 
   function base64Url(bytes) {
     let binary = '';
@@ -749,10 +748,6 @@
   async function codeChallenge(verifier) {
     const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
     return base64Url(new Uint8Array(digest));
-  }
-
-  function oauthLabel(provider) {
-    return provider === 'github' ? 'GitHub' : 'Google';
   }
 
   function oauthRedirectUrl() {
@@ -820,12 +815,11 @@
   function resetOAuthBusy() {
     oauthBusy = false;
     if (els.oauthGoogle) els.oauthGoogle.disabled = false;
-    if (els.oauthGithub) els.oauthGithub.disabled = false;
   }
 
   async function startOAuth(provider) {
     if (!isRemote || oauthBusy || authBusy) return;
-    const label = oauthLabel(provider);
+    const label = 'Google';
     setAuthError('');
     setAuthMessage('');
 
@@ -836,7 +830,6 @@
 
     oauthBusy = true;
     els.oauthGoogle.disabled = true;
-    els.oauthGithub.disabled = true;
 
     try {
       const verifier = randomVerifier();
@@ -852,7 +845,7 @@
         throw new Error('storage');
       }
 
-      const scopes = provider === 'github' ? 'user:email' : 'email profile';
+      const scopes = 'email profile';
       const url = `${authBase}/authorize?provider=${encodeURIComponent(provider)}`
         + `&redirect_to=${encodeURIComponent(oauthRedirectUrl())}`
         + `&scopes=${encodeURIComponent(scopes)}`
@@ -873,7 +866,7 @@
 
   async function completeOAuth(params) {
     const pending = readPendingOAuth();
-    const label = oauthLabel(pending ? pending.provider : 'google');
+    const label = 'Google';
     clearPendingOAuth();
     resetOAuthBusy();
     showAuth('signin');
@@ -3768,7 +3761,6 @@
       els.authPassword.focus();
     });
     els.oauthGoogle.addEventListener('click', () => startOAuth('google'));
-    els.oauthGithub.addEventListener('click', () => startOAuth('github'));
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && oauthBusy) resetOAuthBusy();
     });
