@@ -44,7 +44,10 @@
         </div>
         <div class="field" id="authPasswordField">
           <label for="authPassword">Password</label>
-          <input type="password" id="authPassword" name="password" placeholder="At least 6 characters" maxlength="72" autocomplete="current-password">
+          <div class="password-wrap">
+            <input type="password" id="authPassword" name="password" placeholder="At least 6 characters" maxlength="72" autocomplete="current-password">
+            <button class="password-toggle" id="authPasswordToggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
         </div>
         <p class="form-error" id="authError" role="alert" hidden></p>
         <p class="auth-message" id="authMessage" role="status" hidden></p>

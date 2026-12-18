@@ -92,6 +92,7 @@
     authForm: $('authForm'),
     authEmail: $('authEmail'),
     authPassword: $('authPassword'),
+    authPasswordToggle: $('authPasswordToggle'),
     authEmailField: $('authEmailField'),
     authPasswordField: $('authPasswordField'),
     authError: $('authError'),
@@ -2645,8 +2646,16 @@
     els.authPasswordField.classList.toggle('has-error', Boolean(text));
   }
 
+  function setPasswordVisible(visible) {
+    els.authPassword.type = visible ? 'text' : 'password';
+    els.authPasswordToggle.textContent = visible ? 'Hide' : 'Show';
+    els.authPasswordToggle.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+    els.authPasswordToggle.setAttribute('aria-pressed', String(visible));
+  }
+
   function applyAuthMode(mode) {
     authMode = mode === 'signup' ? 'signup' : 'signin';
+    setPasswordVisible(false);
     const copy = AUTH_COPY[authMode];
     els.authEyebrow.textContent = copy.eyebrow;
     els.authTitle.textContent = copy.title;
@@ -3327,6 +3336,10 @@
     });
     els.authEmail.addEventListener('input', () => setAuthError(''));
     els.authPassword.addEventListener('input', () => setAuthError(''));
+    els.authPasswordToggle.addEventListener('click', () => {
+      setPasswordVisible(els.authPassword.type === 'password');
+      els.authPassword.focus();
+    });
     els.oauthGoogle.addEventListener('click', () => startOAuth('google'));
     els.oauthGithub.addEventListener('click', () => startOAuth('github'));
     document.addEventListener('visibilitychange', () => {
