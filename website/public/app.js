@@ -79,7 +79,8 @@
     absent: svg('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>'),
     trash: svg('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>', 2),
     chevronRight: svg('<path d="m9 18 6-6-6-6"/>', 2.2),
-    edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 2)
+    edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 2),
+    history: svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', 2)
   };
 
   const $ = (id) => document.getElementById(id);
@@ -144,6 +145,15 @@
     addForm: $('addForm'),
     studentName: $('studentName'),
     studentRoll: $('studentRoll'),
+    studentSearch: $('studentSearch'),
+    studentSort: $('studentSort'),
+    dayNote: $('dayNote'),
+    dayNoteWrap: $('dayNoteWrap'),
+    editNote: $('editNote'),
+    historyDialog: $('historyDialog'),
+    historyDialogSub: $('historyDialogSub'),
+    memberHistoryList: $('memberHistoryList'),
+    historyCloseBtn: $('historyCloseBtn'),
     nameField: $('nameField'),
     rollField: $('rollField'),
     formError: $('formError'),
@@ -299,7 +309,7 @@
   const selectedStudentIds = new Set();
 
   function emptyState() {
-    return { classes: [], activeClassId: null, students: [], records: {} };
+    return { classes: [], activeClassId: null, students: [], records: {}, dayNotes: {} };
   }
 
   function cacheKey() {
@@ -334,7 +344,8 @@
           id,
           name,
           roll: typeof item.roll === 'string' ? item.roll.trim().slice(0, 20) : '',
-          class_id: classId
+          class_id: classId,
+          note: typeof item.note === 'string' ? item.note.trim().slice(0, 500) : ''
         });
       }
     }
@@ -358,7 +369,20 @@
           ? classes[0].id
           : null;
 
-    return { classes, activeClassId, students, records };
+    const dayNotes = {};
+    if (data && data.dayNotes && typeof data.dayNotes === 'object' && !Array.isArray(data.dayNotes)) {
+      for (const [classId, notes] of Object.entries(data.dayNotes)) {
+        if (!seenClasses.has(classId) || !notes || typeof notes !== 'object' || Array.isArray(notes)) continue;
+        const clean = {};
+        for (const [date, note] of Object.entries(notes)) {
+          if (!isDateStr(date) || typeof note !== 'string') continue;
+          clean[date] = note.trim().slice(0, 500);
+        }
+        if (Object.keys(clean).length) dayNotes[classId] = clean;
+      }
+    }
+
+    return { classes, activeClassId, students, records, dayNotes };
   }
 
   function loadState() {
@@ -882,10 +906,11 @@
   }
 
   async function fetchRemoteState() {
-    const [classRows, studentRows, attendanceRows] = await Promise.all([
+    const [classRows, studentRows, attendanceRows, dayNoteRows] = await Promise.all([
       apiRequest('classes?select=id,name,created_at&order=created_at.asc,id.asc'),
-      apiRequest('students?select=id,name,roll,class_id,created_at&order=created_at.asc,id.asc'),
-      apiRequest('attendance?select=attendance_date,student_id,status')
+      apiRequest('students?select=id,name,roll,note,class_id,created_at&order=created_at.asc,id.asc'),
+      apiRequest('attendance?select=attendance_date,student_id,status'),
+      apiRequest('day_notes?select=class_id,note_date,note')
     ]);
 
     let classes = (Array.isArray(classRows) ? classRows : []).map((row) => ({
@@ -911,11 +936,21 @@
         id: row.id,
         name: row.name,
         roll: row.roll || '',
-        class_id: row.class_id
+        class_id: row.class_id,
+        note: row.note || ''
       }));
 
     const validIds = new Set(students.map((student) => student.id));
     const records = {};
+
+    const dayNotes = {};
+    if (Array.isArray(dayNoteRows)) {
+      for (const row of dayNoteRows) {
+        if (!classIds.has(row.class_id) || !isDateStr(row.note_date)) continue;
+        if (!dayNotes[row.class_id]) dayNotes[row.class_id] = {};
+        dayNotes[row.class_id][row.note_date] = row.note || '';
+      }
+    }
 
     if (Array.isArray(attendanceRows)) {
       for (const row of attendanceRows) {
@@ -928,7 +963,7 @@
     const previousActive = state.activeClassId;
     const activeClassId = classIds.has(previousActive) ? previousActive : classes[0].id;
 
-    return { classes, activeClassId, students, records };
+    return { classes, activeClassId, students, records, dayNotes };
   }
 
   /* ---------- Small helpers ---------- */
@@ -1147,8 +1182,44 @@
     els.accountEmail.title = currentUser ? currentUser.email : '';
   }
 
+  function filteredStudents(record) {
+    const query = (els.studentSearch ? els.studentSearch.value : '').trim().toLowerCase();
+    const sort = els.studentSort ? els.studentSort.value : 'name';
+    let list = classStudents().filter((student) => {
+      if (!query) return true;
+      const roll = (student.roll || '').toLowerCase();
+      return student.name.toLowerCase().includes(query) || roll.includes(query);
+    });
+
+    const statusRank = { present: 0, late: 1, absent: 2, unmarked: 3 };
+    list = list.slice().sort((a, b) => {
+      if (sort === 'roll') {
+        const ar = a.roll || '';
+        const br = b.roll || '';
+        if (ar === '' && br !== '') return 1;
+        if (br === '' && ar !== '') return -1;
+        return ar.localeCompare(br, undefined, { numeric: true });
+      }
+      if (sort === 'status') {
+        const as = STATUSES.includes(record[a.id]) ? record[a.id] : 'unmarked';
+        const bs = STATUSES.includes(record[b.id]) ? record[b.id] : 'unmarked';
+        const rankDiff = statusRank[as] - statusRank[bs];
+        if (rankDiff !== 0) return rankDiff;
+        return a.name.localeCompare(b.name);
+      }
+      return a.name.localeCompare(b.name);
+    });
+
+    return list;
+  }
+
   function renderStudentList(record) {
-    els.studentList.innerHTML = classStudents().map((student) => {
+    const list = filteredStudents(record);
+    if (!list.length && classStudents().length) {
+      els.studentList.innerHTML = '<li class="empty-filter">No members match your search.</li>';
+      return;
+    }
+    els.studentList.innerHTML = list.map((student) => {
       const status = STATUSES.includes(record[student.id]) ? record[student.id] : 'unmarked';
       const rollMarkup = student.roll
         ? `<span>Roll ${escapeHtml(student.roll)}</span><span class="meta-dot" aria-hidden="true">·</span>`
@@ -1166,8 +1237,10 @@
           <div class="student-text">
             <p class="student-name">${escapeHtml(student.name)}</p>
             <p class="student-meta">${rollMarkup}<span class="meta-status">${STATUS_LABELS[status]}</span></p>
+            ${student.note ? `<p class="student-note">${escapeHtml(student.note)}</p>` : ''}
           </div>
           <div class="row-actions">
+            <button type="button" class="history-btn" data-action="history" aria-label="Attendance history for ${escapeHtml(student.name)}" title="Attendance history">${ICONS.history}</button>
             <button type="button" class="edit-btn" data-action="edit" aria-label="Edit ${escapeHtml(student.name)}" title="Edit member">${ICONS.edit}</button>
             <button type="button" class="remove-btn" data-action="remove" aria-label="Remove ${escapeHtml(student.name)}" title="Remove member">${ICONS.trash}</button>
           </div>
@@ -1225,6 +1298,11 @@
     renderStudentList(record);
     renderSummary();
     renderBulkBar();
+
+    const cls = activeClass();
+    const dayNote = (state.dayNotes && cls && state.dayNotes[cls.id]) ? (state.dayNotes[cls.id][selectedDate] || '') : '';
+    if (els.dayNote && document.activeElement !== els.dayNote) els.dayNote.value = dayNote;
+    if (els.dayNoteWrap) els.dayNoteWrap.hidden = !cls;
 
     const hasStudents = classStudents().length > 0;
     els.studentList.hidden = !hasStudents;
@@ -2222,6 +2300,39 @@
     field.focus();
   }
 
+  function openMemberHistory(studentId) {
+    const student = state.students.find((item) => item.id === studentId);
+    if (!student) return;
+    if (els.historyDialogSub) els.historyDialogSub.textContent = `All recorded days for ${student.name}.`;
+    const dates = Object.keys(state.records || {})
+      .filter((date) => state.records[date] && STATUSES.includes(state.records[date][studentId]))
+      .sort()
+      .reverse();
+    if (!dates.length) {
+      els.memberHistoryList.innerHTML = '<p class="history-empty-text">No attendance recorded yet.</p>';
+    } else {
+      const counts = { present: 0, late: 0, absent: 0 };
+      els.memberHistoryList.innerHTML = dates.map((date) => {
+        const status = state.records[date][studentId];
+        if (counts[status] !== undefined) counts[status] += 1;
+        return `<article class="history-item">
+          <div class="history-date"><span>${escapeHtml(formatRollDate(date).split(',')[0] || date)}</span><strong>${escapeHtml(date.slice(8, 10))}</strong></div>
+          <div class="history-main">
+            <p class="history-title">${escapeHtml(formatLong(date))}</p>
+            <p class="history-meta">${escapeHtml(STATUS_LABELS[status])}</p>
+          </div>
+          <span class="history-rate ${status}">${escapeHtml(STATUS_LABELS[status])}</span>
+        </article>`;
+      }).join('');
+      const summary = `${dates.length} days · ${counts.present} present · ${counts.late} late · ${counts.absent} absent`;
+      if (els.historyDialogSub) els.historyDialogSub.textContent = `${student.name} · ${summary}`;
+    }
+    if (typeof els.historyDialog.showModal === 'function') {
+      els.historyDialog.showModal();
+      document.body.classList.add('modal-open');
+    }
+  }
+
   function openEditDialog(studentId) {
     if (isBusy()) {
       showToast('Please wait for the current change to finish.');
@@ -2234,6 +2345,7 @@
     clearEditError();
     els.editName.value = student.name;
     els.editRoll.value = student.roll || '';
+    els.editNote.value = student.note || '';
 
     if (typeof els.editDialog.showModal === 'function') {
       els.editDialog.showModal();
@@ -2267,6 +2379,7 @@
 
     const name = els.editName.value.trim().replace(/\s+/g, ' ');
     const roll = els.editRoll.value.trim().replace(/\s+/g, ' ');
+    const note = els.editNote.value.trim().slice(0, 500);
     clearEditError();
 
     if (!name) {
@@ -2285,7 +2398,7 @@
       return;
     }
 
-    if (name === student.name && roll === (student.roll || '')) {
+    if (name === student.name && roll === (student.roll || '') && note === (student.note || '')) {
       if (typeof els.editDialog.close === 'function') els.editDialog.close();
       return;
     }
@@ -2300,7 +2413,7 @@
         await apiRequest(`students?id=eq.${encodeURIComponent(studentId)}`, {
           method: 'PATCH',
           headers: JSON_HEADERS,
-          body: JSON.stringify({ name, roll })
+          body: JSON.stringify({ name, roll, note })
         });
       } catch (error) {
         editInFlight = false;
@@ -2319,6 +2432,7 @@
     els.editSubmit.disabled = false;
     student.name = name;
     student.roll = roll;
+    student.note = note;
     editingStudentId = null;
     if (typeof els.editDialog.close === 'function') els.editDialog.close();
     hideToast();
@@ -3412,6 +3526,11 @@
         return;
       }
 
+      if (event.target.closest('[data-action="history"]')) {
+        openMemberHistory(row.dataset.id);
+        return;
+      }
+
       if (event.target.closest('[data-action="edit"]')) {
         openEditDialog(row.dataset.id);
         return;
@@ -3425,6 +3544,55 @@
       const statusButton = event.target.closest('.status-btn');
       if (statusButton) markStudent(row.dataset.id, statusButton.dataset.status, row);
     });
+
+    if (els.studentSearch) els.studentSearch.addEventListener('input', () => renderAll());
+    if (els.studentSort) els.studentSort.addEventListener('change', () => renderAll());
+    if (els.historyCloseBtn) els.historyCloseBtn.addEventListener('click', () => {
+      if (typeof els.historyDialog.close === 'function') els.historyDialog.close();
+    });
+
+    if (els.dayNote) {
+      let dayNoteTimer = null;
+      const saveDayNote = async () => {
+        const cls = activeClass();
+        if (!cls || !canWrite()) return;
+        const note = els.dayNote.value.trim().slice(0, 500);
+        if (!state.dayNotes[cls.id]) state.dayNotes[cls.id] = {};
+        if (note) state.dayNotes[cls.id][selectedDate] = note;
+        else delete state.dayNotes[cls.id][selectedDate];
+        if (isRemote) {
+          try {
+            if (note) {
+              await apiRequest('day_notes?on_conflict=class_id,note_date', {
+                method: 'POST',
+                headers: UPSERT_HEADERS,
+                body: JSON.stringify({ class_id: cls.id, note_date: selectedDate, note, updated_at: new Date().toISOString() })
+              });
+            } else {
+              await apiRequest(`day_notes?class_id=eq.${encodeURIComponent(cls.id)}&note_date=eq.${encodeURIComponent(selectedDate)}`, {
+                method: 'DELETE',
+                headers: DELETE_HEADERS
+              });
+            }
+            markRemoteOnline();
+            cacheState();
+          } catch (error) {
+            if (error && error.isAuth) handleAuthLost();
+            else markRemoteOffline();
+          }
+        } else {
+          persist();
+        }
+      };
+      els.dayNote.addEventListener('input', () => {
+        if (dayNoteTimer) clearTimeout(dayNoteTimer);
+        dayNoteTimer = setTimeout(saveDayNote, 600);
+      });
+      els.dayNote.addEventListener('blur', () => {
+        if (dayNoteTimer) { clearTimeout(dayNoteTimer); dayNoteTimer = null; }
+        saveDayNote();
+      });
+    }
 
     els.markAllBtn.addEventListener('click', markAllPresent);
     els.clearBtn.addEventListener('click', requestClearDay);

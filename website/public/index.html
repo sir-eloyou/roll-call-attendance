@@ -196,9 +196,23 @@
               </div>
             </div>
 
+            <div class="roll-tools">
+              <input type="search" id="studentSearch" placeholder="Search members by name or roll" aria-label="Search members">
+              <select id="studentSort" aria-label="Sort members">
+                <option value="name">Sort by name</option>
+                <option value="roll">Sort by roll number</option>
+                <option value="status">Sort by status</option>
+              </select>
+            </div>
+
             <div class="progress-wrap" id="progressWrap">
               <div class="progress-track" aria-hidden="true"><span class="progress-fill" id="progressFill"></span></div>
               <span class="progress-label" id="progressLabel">0 of 0 marked</span>
+            </div>
+
+            <div class="day-note" id="dayNoteWrap">
+              <label for="dayNote">Day note <span class="optional">Optional</span></label>
+              <textarea id="dayNote" rows="2" maxlength="500" placeholder="Add a note for this day" autocomplete="off"></textarea>
             </div>
 
             <div class="bulk-bar" id="bulkBar" hidden>
@@ -361,6 +375,10 @@
         <label for="editRoll">Roll number <span class="optional">Optional</span></label>
         <input type="text" id="editRoll" maxlength="20" autocomplete="off" spellcheck="false">
       </div>
+      <div class="field" id="editNoteField">
+        <label for="editNote">Note <span class="optional">Optional</span></label>
+        <textarea id="editNote" rows="3" maxlength="500" autocomplete="off" spellcheck="true"></textarea>
+      </div>
       <p class="form-error" id="editError" role="alert" hidden></p>
       <div class="modal-actions">
         <button class="btn btn-modal-cancel" id="editCancel" type="button">Cancel</button>
@@ -453,6 +471,15 @@
         <button class="btn btn-primary" id="exportSubmit" type="submit">Download PDF</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog class="modal" id="historyDialog" aria-labelledby="historyDialogTitle">
+    <h2 id="historyDialogTitle">Attendance history</h2>
+    <p id="historyDialogSub">All recorded days for this member.</p>
+    <div class="history-list" id="memberHistoryList"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="historyCloseBtn" type="button">Close</button>
+    </div>
   </dialog>
 
   <script src="config.js"></script>
