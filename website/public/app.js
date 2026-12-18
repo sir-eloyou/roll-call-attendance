@@ -181,6 +181,7 @@
     toast: $('toast'),
     toastMessage: $('toastMessage'),
     toastAction: $('toastAction'),
+    footerClass: $('footerClass'),
     confirmDialog: $('confirmDialog'),
     confirmTitle: $('confirmTitle'),
     confirmMessage: $('confirmMessage'),
@@ -1293,7 +1294,17 @@
       : 'You are viewing a past day. Changes save automatically.';
   }
 
+  function renderFooterClass() {
+    if (!els.footerClass) return;
+    const cls = activeClass();
+    const name = cls && cls.name ? cls.name.trim() : '';
+    els.footerClass.textContent = name ? `Class: ${name}` : '';
+    els.footerClass.title = name ? `Selected class: ${name}` : '';
+    els.footerClass.hidden = !name;
+  }
+
   function renderClassBar() {
+    renderFooterClass();
     if (!isRemote) return;
 
     els.classSelect.innerHTML = state.classes.map((item) =>
@@ -1428,6 +1439,7 @@
     renderBulkBar();
 
     const cls = activeClass();
+    renderFooterClass();
     const dayNote = (state.dayNotes && cls && state.dayNotes[cls.id]) ? (state.dayNotes[cls.id][selectedDate] || '') : '';
     if (els.dayNote && document.activeElement !== els.dayNote) els.dayNote.value = dayNote;
     if (els.dayNoteWrap) els.dayNoteWrap.hidden = !cls;

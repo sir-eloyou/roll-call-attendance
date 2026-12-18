@@ -2861,7 +2861,37 @@ h2,
   color: rgba(247, 242, 232, 0.62);
 }
 
-.footer-bottom span:last-child {
+.footer-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.footer-class {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--gold-soft);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.footer-class[hidden] {
+  display: none;
+}
+
+.footer-class::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 3px rgba(176, 141, 63, 0.22);
+  flex: none;
+}
+
+.footer-year {
   color: var(--gold-soft);
   letter-spacing: 0.04em;
 }

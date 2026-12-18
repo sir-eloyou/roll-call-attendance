@@ -7,7 +7,7 @@
   <title>Roll Call — Attendance Book</title>
   <meta name="description" content="A simple attendance book for your class members. Mark present, late, or absent, then download a PDF report for one day or a date range.">
   <link rel="icon" href="icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261218b">
+  <link rel="stylesheet" href="styles.css?v=20261218c">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -348,8 +348,11 @@
         </nav>
       </div>
       <div class="footer-bottom">
-        <span>Simple attendance for your class.</span>
-        <span>Roll Call &middot; 2026</span>
+        <div class="footer-context">
+          <span class="footer-class" id="footerClass" hidden></span>
+          <span>Simple attendance for your class.</span>
+        </div>
+        <span class="footer-year">Roll Call &middot; 2026</span>
       </div>
     </footer>
     </div>
@@ -505,6 +508,6 @@
   </dialog>
 
   <script src="config.js"></script>
-  <script src="app.js?v=20261218"></script>
+  <script src="app.js?v=20261218c"></script>
 </body>
 </html>
