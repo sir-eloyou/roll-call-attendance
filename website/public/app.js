@@ -3578,7 +3578,11 @@
 
     const cls = activeClass();
     const className = cls ? cls.name : 'Class';
-    const slug = className.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'class';
+    const classSlug = className.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'class';
+    const memberSlug = students.length === 1
+      ? (students[0].name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24)
+      : '';
+    const slug = memberSlug ? `${classSlug}-${memberSlug}` : classSlug;
 
     // Native Android builds still save CSV until the app has its own PDF saver.
     if (window.AndroidApp && typeof window.AndroidApp.saveCsv === 'function') {
