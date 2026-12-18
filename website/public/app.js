@@ -3243,7 +3243,10 @@
         const period = dates.length === 1
           ? formatLong(dates[0])
           : `${formatLong(dates[0])} to ${formatLong(dates[dates.length - 1])}`;
-        text(M, H - 105, `${period}  ·  ${dates.length} ${dates.length === 1 ? 'day' : 'days'} recorded`, 9.5, 'F1', C.muted);
+        const periodText = students.length === 1
+          ? `${period}  ·  ${students[0].name}  ·  ${dates.length} ${dates.length === 1 ? 'day' : 'days'} recorded`
+          : `${period}  ·  ${dates.length} ${dates.length === 1 ? 'day' : 'days'} recorded`;
+        text(M, H - 105, periodText, 9.5, 'F1', C.muted);
 
         let present = 0;
         let late = 0;
@@ -3258,7 +3261,7 @@
         }
 
         const cards = [
-          ['STUDENTS', students.length, C.forest, C.soft],
+          [students.length === 1 ? 'MEMBER' : 'STUDENTS', students.length, C.forest, C.soft],
           ['DAYS', dates.length, C.forest, C.soft],
           ['PRESENT', present, C.green, C.greenSoft],
           ['LATE', late, C.amber, C.amberSoft],
@@ -3285,51 +3288,97 @@
 
     startPage(true);
 
-    for (const date of dates) {
-      if (y - (20 + 18 + ROW_H) < BOTTOM) startPage(false);
-      const record = records[date] || {};
-      let marked = 0;
-      let present = 0;
-      let late = 0;
-      let absent = 0;
-      for (const student of students) {
-        const status = record[student.id];
-        if (status === 'present') { marked += 1; present += 1; }
-        else if (status === 'late') { marked += 1; late += 1; }
-        else if (status === 'absent') { marked += 1; absent += 1; }
+    if (students.length === 1) {
+      const student = students[0];
+      const COL_DATE = M + 10;
+      const COL_STATUS = M + 170;
+      const COL_NOTE = M + 260;
+
+      function tableHeaderSingle() {
+        rect(M, y, CW, 18, C.head);
+        text(COL_DATE, y - 12, 'DATE', 7, 'F2', C.muted);
+        text(COL_STATUS, y - 12, 'STATUS', 7, 'F2', C.muted);
+        text(COL_NOTE, y - 12, 'DAY NOTE', 7, 'F2', C.muted);
+        y -= 18;
       }
 
-      text(M, y - 9, formatLong(date), 11, 'F2', C.ink);
-      const summary = `${present} present · ${late} late · ${absent} absent · ${students.length - marked} not marked`;
-      rightText(W - M, y - 9, pdfFit(summary, 250, 8, false), 8, 'F1', C.muted);
-      y -= 20;
-      tableHeader();
-
-      for (let index = 0; index < students.length; index += 1) {
+      tableHeaderSingle();
+      let rowIndex = 0;
+      for (const date of dates) {
         if (y - ROW_H < BOTTOM) {
           startPage(false);
-          text(M, y - 9, `${formatLong(date)} (continued)`, 9, 'F2', C.muted);
+          text(M, y - 9, `${student.name} (continued)`, 9, 'F2', C.muted);
           y -= 18;
-          tableHeader();
+          tableHeaderSingle();
         }
 
-        const student = students[index];
+        const record = records[date] || {};
         const rawStatus = record[student.id];
         const status = STATUSES.includes(rawStatus) ? rawStatus : 'unmarked';
         const color = status === 'present' ? C.green
           : status === 'late' ? C.amber
           : status === 'absent' ? C.red
           : C.muted;
+        const note = (state.dayNotes && state.dayNotes[activeClassId] && state.dayNotes[activeClassId][date]) || '';
 
-        if (index % 2 === 1) rect(M, y, CW, ROW_H, C.zebra);
-        text(COL_NAME, y - 13, pdfFit(student.name, 304, 9.5, false), 9.5, 'F1', C.ink);
-        text(COL_ROLL, y - 13, pdfFit(student.roll || '—', 78, 9, false), 9, 'F1', C.muted);
+        if (rowIndex % 2 === 1) rect(M, y, CW, ROW_H, C.zebra);
+        text(COL_DATE, y - 13, pdfFit(formatLong(date), 150, 9, false), 9, 'F1', C.ink);
         dot(COL_STATUS + 3.5, y - 10, 2.3, color);
         text(COL_STATUS + 12, y - 13, STATUS_LABELS[status], 9, 'F2', color);
+        text(COL_NOTE, y - 13, pdfFit(note || '—', 300, 8.5, false), 8.5, 'F1', C.muted);
         line(M, y - ROW_H, W - M, [0.937, 0.914, 0.863], 0.5);
         y -= ROW_H;
+        rowIndex += 1;
       }
       y -= 18;
+    } else {
+      for (const date of dates) {
+        if (y - (20 + 18 + ROW_H) < BOTTOM) startPage(false);
+        const record = records[date] || {};
+        let marked = 0;
+        let present = 0;
+        let late = 0;
+        let absent = 0;
+        for (const student of students) {
+          const status = record[student.id];
+
+          if (status === 'present') { marked += 1; present += 1; }
+          else if (status === 'late') { marked += 1; late += 1; }
+          else if (status === 'absent') { marked += 1; absent += 1; }
+        }
+
+        text(M, y - 9, formatLong(date), 11, 'F2', C.ink);
+        const summary = `${present} present · ${late} late · ${absent} absent · ${students.length - marked} not marked`;
+        rightText(W - M, y - 9, pdfFit(summary, 250, 8, false), 8, 'F1', C.muted);
+        y -= 20;
+        tableHeader();
+
+        for (let index = 0; index < students.length; index += 1) {
+          if (y - ROW_H < BOTTOM) {
+            startPage(false);
+            text(M, y - 9, `${formatLong(date)} (continued)`, 9, 'F2', C.muted);
+            y -= 18;
+            tableHeader();
+          }
+
+          const student = students[index];
+          const rawStatus = record[student.id];
+          const status = STATUSES.includes(rawStatus) ? rawStatus : 'unmarked';
+          const color = status === 'present' ? C.green
+            : status === 'late' ? C.amber
+            : status === 'absent' ? C.red
+            : C.muted;
+
+          if (index % 2 === 1) rect(M, y, CW, ROW_H, C.zebra);
+          text(COL_NAME, y - 13, pdfFit(student.name, 304, 9.5, false), 9.5, 'F1', C.ink);
+          text(COL_ROLL, y - 13, pdfFit(student.roll || '—', 78, 9, false), 9, 'F1', C.muted);
+          dot(COL_STATUS + 3.5, y - 10, 2.3, color);
+          text(COL_STATUS + 12, y - 13, STATUS_LABELS[status], 9, 'F2', color);
+          line(M, y - ROW_H, W - M, [0.937, 0.914, 0.863], 0.5);
+          y -= ROW_H;
+        }
+        y -= 18;
+      }
     }
 
     pages.forEach((page, index) => {
