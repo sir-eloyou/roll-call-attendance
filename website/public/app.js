@@ -304,6 +304,7 @@
   let bulkInFlight = false;
   let classInFlight = false;
   let switchingClass = false;
+  let syncingQueue = false;
   let classDialogMode = 'create';
   let editingStudentId = null;
   let editInFlight = false;
@@ -461,53 +462,56 @@
   }
 
   async function syncPendingQueue() {
-    if (!isRemote || !session) return;
+    if (!isRemote || !session || syncingQueue) return;
     const queue = loadPendingQueue();
     if (!queue.length) return;
 
-    const remaining = [];
+    syncingQueue = true;
     let syncedAny = false;
-    for (const op of queue) {
-      try {
-        if (op.type === 'upsert') {
-          await apiRequest('attendance?on_conflict=attendance_date,student_id', {
-            method: 'POST',
-            headers: UPSERT_HEADERS,
-            body: JSON.stringify(op.rows)
-          });
-        } else if (op.type === 'delete') {
-          await apiRequest(`attendance?attendance_date=eq.${op.date}&student_id=in.(${op.ids.map(encodeURIComponent).join(',')})`, {
-            method: 'DELETE',
-            headers: DELETE_HEADERS
-          });
-        }
-        syncedAny = true;
-      } catch (error) {
-        if (error && error.isAuth) {
-          handleAuthLost();
+    try {
+      for (let index = 0; index < queue.length; index += 1) {
+        const op = queue[index];
+        try {
+          if (op.type === 'upsert') {
+            await apiRequest('attendance?on_conflict=attendance_date,student_id', {
+              method: 'POST',
+              headers: UPSERT_HEADERS,
+              body: JSON.stringify(op.rows)
+            });
+          } else if (op.type === 'delete') {
+            await apiRequest(`attendance?attendance_date=eq.${op.date}&student_id=in.(${op.ids.map(encodeURIComponent).join(',')})`, {
+              method: 'DELETE',
+              headers: DELETE_HEADERS
+            });
+          }
+          syncedAny = true;
+        } catch (error) {
+          savePendingQueue(loadPendingQueue().slice(index));
+          if (error && error.isAuth) {
+            handleAuthLost();
+            return;
+          }
+          markRemoteOffline();
           return;
         }
-        markRemoteOffline();
-        remaining.push(op);
-        // Stop on first failure to keep order.
-        const index = queue.indexOf(op);
-        remaining.push(...queue.slice(index + 1));
-        break;
       }
-    }
 
-    savePendingQueue(remaining);
-    if (remaining.length === 0) {
-      try {
-        state = await fetchRemoteState();
-        markRemoteOnline();
-        cacheState();
-        renderAll();
-        renderClassBar();
-      } catch (refreshError) {
-        markRemoteOffline();
+      const leftover = loadPendingQueue().slice(queue.length);
+      savePendingQueue(leftover);
+      if (!leftover.length) {
+        try {
+          state = await fetchRemoteState();
+          markRemoteOnline();
+          cacheState();
+          renderAll();
+          renderClassBar();
+        } catch (refreshError) {
+          markRemoteOffline();
+        }
       }
       if (syncedAny) showToast('Offline changes synced.');
+    } finally {
+      syncingQueue = false;
     }
   }
 
