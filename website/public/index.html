@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f0e6">
   <title>Roll Call — Attendance Book</title>
-  <meta name="description" content="A simple attendance book for your students. Mark present, late, or absent, then download a CSV copy.">
+  <meta name="description" content="A simple attendance book for your students. Mark present, late, or absent, then download a PDF report for one day or a date range.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%231b4d3e'/%3E%3Cpath d='M19 33l9 9 17-20' fill='none' stroke='%23fff8ec' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -253,7 +253,7 @@
               </span>
               <div>
                 <h3>Saved to your database</h3>
-                <p>Your class list and attendance are stored in your Supabase project. Use Download PDF for a formatted report.</p>
+                <p>Your class list and attendance are stored in your Supabase project. Use Download PDF for one day, a date range, or all marked days.</p>
               </div>
             </section>
           </aside>
@@ -368,6 +368,59 @@
       <div class="modal-actions">
         <button class="btn btn-modal-cancel" id="bulkCancel" type="button">Cancel</button>
         <button class="btn btn-primary" id="bulkSubmit" type="submit">Add students</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="exportDialog" aria-labelledby="exportDialogTitle">
+    <h2 id="exportDialogTitle">Download PDF report</h2>
+    <p>Pick the days you want in the report.</p>
+    <form id="exportForm" novalidate>
+      <fieldset class="export-scope">
+        <legend>Days to include</legend>
+        <label class="scope-option">
+          <input type="radio" name="exportScope" value="all" checked>
+          <span>
+            <strong>All marked days</strong>
+            <small id="exportAllHint">Every day with attendance</small>
+          </span>
+        </label>
+        <label class="scope-option">
+          <input type="radio" name="exportScope" value="one">
+          <span>
+            <strong>One day</strong>
+            <small>Only the day you pick</small>
+          </span>
+        </label>
+        <label class="scope-option">
+          <input type="radio" name="exportScope" value="range">
+          <span>
+            <strong>Date range</strong>
+            <small>From one date to another</small>
+          </span>
+        </label>
+      </fieldset>
+      <div class="export-one" id="exportOneFields" hidden>
+        <div class="field">
+          <label for="exportDay">Day</label>
+          <input type="date" id="exportDay">
+        </div>
+      </div>
+      <div class="export-dates" id="exportRangeFields" hidden>
+        <div class="field">
+          <label for="exportFrom">From</label>
+          <input type="date" id="exportFrom">
+        </div>
+        <div class="field">
+          <label for="exportTo">To</label>
+          <input type="date" id="exportTo">
+        </div>
+      </div>
+      <p class="form-error" id="exportError" role="alert" hidden></p>
+      <p class="bulk-hint" id="exportHint">The report shows every student for each marked day.</p>
+      <div class="modal-actions">
+        <button class="btn btn-modal-cancel" id="exportCancel" type="button">Cancel</button>
+        <button class="btn btn-primary" id="exportSubmit" type="submit">Download PDF</button>
       </div>
     </form>
   </dialog>

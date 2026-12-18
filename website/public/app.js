@@ -181,8 +181,22 @@
     bulkField: $('bulkField'),
     bulkError: $('bulkError'),
     bulkCancel: $('bulkCancel'),
-    bulkSubmit: $('bulkSubmit')
+    bulkSubmit: $('bulkSubmit'),
+    exportDialog: $('exportDialog'),
+    exportForm: $('exportForm'),
+    exportDay: $('exportDay'),
+    exportOneFields: $('exportOneFields'),
+    exportFrom: $('exportFrom'),
+    exportTo: $('exportTo'),
+    exportRangeFields: $('exportRangeFields'),
+    exportError: $('exportError'),
+    exportAllHint: $('exportAllHint'),
+    exportHint: $('exportHint'),
+    exportCancel: $('exportCancel'),
+    exportSubmit: $('exportSubmit')
   };
+
+  const exportScopeInputs = Array.from(document.querySelectorAll('input[name="exportScope"]'));
 
   const controlsEl = document.querySelector('.controls');
   const addSubmitBtn = els.addForm.querySelector('button[type="submit"]');
@@ -2761,10 +2775,127 @@
     return `"${text.replace(/"/g, '""')}"`;
   }
 
-  function exportAttendance() {
+  function currentExportScope() {
+    const checked = exportScopeInputs.find((input) => input.checked);
+    return checked ? checked.value : 'all';
+  }
+
+  function clearExportError() {
+    els.exportError.hidden = true;
+    els.exportError.textContent = '';
+    els.exportDialog.querySelectorAll('.field.has-error').forEach((field) => field.classList.remove('has-error'));
+  }
+
+  function setExportError(message, field) {
+    els.exportError.textContent = message;
+    els.exportError.hidden = false;
+    els.exportDialog.querySelectorAll('.field.has-error').forEach((item) => item.classList.remove('has-error'));
+    if (field) field.closest('.field').classList.add('has-error');
+  }
+
+  function syncExportScopeUI() {
+    const scope = currentExportScope();
+    els.exportOneFields.hidden = scope !== 'one';
+    els.exportRangeFields.hidden = scope !== 'range';
+    const count = getRecordDates().length;
+    els.exportAllHint.textContent = count === 1 ? '1 day with attendance' : `${count} days with attendance`;
+    els.exportHint.textContent = scope === 'all'
+      ? 'The report shows every student for each marked day.'
+      : scope === 'one'
+        ? 'The report shows every student for the chosen day.'
+        : 'The report shows every student for each marked day in this range.';
+    clearExportError();
+  }
+
+  function openExportDialog() {
     const students = classStudents();
-    const dates = getRecordDates();
-    if (!dates.length || !students.length) {
+    const marked = getRecordDates();
+    if (!students.length || !marked.length) {
+      showToast('No attendance to download yet.');
+      return;
+    }
+
+    const first = marked[0];
+    const last = marked[marked.length - 1];
+    const today = getTodayStr();
+    [els.exportDay, els.exportFrom, els.exportTo].forEach((input) => {
+      input.min = first;
+      input.max = today;
+    });
+    els.exportDay.value = marked.includes(selectedDate) ? selectedDate : last;
+    els.exportFrom.value = first;
+    els.exportTo.value = last;
+    const all = exportScopeInputs.find((input) => input.value === 'all');
+    if (all) all.checked = true;
+    syncExportScopeUI();
+    els.exportDialog.showModal();
+    document.body.classList.add('modal-open');
+  }
+
+  function submitExport(event) {
+    event.preventDefault();
+    const students = classStudents();
+    const marked = getRecordDates();
+    if (!students.length || !marked.length) {
+      els.exportDialog.close();
+      showToast('No attendance to download yet.');
+      return;
+    }
+
+    const scope = currentExportScope();
+    const today = getTodayStr();
+    let dates;
+    let stamp = today;
+
+    if (scope === 'one') {
+      const day = els.exportDay.value;
+      if (!isDateStr(day)) {
+        setExportError('Choose a day for the report.', els.exportDay);
+        return;
+      }
+      if (day > today) {
+        setExportError('You cannot pick a future day.', els.exportDay);
+        return;
+      }
+      dates = marked.filter((date) => date === day);
+      if (!dates.length) {
+        setExportError(`There is no attendance on ${formatLong(day)}.`, els.exportDay);
+        return;
+      }
+      stamp = day;
+    } else if (scope === 'range') {
+      const from = els.exportFrom.value;
+      const to = els.exportTo.value;
+      if (!isDateStr(from) || !isDateStr(to)) {
+        setExportError('Choose a From date and a To date.', !isDateStr(from) ? els.exportFrom : els.exportTo);
+        return;
+      }
+      if (from > to) {
+        setExportError('The From date must be on or before the To date.', els.exportFrom);
+        return;
+      }
+      if (to > today) {
+        setExportError('You cannot pick a future day.', els.exportTo);
+        return;
+      }
+      dates = marked.filter((date) => date >= from && date <= to);
+      if (!dates.length) {
+        setExportError('There is no attendance in this date range.', els.exportFrom);
+        return;
+      }
+      stamp = dates.length === 1 ? dates[0] : `${dates[0]}-to-${dates[dates.length - 1]}`;
+    } else {
+      dates = marked;
+      stamp = today;
+    }
+
+    els.exportDialog.close();
+    exportAttendance(dates, stamp);
+  }
+
+  function exportAttendance(dates, stamp) {
+    const students = classStudents();
+    if (!dates || !dates.length || !students.length) {
       showToast('No attendance to download yet.');
       return;
     }
@@ -2789,7 +2920,7 @@
         return;
       }
       const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
-      window.AndroidApp.saveCsv(`attendance-${slug}-${getTodayStr()}.csv`, csv);
+      window.AndroidApp.saveCsv(`attendance-${slug}-${stamp}.csv`, csv);
       return;
     }
 
@@ -2805,7 +2936,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `attendance-${slug}-${getTodayStr()}.pdf`;
+    link.download = `attendance-${slug}-${stamp}.pdf`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -2958,13 +3089,26 @@
     });
 
     els.historyBackBtn.addEventListener('click', () => setView('attendance'));
-    els.exportTop.addEventListener('click', exportAttendance);
-    els.exportHistory.addEventListener('click', exportAttendance);
+    els.exportTop.addEventListener('click', openExportDialog);
+    els.exportHistory.addEventListener('click', openExportDialog);
+    exportScopeInputs.forEach((input) => input.addEventListener('change', syncExportScopeUI));
+    els.exportDay.addEventListener('input', clearExportError);
+    els.exportFrom.addEventListener('input', clearExportError);
+    els.exportTo.addEventListener('input', clearExportError);
+    els.exportCancel.addEventListener('click', () => els.exportDialog.close());
+    els.exportForm.addEventListener('submit', submitExport);
+    els.exportDialog.addEventListener('close', () => {
+      document.body.classList.remove('modal-open');
+      clearExportError();
+    });
     if (window.AndroidApp && typeof window.AndroidApp.saveCsv === 'function') {
       [els.exportTop, els.exportHistory].forEach((button) => {
         const label = button.querySelector('span');
         if (label) label.textContent = 'Download CSV';
       });
+      els.exportSubmit.textContent = 'Download CSV';
+      const exportTitle = els.exportDialog.querySelector('h2');
+      if (exportTitle) exportTitle.textContent = 'Download CSV report';
     }
 
     els.confirmCancel.addEventListener('click', () => els.confirmDialog.close());
