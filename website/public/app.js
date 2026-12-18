@@ -3161,6 +3161,22 @@
     const COL_STATUS = M + 424;
     const pages = [];
     let current = null;
+
+    function statusColor(status) {
+      return status === 'present' ? C.green
+        : status === 'late' ? C.amber
+        : status === 'absent' ? C.red
+        : C.muted;
+    }
+
+    function stampPages() {
+      pages.forEach((page, index) => {
+        current = page;
+        line(M, 41, W - M, C.line, 0.6);
+        text(M, 28, `${className}  ·  Generated ${formatRollDate(getTodayStr())} by Roll Call`, 7.5, 'F1', C.light);
+        rightText(W - M, 28, `Page ${index + 1} of ${pages.length}`, 7.5, 'F1', C.light);
+      });
+    }
     let y = 0;
 
     const num = (value) => (Math.round(value * 100) / 100).toString();
@@ -3318,10 +3334,7 @@
         const record = records[date] || {};
         const rawStatus = record[student.id];
         const status = STATUSES.includes(rawStatus) ? rawStatus : 'unmarked';
-        const color = status === 'present' ? C.green
-          : status === 'late' ? C.amber
-          : status === 'absent' ? C.red
-          : C.muted;
+        const color = statusColor(status);
         if (rowIndex % 2 === 1) rect(M, y, CW, ROW_H, C.zebra);
         text(COL_DATE, y - 13, pdfFit(formatLong(date), 230, 9, false), 9, 'F1', C.ink);
         dot(COL_STATUS + 3.5, y - 10, 2.3, color);
@@ -3364,10 +3377,7 @@
           const student = students[index];
           const rawStatus = record[student.id];
           const status = STATUSES.includes(rawStatus) ? rawStatus : 'unmarked';
-          const color = status === 'present' ? C.green
-            : status === 'late' ? C.amber
-            : status === 'absent' ? C.red
-            : C.muted;
+          const color = statusColor(status);
 
           if (index % 2 === 1) rect(M, y, CW, ROW_H, C.zebra);
           text(COL_NAME, y - 13, pdfFit(student.name, 304, 9.5, false), 9.5, 'F1', C.ink);
@@ -3381,12 +3391,7 @@
       }
     }
 
-    pages.forEach((page, index) => {
-      current = page;
-      line(M, 41, W - M, C.line, 0.6);
-      text(M, 28, `${className}  ·  Generated ${formatRollDate(getTodayStr())} by Roll Call`, 7.5, 'F1', C.light);
-      rightText(W - M, 28, `Page ${index + 1} of ${pages.length}`, 7.5, 'F1', C.light);
-    });
+    stampPages();
 
     const bodies = [];
     bodies[1] = '<< /Type /Catalog /Pages 2 0 R >>';
