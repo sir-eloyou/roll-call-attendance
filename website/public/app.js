@@ -431,6 +431,79 @@
     }
   }
 
+  function pendingQueueKey() {
+    return `${STORAGE_KEY}:pending:${currentUser ? currentUser.id : 'anon'}`;
+  }
+
+  function loadPendingQueue() {
+    try {
+      const raw = localStorage.getItem(pendingQueueKey());
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function savePendingQueue(queue) {
+    try {
+      localStorage.setItem(pendingQueueKey(), JSON.stringify(queue));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function enqueueAttendance(op) {
+    const queue = loadPendingQueue();
+    queue.push({ ...op, createdAt: new Date().toISOString() });
+    savePendingQueue(queue);
+  }
+
+  async function syncPendingQueue() {
+    if (!isRemote || !session) return;
+    const queue = loadPendingQueue();
+    if (!queue.length) return;
+
+    const remaining = [];
+    let syncedAny = false;
+    for (const op of queue) {
+      try {
+        if (op.type === 'upsert') {
+          await apiRequest('attendance?on_conflict=attendance_date,student_id', {
+            method: 'POST',
+            headers: UPSERT_HEADERS,
+            body: JSON.stringify(op.rows)
+          });
+        } else if (op.type === 'delete') {
+          await apiRequest(`attendance?attendance_date=eq.${op.date}&student_id=in.(${op.ids.map(encodeURIComponent).join(',')})`, {
+            method: 'DELETE',
+            headers: DELETE_HEADERS
+          });
+        }
+        syncedAny = true;
+      } catch (error) {
+        if (error && error.isAuth) {
+          handleAuthLost();
+          return;
+        }
+        markRemoteOffline();
+        remaining.push(op);
+        // Stop on first failure to keep order.
+        const index = queue.indexOf(op);
+        remaining.push(...queue.slice(index + 1));
+        break;
+      }
+    }
+
+    savePendingQueue(remaining);
+    if (remaining.length === 0) {
+      markRemoteOnline();
+      cacheState();
+      if (syncedAny) showToast('Offline changes synced.');
+    }
+  }
+
   function notifyStorageBlocked() {
     showToast('Changes are not saved. This browser is blocking local storage.');
   }
@@ -1384,7 +1457,6 @@
     const record = state.records[selectedDate] || (state.records[selectedDate] = {});
     const previous = STATUSES.includes(record[studentId]) ? record[studentId] : null;
     if (previous === status) return;
-    if (!canWrite()) return;
 
     const date = selectedDate;
     hideToast();
@@ -1395,6 +1467,15 @@
       const saved = persist();
       renderSummary();
       if (!saved) notifyStorageBlocked();
+      return;
+    }
+
+    if (!remoteOnline || !navigator.onLine) {
+      enqueueAttendance({ type: 'upsert', rows: [attendanceRow(date, studentId, status)] });
+      cacheState();
+      markRemoteOffline();
+      renderSummary();
+      showToast('Saved offline. Will sync when online.');
       return;
     }
 
@@ -1415,6 +1496,7 @@
       });
       markRemoteOnline();
       cacheState();
+      syncPendingQueue();
 
       const freshRow = findStudentRow(studentId);
       if (freshRow) {
@@ -1463,7 +1545,6 @@
 
     const record = state.records[selectedDate] || {};
     if (students.every((student) => record[student.id] === 'present')) return;
-    if (!canWrite()) return;
 
     const date = selectedDate;
     const snapshot = {};
@@ -1485,6 +1566,20 @@
       } else {
         notifyStorageBlocked();
       }
+      return;
+    }
+
+    if (!remoteOnline || !navigator.onLine) {
+      const rows = students.map((student) => attendanceRow(date, student.id, 'present'));
+      enqueueAttendance({ type: 'upsert', rows });
+      cacheState();
+      markRemoteOffline();
+      pendingBulk = false;
+      renderAll();
+      renderSummary();
+      showToast(`All ${total} ${total === 1 ? 'member' : 'members'} marked present. Saved offline.`, 'Undo', () => {
+        restoreRecord(date, snapshot, 'Previous marks restored.');
+      });
       return;
     }
 
@@ -1524,8 +1619,6 @@
       showToast('Please wait for the current change to finish.');
       return;
     }
-    if (isRemote && !canWrite()) return;
-
     const students = classStudents();
     const target = cleanRecord(snapshot);
     const before = cleanRecord(state.records[date] || {});
@@ -1538,6 +1631,24 @@
       renderAll();
       if (saved) showToast(message);
       else notifyStorageBlocked();
+      return;
+    }
+
+    if (!remoteOnline || !navigator.onLine) {
+      const upsertRows = [];
+      const deleteIds = [];
+      for (const student of students) {
+        if (target[student.id]) upsertRows.push(attendanceRow(date, student.id, target[student.id]));
+        else if (before[student.id]) deleteIds.push(student.id);
+      }
+      if (upsertRows.length) enqueueAttendance({ type: 'upsert', rows: upsertRows });
+      if (deleteIds.length) enqueueAttendance({ type: 'delete', date, ids: deleteIds });
+      cacheState();
+      markRemoteOffline();
+      pendingBulk = false;
+      renderAll();
+      renderSummary();
+      showToast(message);
       return;
     }
 
@@ -2900,6 +3011,7 @@
       state = await fetchRemoteState();
       markRemoteOnline();
       cacheState();
+      syncPendingQueue();
     } catch (error) {
       if (error && (error.isAuth || error.status === 401)) {
         handleAuthLost('Your session ended. Sign in again.');
@@ -3694,6 +3806,10 @@
     els.exportTo.addEventListener('input', clearExportError);
     els.exportCancel.addEventListener('click', () => els.exportDialog.close());
     els.exportForm.addEventListener('submit', submitExport);
+
+    window.addEventListener('online', () => {
+      if (session) syncPendingQueue();
+    });
     els.exportDialog.addEventListener('close', () => {
       document.body.classList.remove('modal-open');
       clearExportError();
