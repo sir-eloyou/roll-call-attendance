@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
+import calendarize from 'calendarize';
 
 (() => {
   'use strict';
@@ -3892,16 +3893,20 @@ import jsQR from 'jsqr';
     const [year, month] = memberCalendarMonth.split('-').map(Number);
     const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const weekdayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const firstDay = new Date(year, month - 1, 1).getDay();
-    const daysInMonth = new Date(year, month, 0).getDate();
+    const weeks = calendarize(new Date(year, month - 1, 1));
     let cells = '';
-    for (let i = 0; i < firstDay; i += 1) cells += '<div class="cal-day cal-empty" aria-hidden="true"></div>';
-    for (let day = 1; day <= daysInMonth; day += 1) {
-      const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      const status = statusByDate.get(dateStr);
-      const cls = status ? `cal-day cal-${status}` : 'cal-day';
-      cells += `<div class="${cls}"${status ? ` title="${escapeHtml(STATUS_LABELS[status] || status)}"` : ''}>${day}</div>`;
-    }
+    weeks.forEach((week) => {
+      week.forEach((day) => {
+        if (!day) {
+          cells += '<div class="cal-day cal-empty" aria-hidden="true"></div>';
+          return;
+        }
+        const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const status = statusByDate.get(dateStr);
+        const cls = status ? `cal-day cal-${status}` : 'cal-day';
+        cells += `<div class="${cls}"${status ? ` title="${escapeHtml(STATUS_LABELS[status] || status)}"` : ''}>${day}</div>`;
+      });
+    });
 
     const jumpMonths = Array.from(new Set(monthKeys.concat(getTodayStr().slice(0, 7)))).sort().reverse();
     const jumpOptions = jumpMonths.map((key) => {
