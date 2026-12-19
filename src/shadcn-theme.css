@@ -2421,7 +2421,7 @@ html:not([data-theme="dark"]) .theme-icon-sun {
   display: grid;
   grid-template-columns: 1.08fr 1fr;
   grid-template-rows: minmax(0, 1fr) auto;
-  width: min(100%, 420px);
+  width: min(100%, 400px);
   aspect-ratio: 85.6 / 53.98;
   overflow: hidden;
   border: 1px solid rgba(176, 141, 63, 0.45);
