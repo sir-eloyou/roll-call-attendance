@@ -1141,8 +1141,72 @@ textarea:focus-visible {
   box-shadow: none;
 }
 
+.footer-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px 30px;
+}
+
+.footer-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 560px;
+  min-width: 0;
+}
+
+.footer-info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(234, 217, 174, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 253, 248, 0.08);
+  color: #ead9ae;
+}
+
+.footer-info-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.footer-info-text {
+  min-width: 0;
+}
+
+.footer-info-text strong {
+  display: block;
+  margin-bottom: 2px;
+  color: #fffdf8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.footer-info-text p {
+  margin: 0;
+  color: rgba(247, 242, 232, 0.7);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
 .footer-links {
   gap: 8px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+  .footer-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .footer-links {
+    justify-content: flex-start;
+  }
 }
 
 .footer-links a {
