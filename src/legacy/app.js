@@ -200,6 +200,10 @@ import jsQR from 'jsqr';
     photoDialogImg: $('photoDialogImg'),
     photoDialogCaption: $('photoDialogCaption'),
     photoDialogClose: $('photoDialogClose'),
+    memberCardZoomBtn: $('memberCardZoomBtn'),
+    cardZoomDialog: $('cardZoomDialog'),
+    cardZoomStage: $('cardZoomStage'),
+    cardZoomClose: $('cardZoomClose'),
     classBar: $('classBar'),
     classBarToggle: $('classBarToggle'),
     classMenu: $('classMenu'),
@@ -1449,6 +1453,43 @@ import jsQR from 'jsqr';
       els.photoDialog.showModal();
       document.body.classList.add('modal-open');
     }
+  }
+
+  function openCardZoom() {
+    if (!els.cardZoomDialog || !els.cardZoomStage) return;
+    const card = document.querySelector('.id-card');
+    if (!card) return;
+    els.cardZoomStage.innerHTML = '';
+    const clone = card.cloneNode(true);
+    clone.classList.add('id-card-zoomed');
+    // Copy the rendered QR code bitmap into the cloned canvas.
+    const srcCanvas = document.getElementById('memberQrCanvas');
+    const dstCanvas = clone.querySelector('canvas');
+    if (srcCanvas && dstCanvas) {
+      dstCanvas.width = srcCanvas.width;
+      dstCanvas.height = srcCanvas.height;
+      const ctx = dstCanvas.getContext('2d');
+      if (ctx) ctx.drawImage(srcCanvas, 0, 0);
+    }
+    els.cardZoomStage.appendChild(clone);
+    // Scale the card up to fit the screen.
+    const cardWidth = 400;
+    const cardHeight = cardWidth / (85.6 / 53.98);
+    const scale = Math.min(
+      (window.innerWidth * 0.9) / cardWidth,
+      (window.innerHeight * 0.7) / cardHeight,
+      2.6
+    );
+    clone.style.transform = `scale(${scale.toFixed(3)})`;
+    if (typeof els.cardZoomDialog.showModal === 'function') {
+      els.cardZoomDialog.showModal();
+      document.body.classList.add('modal-open');
+    }
+  }
+
+  function closeCardZoom() {
+    closeDialogIfOpen(els.cardZoomDialog);
+    if (els.cardZoomStage) els.cardZoomStage.innerHTML = '';
   }
 
   // Read a photo file and shrink it to a small JPEG data URL so it loads fast.
@@ -3576,6 +3617,8 @@ import jsQR from 'jsqr';
     if (els.memberEditMenuBtn) els.memberEditMenuBtn.setAttribute('aria-expanded', 'false');
     closeDialogIfOpen(els.memberScanDialog);
     closeDialogIfOpen(els.photoDialog);
+    closeDialogIfOpen(els.cardZoomDialog);
+    if (els.cardZoomStage) els.cardZoomStage.innerHTML = '';
     if (els.memberQrCanvas) {
       const ctx = els.memberQrCanvas.getContext('2d');
       if (ctx) ctx.clearRect(0, 0, els.memberQrCanvas.width, els.memberQrCanvas.height);
@@ -5764,6 +5807,8 @@ import jsQR from 'jsqr';
       });
     }
     if (els.photoDialogClose) els.photoDialogClose.addEventListener('click', () => closeDialogIfOpen(els.photoDialog));
+    if (els.memberCardZoomBtn) els.memberCardZoomBtn.addEventListener('click', openCardZoom);
+    if (els.cardZoomClose) els.cardZoomClose.addEventListener('click', closeCardZoom);
     if (els.photoDialog) {
       els.photoDialog.addEventListener('click', (event) => {
         if (event.target === els.photoDialog) closeDialogIfOpen(els.photoDialog);

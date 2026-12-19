@@ -2218,6 +2218,31 @@ button.avatar:hover {
   margin-top: 0;
 }
 
+.card-zoom-modal {
+  width: min(96vw, 920px);
+  padding: 16px;
+  text-align: center;
+}
+
+.card-zoom-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40vh;
+  min-height: 40dvh;
+  overflow: hidden;
+  padding: 8px 0;
+}
+
+.card-zoom-stage .id-card {
+  transform-origin: center center;
+  box-shadow: 0 20px 40px rgba(23, 38, 74, 0.28);
+}
+
+.card-zoom-modal .modal-actions {
+  margin-top: 8px;
+}
+
 @media (max-width: 600px) {
   .member-edit-btn {
     width: 100%;
@@ -2411,9 +2436,37 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 }
 
 .id-card-body {
+  position: relative;
   display: flex;
   justify-content: center;
   padding: 14px 20px 10px;
+}
+
+.id-card-zoom-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(176, 141, 63, 0.45);
+  border-radius: 8px;
+  background: rgba(255, 253, 248, 0.9);
+  color: #17264a;
+  cursor: pointer;
+  padding: 0;
+}
+
+.id-card-zoom-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.id-card-zoom-btn:hover {
+  background: #ffffff;
 }
 
 /* Physical ID card proportions: 85.6 mm x 53.98 mm (about 1.59 : 1). */
