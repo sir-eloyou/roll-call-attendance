@@ -3775,8 +3775,24 @@ import jsQR from 'jsqr';
     if (els.memberGreeting) els.memberGreeting.textContent = `Welcome, ${name}`;
 
     if (els.memberProfileName) els.memberProfileName.textContent = name;
-    if (els.memberProfileUsername) els.memberProfileUsername.textContent = username ? `@${username}` : 'Not set';
-    if (els.memberProfileAddress) els.memberProfileAddress.textContent = address || 'Not set';
+    if (els.memberProfileUsername) {
+      if (username) {
+        els.memberProfileUsername.textContent = `@${username}`;
+        els.memberProfileUsername.hidden = false;
+      } else {
+        els.memberProfileUsername.textContent = '';
+        els.memberProfileUsername.hidden = true;
+      }
+    }
+    if (els.memberProfileAddress) {
+      if (address) {
+        els.memberProfileAddress.textContent = address;
+        els.memberProfileAddress.hidden = false;
+      } else {
+        els.memberProfileAddress.textContent = '';
+        els.memberProfileAddress.hidden = true;
+      }
+    }
     if (els.memberProfilePhoto && els.memberProfileInitials) {
       if (photo) {
         els.memberProfilePhoto.src = photo;
