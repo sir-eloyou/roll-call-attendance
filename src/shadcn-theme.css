@@ -1032,13 +1032,13 @@ textarea:focus-visible {
 }
 
 .footer-class {
-  color: var(--foreground);
+  color: #f7f2e8;
   font-weight: 500;
   letter-spacing: 0;
 }
 
 .footer-class::before {
-  background: var(--muted-light);
+  background: var(--gold);
   box-shadow: none;
 }
 
