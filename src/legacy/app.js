@@ -377,6 +377,8 @@ import jsQR from 'jsqr';
   const weekdayShortFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
   const dayMonthFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
   const dayMonthYearFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const memberWeekdayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
+  const memberDateFmt = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
   function formatLong(dateStr) {
     return longDateFmt.format(parseDateStr(dateStr));
@@ -3663,13 +3665,15 @@ import jsQR from 'jsqr';
     }
     const rows = visible.map((item) => {
       const status = STATUSES.includes(item.status) ? item.status : 'unmarked';
+      const dateObj = parseDateStr(item.date);
       return `<tr>
-        <td>${escapeHtml(formatLong(item.date))}</td>
+        <td>${escapeHtml(memberWeekdayFmt.format(dateObj))}</td>
+        <td>${escapeHtml(memberDateFmt.format(dateObj))}</td>
         <td><span class="status-pill ${status}">${escapeHtml(STATUS_LABELS[status] || item.status || '')}</span></td>
       </tr>`;
     }).join('');
     els.memberAttendanceList.innerHTML = `<div class="member-table-wrap"><table class="history-table member-table">
-      <thead><tr><th>Date</th><th>Status</th></tr></thead>
+      <thead><tr><th>Day</th><th>Date</th><th>Status</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>`;
   }
