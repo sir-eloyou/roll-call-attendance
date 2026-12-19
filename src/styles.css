@@ -4153,154 +4153,202 @@ h2,
 }
 
 /* ---------- Member attendance calendar ---------- */
-.member-calendar-wrap {
+.member-calendar {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  max-width: 560px;
+  width: 100%;
 }
 
-.member-calendar-legend {
+.mc-header {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px 18px;
-  font-size: 13px;
+  align-items: center;
+  gap: 10px;
+}
+
+.mc-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+}
+
+.mc-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--foreground);
+}
+
+.mc-summary {
+  margin-top: 2px;
+  font-size: 12px;
   color: var(--muted);
 }
 
-.cal-legend-item {
+.mc-nav {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.mc-nav:hover {
+  background: var(--surface-soft, rgba(127, 127, 127, 0.08));
+}
+
+.mc-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mc-weekday {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-bottom: 2px;
+}
+
+.mc-day {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground);
+  background: rgba(127, 127, 127, 0.06);
+}
+
+.mc-day.mc-out {
+  background: transparent;
+}
+
+.mc-day.is-future {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.mc-day.is-present { background: var(--green-soft); }
+.mc-day.is-late { background: var(--amber-soft); }
+.mc-day.is-absent { background: var(--red-soft); }
+
+.mc-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  display: block;
+}
+
+.is-present > .mc-dot { background: var(--green); }
+.is-late > .mc-dot { background: var(--amber); }
+.is-absent > .mc-dot { background: var(--red); }
+
+.mc-day.is-today {
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+
+.mc-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+
+.mc-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.mc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mc-legend-item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.cal-legend-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
+.mc-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
   display: inline-block;
 }
 
-.cal-legend-dot.cal-present { background: var(--green-soft); border: 2px solid var(--green); }
-.cal-legend-dot.cal-late { background: var(--amber-soft); border: 2px solid var(--amber); }
-.cal-legend-dot.cal-absent { background: var(--red-soft); border: 2px solid var(--red); }
+.mc-swatch.is-present { background: var(--green); }
+.mc-swatch.is-late { background: var(--amber); }
+.mc-swatch.is-absent { background: var(--red); }
 
-.member-calendar-nav {
+.mc-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
+  margin-left: auto;
 }
 
-.member-calendar-jump {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+.mc-jump {
+  height: 32px;
+  max-width: 160px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 12px;
 }
 
-.cal-jump-select {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 34px;
-}
-
-.cal-today-btn {
-  height: 34px;
+.mc-today {
+  height: 32px;
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface);
   color: var(--foreground);
-  cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-}
-
-.cal-today-btn:hover {
-  background: var(--surface-soft, var(--surface));
-}
-
-
-
-.cal-nav-btn {
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--foreground);
-  font-size: 18px;
-  line-height: 1;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
-.cal-nav-btn:hover {
-  background: var(--surface-soft, var(--surface));
+.mc-today:hover {
+  background: var(--surface-soft, rgba(127, 127, 127, 0.08));
 }
 
-.member-calendar-month {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px;
-  background: var(--surface);
-}
-
-.member-calendar-title {
-  margin: 0;
-  text-align: center;
-  flex: 1;
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--foreground);
-}
-
-.member-calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-}
-
-.cal-weekday {
-  text-align: center;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding: 4px 0;
-}
-
-.cal-day {
-  aspect-ratio: 1 / 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 600;
-  border-radius: 6px;
-  color: var(--foreground);
-  background: transparent;
-  min-height: 32px;
-}
-
-.cal-day.cal-empty {
-  background: transparent;
-}
-
-.cal-day.cal-present {
-  background: var(--green-soft);
-  color: var(--green);
-}
-
-.cal-day.cal-late {
-  background: var(--amber-soft);
-  color: var(--amber);
-}
-
-.cal-day.cal-absent {
-  background: var(--red-soft);
-  color: var(--red);
+@media (max-width: 420px) {
+  .mc-grid { gap: 4px; }
+  .mc-day { min-height: 34px; border-radius: 7px; }
+  .mc-actions { margin-left: 0; width: 100%; }
+  .mc-jump { flex: 1 1 auto; max-width: none; }
 }
 
 .member-empty {

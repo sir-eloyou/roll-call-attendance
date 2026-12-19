@@ -3876,10 +3876,6 @@ import calendarize from 'calendarize';
       memberCalendarMonth = '';
     }
     const visible = selected ? attendance.filter((item) => item.class_id === selected) : [];
-    if (!visible.length) {
-      els.memberAttendanceList.innerHTML = '<p class="member-empty">No attendance recorded for this class or quorum yet. It will show here after your teacher or leader records your pass.</p>';
-      return;
-    }
     const statusByDate = new Map();
     visible.forEach((item) => {
       const status = STATUSES.includes(item.status) ? item.status : 'unmarked';
@@ -3894,21 +3890,36 @@ import calendarize from 'calendarize';
     const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const weekdayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const weeks = calendarize(new Date(year, month - 1, 1));
+    const todayStr = getTodayStr();
+    const counts = { present: 0, late: 0, absent: 0 };
+    statusByDate.forEach((status, date) => {
+      if (date.startsWith(memberCalendarMonth) && counts[status] !== undefined) counts[status] += 1;
+    });
+    const summaryParts = [];
+    if (counts.present) summaryParts.push(`${counts.present} present`);
+    if (counts.late) summaryParts.push(`${counts.late} late`);
+    if (counts.absent) summaryParts.push(`${counts.absent} absent`);
+    const summary = summaryParts.length ? summaryParts.join(' · ') : 'No records this month';
+
     let cells = '';
     weeks.forEach((week) => {
       week.forEach((day) => {
         if (!day) {
-          cells += '<div class="cal-day cal-empty" aria-hidden="true"></div>';
+          cells += '<div class="mc-day mc-out" aria-hidden="true"></div>';
           return;
         }
         const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const status = statusByDate.get(dateStr);
-        const cls = status ? `cal-day cal-${status}` : 'cal-day';
-        cells += `<div class="${cls}"${status ? ` title="${escapeHtml(STATUS_LABELS[status] || status)}"` : ''}>${day}</div>`;
+        const label = `${monthNames[month - 1]} ${day}${status ? `, ${STATUS_LABELS[status] || status}` : ''}${dateStr === todayStr ? ', today' : ''}`;
+        const classes = ['mc-day'];
+        if (status) classes.push(`is-${status}`);
+        if (dateStr === todayStr) classes.push('is-today');
+        if (!status && dateStr > todayStr) classes.push('is-future');
+        cells += `<div class="${classes.join(' ')}" role="img" aria-label="${escapeHtml(label)}"><span class="mc-num">${day}</span>${status ? '<span class="mc-dot"></span>' : ''}</div>`;
       });
     });
 
-    const jumpMonths = Array.from(new Set(monthKeys.concat(getTodayStr().slice(0, 7)))).sort().reverse();
+    const jumpMonths = Array.from(new Set(monthKeys.concat(todayStr.slice(0, 7)))).sort().reverse();
     const jumpOptions = jumpMonths.map((key) => {
       const [y, m] = key.split('-').map(Number);
       const label = `${monthNames[m - 1]} ${y}`;
@@ -3916,25 +3927,29 @@ import calendarize from 'calendarize';
       return `<option value="${key}"${sel}>${escapeHtml(label)}</option>`;
     }).join('');
 
-    els.memberAttendanceList.innerHTML = `<div class="member-calendar-wrap">
-      <div class="member-calendar-legend">
-        <span class="cal-legend-item"><span class="cal-legend-dot cal-present"></span>Present</span>
-        <span class="cal-legend-item"><span class="cal-legend-dot cal-late"></span>Late</span>
-        <span class="cal-legend-item"><span class="cal-legend-dot cal-absent"></span>Absent</span>
+    els.memberAttendanceList.innerHTML = `<div class="member-calendar">
+      <div class="mc-header">
+        <button type="button" class="mc-nav" id="memberCalPrev" aria-label="Previous month">&#8249;</button>
+        <div class="mc-heading">
+          <div class="mc-title">${escapeHtml(monthNames[month - 1])} ${year}</div>
+          <div class="mc-summary">${escapeHtml(summary)}</div>
+        </div>
+        <button type="button" class="mc-nav" id="memberCalNext" aria-label="Next month">&#8250;</button>
       </div>
-      <div class="member-calendar-nav">
-        <button type="button" class="cal-nav-btn" id="memberCalPrev" aria-label="Previous month">&#8249;</button>
-        <div class="member-calendar-title">${escapeHtml(monthNames[month - 1])} ${year}</div>
-        <button type="button" class="cal-nav-btn" id="memberCalNext" aria-label="Next month">&#8250;</button>
+      <div class="mc-grid">
+        ${weekdayLabels.map((w) => `<div class="mc-weekday">${w}</div>`).join('')}
+        ${cells}
       </div>
-      <div class="member-calendar-jump">
-        <select class="cal-jump-select" id="memberCalJump" aria-label="Jump to month">${jumpOptions}</select>
-        <button type="button" class="cal-today-btn" id="memberCalToday">Today</button>
-      </div>
-      <div class="member-calendar-month">
-        <div class="member-calendar-grid">
-          ${weekdayLabels.map((w) => `<div class="cal-weekday">${w}</div>`).join('')}
-          ${cells}
+      ${statusByDate.size ? '' : '<p class="mc-note">No attendance recorded yet. It will show here after your teacher or leader records your pass.</p>'}
+      <div class="mc-footer">
+        <div class="mc-legend">
+          <span class="mc-legend-item"><span class="mc-swatch is-present"></span>Present</span>
+          <span class="mc-legend-item"><span class="mc-swatch is-late"></span>Late</span>
+          <span class="mc-legend-item"><span class="mc-swatch is-absent"></span>Absent</span>
+        </div>
+        <div class="mc-actions">
+          <select class="mc-jump" id="memberCalJump" aria-label="Jump to month">${jumpOptions}</select>
+          <button type="button" class="mc-today" id="memberCalToday">Today</button>
         </div>
       </div>
     </div>`;
