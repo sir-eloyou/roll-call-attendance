@@ -258,6 +258,7 @@ import jsQR from 'jsqr';
     toastAction: $('toastAction'),
     footerClass: $('footerClass'),
     confirmDialog: $('confirmDialog'),
+    confirmIcon: $('confirmIcon'),
     confirmTitle: $('confirmTitle'),
     confirmMessage: $('confirmMessage'),
     confirmCancel: $('confirmCancel'),
@@ -1590,10 +1591,16 @@ import jsQR from 'jsqr';
     els.toastAction.hidden = true;
   }
 
-  function openConfirm({ title, message, confirmLabel, onConfirm }) {
+  function openConfirm({ title, message, confirmLabel, onConfirm, icon = 'trash' }) {
     els.confirmTitle.textContent = title;
     els.confirmMessage.textContent = message;
     els.confirmOk.textContent = confirmLabel || 'Remove';
+    els.confirmOk.className = `btn ${icon === 'key' ? 'btn-primary' : 'btn-danger'}`;
+    if (els.confirmIcon) {
+      els.confirmIcon.innerHTML = icon === 'key'
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M15 12v2"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>';
+    }
 
     if (typeof els.confirmDialog.showModal === 'function') {
       pendingConfirm = onConfirm;
@@ -3910,10 +3917,45 @@ import jsQR from 'jsqr';
           ${code
             ? `<code>${escapeHtml(formatMemberCode(code))}</code><button class="btn btn-soft btn-copy-code" type="button" data-copy-code="${escapeHtml(code)}" data-copy-name="${escapeHtml(student.name)}">Copy</button>`
             : '<span class="code-pending">Code not loaded yet. Close and reopen.</span>'}
+          ${student.member_id
+            ? `<button class="btn btn-ghost btn-reset-password" type="button" data-reset-password="${escapeHtml(student.member_id)}" data-reset-name="${escapeHtml(student.name)}">Reset password</button>`
+            : ''}
         </div>
       </div>`;
     }).join('');
     if (els.codesCopyAllBtn) els.codesCopyAllBtn.disabled = !students.some((student) => memberCodeForStudent(student));
+  }
+
+  function requestResetMemberPassword(memberId, memberName) {
+    if (!memberId) return;
+    if (!isRemote) {
+      showToast('Password reset needs the online database connection.');
+      return;
+    }
+    openConfirm({
+      title: 'Reset member password?',
+      message: `${memberName} will create a new password the next time they sign in with their access code. Their old password will stop working.`,
+      confirmLabel: 'Reset password',
+      icon: 'key',
+      onConfirm: () => resetMemberPassword(memberId, memberName)
+    });
+  }
+
+  async function resetMemberPassword(memberId, memberName) {
+    try {
+      const data = await rpcRequest('teacher_reset_member_password', { p_member_id: memberId }, { auth: 'teacher' });
+      if (data && data.error) {
+        showToast(data.error);
+        return;
+      }
+      showToast(`Password reset for ${memberName}. They will create a new one at sign in.`);
+    } catch (error) {
+      if (error && error.isAuth) {
+        handleAuthLost();
+        return;
+      }
+      showToast('Could not reset the password. Check your connection and try again.');
+    }
   }
 
   async function copyText(text) {
@@ -5477,6 +5519,11 @@ import jsQR from 'jsqr';
     els.codesDialog.addEventListener('close', () => document.body.classList.remove('modal-open'));
     els.codesCopyAllBtn.addEventListener('click', copyAllMemberCodes);
     els.codesList.addEventListener('click', async (event) => {
+      const resetButton = event.target.closest('[data-reset-password]');
+      if (resetButton) {
+        requestResetMemberPassword(resetButton.dataset.resetPassword, resetButton.dataset.resetName || 'This member');
+        return;
+      }
       const button = event.target.closest('[data-copy-code]');
       if (!button) return;
       try {

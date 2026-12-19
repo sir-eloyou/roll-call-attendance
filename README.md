@@ -88,7 +88,7 @@ The built site is in `dist/`.
 
 1. Sign in as a teacher or leader.
 2. Open **Member codes** to get each member's 8-character access code.
-3. The member opens **Sign in with member access code** and enters the code. On the first visit, the app asks them to create a password.
+3. The member opens **Sign in with member access code** and enters the code. On the first visit, the app asks them to create a password. If a member forgets it, the teacher opens **Member codes** and uses **Reset password**. The member then creates a new password at sign in.
 4. The member sees **My Attendance Pass**, an ID card with one permanent QR code.
 5. The teacher opens **Teacher scan**, picks the class or quorum and meeting date, then scans the member's ID card.
 6. The app records **Present** or **Late**. It rejects wrong-class and already-marked scans.
@@ -100,7 +100,7 @@ The built site is in `dist/`.
 - `member_sessions` stores member portal sessions.
 - The member ID is the permanent QR code. Teacher scan reads it and records attendance.
 - `students.member_id` links class or quorum roster rows to one member record, so copied members share the same code and QR card.
-- Public RPC functions: `member_login`, `member_profile`, `member_update_profile`, and `claim_attendance_by_qr`.
+- Public RPC functions: `member_login`, `member_profile`, `member_update_profile`, `teacher_reset_member_password`, and `claim_attendance_by_qr`.
 
 ---
 
