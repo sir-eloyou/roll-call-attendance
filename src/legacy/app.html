@@ -512,6 +512,20 @@
           </article>
         </section>
         <div class="member-grid">
+          <section class="panel member-profile-panel" aria-labelledby="memberProfileTitle">
+            <button class="profile-photo-btn" id="memberProfilePhotoBtn" type="button" aria-label="View my photo larger" title="View my photo larger">
+              <img class="profile-photo" id="memberProfilePhoto" alt="My profile photo" hidden>
+              <span class="avatar avatar-sky profile-photo-fallback" id="memberProfileInitials" aria-hidden="true">?</span>
+            </button>
+            <div class="member-profile-copy">
+              <p class="eyebrow">My profile</p>
+              <h2 id="memberProfileTitle">Basic information</h2>
+              <p class="member-profile-line"><strong>Name:</strong> <span id="memberProfileName">—</span></p>
+              <p class="member-profile-line"><strong>Username:</strong> <span id="memberProfileUsername">Not set</span></p>
+              <p class="member-profile-line"><strong>Address:</strong> <span id="memberProfileAddress">Not set</span></p>
+            </div>
+            <button class="btn btn-soft member-edit-btn" id="memberEditBtn" type="button">Edit profile</button>
+          </section>
           <section class="panel member-pass-panel" aria-labelledby="memberPassTitle">
             <div class="panel-head">
               <div>
@@ -755,8 +769,53 @@
   <dialog class="modal" id="historyDialog" aria-labelledby="historyDialogTitle">
     <h2 id="historyDialogTitle">Attendance history</h2>
     <p id="historyDialogSub">All recorded days for this member.</p>
+    <div class="member-info-view" id="memberInfoView" hidden></div>
     <div class="history-list" id="memberHistoryList"></div>
     <div class="modal-actions">
       <button class="btn btn-primary" id="historyCloseBtn" type="button">Close</button>
+    </div>
+  </dialog>
+
+  <dialog class="modal member-edit-modal" id="memberEditDialog" aria-labelledby="memberEditTitle">
+    <h2 id="memberEditTitle">Edit my profile</h2>
+    <p>Change your name, username, address, and photo. Your teacher or leader will see these details.</p>
+    <form id="memberEditForm" novalidate>
+      <div class="member-photo-edit">
+        <button class="profile-photo-btn" id="memberEditPhotoBtn" type="button" aria-label="View selected photo larger" title="View selected photo larger">
+          <img class="profile-photo" id="memberEditPhotoPreview" alt="Photo preview" hidden>
+          <span class="avatar avatar-sky profile-photo-fallback" id="memberEditInitials" aria-hidden="true">?</span>
+        </button>
+        <div class="member-photo-actions">
+          <label class="btn btn-soft member-photo-upload" for="memberPhotoInput">Upload photo</label>
+          <input class="sr-only" type="file" id="memberPhotoInput" accept="image/jpeg,image/png,image/webp">
+          <button class="btn btn-ghost" id="memberPhotoRemoveBtn" type="button" hidden>Remove photo</button>
+          <p class="bulk-hint">JPEG, PNG, or WebP. The app makes a small copy that loads fast. Tap the photo to see it larger.</p>
+        </div>
+      </div>
+      <div class="field" id="memberEditNameField">
+        <label for="memberEditName">Full name</label>
+        <input type="text" id="memberEditName" maxlength="60" autocomplete="name" autocapitalize="words" placeholder="e.g. Maya Chen">
+      </div>
+      <div class="field" id="memberEditUsernameField">
+        <label for="memberEditUsername">Username <span class="optional">Optional</span></label>
+        <input type="text" id="memberEditUsername" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. maya.chen">
+      </div>
+      <div class="field" id="memberEditAddressField">
+        <label for="memberEditAddress">Address <span class="optional">Optional</span></label>
+        <textarea id="memberEditAddress" rows="2" maxlength="300" autocomplete="street-address" placeholder="Home or mailing address"></textarea>
+      </div>
+      <p class="form-error" id="memberEditError" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button class="btn btn-soft" id="memberEditCancel" type="button">Cancel</button>
+        <button class="btn btn-primary" id="memberEditSubmit" type="submit">Save profile</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal photo-modal" id="photoDialog" aria-labelledby="photoDialogCaption">
+    <img class="photo-modal-img" id="photoDialogImg" alt="Member photo">
+    <p class="photo-modal-caption" id="photoDialogCaption"></p>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="photoDialogClose" type="button">Close</button>
     </div>
   </dialog>

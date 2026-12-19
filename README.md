@@ -23,6 +23,8 @@
 | 🎟️ | Member access codes for each member. Teachers can copy codes one by one or all at once. |
 | 🙋 | Member sign in with an access code. |
 | 📱 | Member profile with classes or quorums, attendance summary, and attendance history. |
+| ✏️ | Members can edit their name, username, address, and upload a photo. |
+| 🖼️ | Teachers see member photos in the roll and can tap a photo or avatar to view member info and a larger photo. |
 | 🔄 | Dynamic member pass QR that refreshes every 25 seconds and expires after 45 seconds. |
 | 📷 | Teacher Scan with camera scanner. Checks class membership, pass expiry, one-time use, and duplicate marks. |
 | ✅ | Mark **Present**, **Late**, or **Absent** for each meeting. |
@@ -91,7 +93,8 @@ The built site is in `dist/`.
 
 **Supabase setup**
 
-- `members` stores member names and access codes.
+- `members` stores member names, access codes, username, address, and a small profile photo.
+- Members update their own profile with the `member_update_profile` RPC using their member session.
 - `member_sessions` stores member portal sessions.
 - `attendance_qr_tokens` stores short-lived, one-time passes.
 - `students.member_id` links class or quorum roster rows to one member record, so copied members share the same code and pass.

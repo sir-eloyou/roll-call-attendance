@@ -152,6 +152,34 @@ import jsQR from 'jsqr';
     memberQrError: $('memberQrError'),
     memberClassList: $('memberClassList'),
     memberAttendanceList: $('memberAttendanceList'),
+    memberProfilePhotoBtn: $('memberProfilePhotoBtn'),
+    memberProfilePhoto: $('memberProfilePhoto'),
+    memberProfileInitials: $('memberProfileInitials'),
+    memberProfileName: $('memberProfileName'),
+    memberProfileUsername: $('memberProfileUsername'),
+    memberProfileAddress: $('memberProfileAddress'),
+    memberEditBtn: $('memberEditBtn'),
+    memberEditDialog: $('memberEditDialog'),
+    memberEditForm: $('memberEditForm'),
+    memberEditPhotoBtn: $('memberEditPhotoBtn'),
+    memberEditPhotoPreview: $('memberEditPhotoPreview'),
+    memberEditInitials: $('memberEditInitials'),
+    memberPhotoInput: $('memberPhotoInput'),
+    memberPhotoRemoveBtn: $('memberPhotoRemoveBtn'),
+    memberEditName: $('memberEditName'),
+    memberEditUsername: $('memberEditUsername'),
+    memberEditAddress: $('memberEditAddress'),
+    memberEditNameField: $('memberEditNameField'),
+    memberEditUsernameField: $('memberEditUsernameField'),
+    memberEditAddressField: $('memberEditAddressField'),
+    memberEditError: $('memberEditError'),
+    memberEditCancel: $('memberEditCancel'),
+    memberEditSubmit: $('memberEditSubmit'),
+    memberInfoView: $('memberInfoView'),
+    photoDialog: $('photoDialog'),
+    photoDialogImg: $('photoDialogImg'),
+    photoDialogCaption: $('photoDialogCaption'),
+    photoDialogClose: $('photoDialogClose'),
     classBar: $('classBar'),
     classSelect: $('classSelect'),
     newClassBtn: $('newClassBtn'),
@@ -401,6 +429,9 @@ import jsQR from 'jsqr';
   let memberQrTimer = null;
   let memberPollTimer = null;
   let memberQrBusy = false;
+  let memberEditPhotoData = '';
+  let memberEditPhotoTouched = false;
+  let memberProfileBusy = false;
 
   // Teacher scanner state.
   let scanStream = null;
@@ -1182,7 +1213,7 @@ import jsQR from 'jsqr';
       apiRequest('students?select=id,name,roll,note,class_id,member_id,created_at&order=created_at.asc,id.asc'),
       apiRequest('attendance?select=attendance_date,student_id,status'),
       apiRequest('day_notes?select=class_id,note_date,note'),
-      apiRequest('members?select=id,name,access_code&order=created_at.asc')
+      apiRequest('members?select=id,name,access_code,username,address,photo_url&order=created_at.asc')
     ]);
 
     let classes = (Array.isArray(classRows) ? classRows : []).map((row) => ({
@@ -1218,7 +1249,10 @@ import jsQR from 'jsqr';
       .map((row) => ({
         id: row.id,
         name: row.name || '',
-        access_code: row.access_code
+        access_code: row.access_code,
+        username: row.username || '',
+        address: row.address || '',
+        photo: row.photo_url || ''
       }));
 
     const validIds = new Set(students.map((student) => student.id));
@@ -1287,12 +1321,108 @@ import jsQR from 'jsqr';
   }
 
   function getInitials(name) {
-    const parts = name.trim().split(/\s+/).filter(Boolean);
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return '?';
     if (parts.length === 1) return Array.from(parts[0]).slice(0, 2).join('').toUpperCase();
     const first = Array.from(parts[0])[0];
     const last = Array.from(parts[parts.length - 1])[0];
     return `${first}${last}`.toUpperCase();
+  }
+
+  function isSafePhoto(value) {
+    return typeof value === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value);
+  }
+
+  function memberRecordForStudent(student) {
+    if (!student || !student.member_id) return null;
+    return state.members.find((item) => item.id === student.member_id) || null;
+  }
+
+  function studentPhoto(student) {
+    const member = memberRecordForStudent(student);
+    return member && isSafePhoto(member.photo) ? member.photo : '';
+  }
+
+  function avatarInnerHtml(name, photo) {
+    if (isSafePhoto(photo)) {
+      return `<img class="avatar-img" src="${escapeHtml(photo)}" alt="">`;
+    }
+    return escapeHtml(getInitials(name));
+  }
+
+  function syncModalOpenClass() {
+    const hasOpen = Array.from(document.querySelectorAll('dialog[open]')).length > 0;
+    document.body.classList.toggle('modal-open', hasOpen);
+  }
+
+  function closeDialogIfOpen(dialog) {
+    if (dialog && dialog.open && typeof dialog.close === 'function') dialog.close();
+  }
+
+  function openPhotoDialog(src, caption) {
+    if (!els.photoDialog || !isSafePhoto(src)) return;
+    els.photoDialogImg.src = src;
+    const text = String(caption || '').trim();
+    if (els.photoDialogCaption) {
+      els.photoDialogCaption.textContent = text;
+      els.photoDialogCaption.hidden = !text;
+    }
+    if (els.photoDialogImg) els.photoDialogImg.alt = text ? `Photo of ${text}` : 'Member photo';
+    if (typeof els.photoDialog.showModal === 'function') {
+      els.photoDialog.showModal();
+      document.body.classList.add('modal-open');
+    }
+  }
+
+  // Read a photo file and shrink it to a small JPEG data URL so it loads fast.
+  function resizeImageFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) {
+        reject(new Error('Choose a photo first.'));
+        return;
+      }
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type || '')) {
+        reject(new Error('Choose a JPEG, PNG, or WebP photo.'));
+        return;
+      }
+      if (file.size > 12 * 1024 * 1024) {
+        reject(new Error('That photo is too large. Choose one under 12 MB.'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read that photo. Try another one.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Could not open that photo. Try another one.'));
+        img.onload = () => {
+          const maxSide = 480;
+          const sourceWidth = img.naturalWidth || img.width;
+          const sourceHeight = img.naturalHeight || img.height;
+          const scale = Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight, 1));
+          const width = Math.max(1, Math.round(sourceWidth * scale));
+          const height = Math.max(1, Math.round(sourceHeight * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('Could not prepare that photo.'));
+            return;
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
+          const data = canvas.toDataURL('image/jpeg', 0.82);
+          if (!isSafePhoto(data) || data.length > 650000) {
+            reject(new Error('Photo is too large. Choose a smaller image.'));
+            return;
+          }
+          resolve(data);
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   function activeClass() {
@@ -1523,10 +1653,11 @@ import jsQR from 'jsqr';
       }).join('');
 
       const isSelected = selectionMode && selectedStudentIds.has(student.id);
+      const photo = studentPhoto(student);
       return `<li class="student-row${isSelected ? ' is-selected' : ''}" data-id="${escapeHtml(student.id)}" data-status="${status}">
         <div class="student-top">
           <input type="checkbox" class="row-check" data-action="select" aria-label="Select ${escapeHtml(student.name)}"${isSelected ? ' checked' : ''}>
-          <span class="avatar avatar-${avatarTone(student.name)}" aria-hidden="true">${escapeHtml(getInitials(student.name))}</span>
+          <button type="button" class="avatar avatar-${avatarTone(student.name)}${photo ? ' has-photo' : ''}" data-action="profile" aria-label="View ${escapeHtml(student.name)} photo and info" title="View member photo and info">${avatarInnerHtml(student.name, photo)}</button>
           <div class="student-text">
             <p class="student-name">${escapeHtml(student.name)}</p>
             <p class="student-meta">${rollMarkup}<span class="meta-status">${STATUS_LABELS[status]}</span></p>
@@ -2645,6 +2776,33 @@ import jsQR from 'jsqr';
     const student = state.students.find((item) => item.id === studentId);
     if (!student) return;
     if (els.historyDialogSub) els.historyDialogSub.textContent = `All recorded days for ${student.name}.`;
+
+    const member = memberRecordForStudent(student);
+    const username = member && member.username ? member.username : '';
+    const address = member && member.address ? member.address : '';
+    const photo = studentPhoto(student);
+    if (els.memberInfoView) {
+      const infoRows = [
+        username ? `<div class="member-info-row"><span>Username</span><strong>@${escapeHtml(username)}</strong></div>` : '',
+        address ? `<div class="member-info-row"><span>Address</span><strong>${escapeHtml(address)}</strong></div>` : '',
+        student.roll ? `<div class="member-info-row"><span>Roll number</span><strong>${escapeHtml(student.roll)}</strong></div>` : '',
+        student.note ? `<div class="member-info-row"><span>Note</span><strong>${escapeHtml(student.note)}</strong></div>` : ''
+      ].join('');
+      els.memberInfoView.innerHTML = `
+        <div class="member-info-head">
+          ${photo
+            ? `<button type="button" class="profile-photo-btn member-info-photo" data-action="open-photo" data-photo-name="${escapeHtml(student.name)}" aria-label="View ${escapeHtml(student.name)} photo larger" title="View photo larger"><img class="profile-photo" src="${escapeHtml(photo)}" alt="Photo of ${escapeHtml(student.name)}"></button>`
+            : `<span class="avatar avatar-${avatarTone(student.name)} profile-photo-fallback member-info-photo" aria-hidden="true">${escapeHtml(getInitials(student.name))}</span>`}
+          <div class="member-info-copy">
+            <strong class="member-info-name">${escapeHtml(student.name)}</strong>
+            <span class="member-info-username">${username ? `@${escapeHtml(username)}` : 'No username yet'}</span>
+            <span class="member-info-hint">${photo ? 'Tap the photo to see it larger.' : 'No photo uploaded yet.'}</span>
+          </div>
+        </div>
+        ${infoRows ? `<div class="member-info-rows">${infoRows}</div>` : ''}
+      `;
+      els.memberInfoView.hidden = false;
+    }
     const dates = Object.keys(state.records || {})
       .filter((date) => state.records[date] && STATUSES.includes(state.records[date][studentId]))
       .sort()
@@ -3280,6 +3438,11 @@ import jsQR from 'jsqr';
     memberQrExpiresAt = 0;
     memberQrRefreshAt = 0;
     memberQrBusy = false;
+    memberEditPhotoData = '';
+    memberEditPhotoTouched = false;
+    memberProfileBusy = false;
+    closeDialogIfOpen(els.memberEditDialog);
+    closeDialogIfOpen(els.photoDialog);
     if (els.memberQrCanvas) {
       const ctx = els.memberQrCanvas.getContext('2d');
       if (ctx) ctx.clearRect(0, 0, els.memberQrCanvas.width, els.memberQrCanvas.height);
@@ -3330,8 +3493,31 @@ import jsQR from 'jsqr';
     if (!els.memberPortal || !memberProfileData) return;
     const member = memberProfileData.member || {};
     const name = member.name || 'Member';
+    const username = member.username || '';
+    const address = member.address || '';
+    const photo = isSafePhoto(member.photo) ? member.photo : '';
     if (els.memberPortalName) els.memberPortalName.textContent = name;
     if (els.memberGreeting) els.memberGreeting.textContent = `Welcome, ${name}`;
+
+    if (els.memberProfileName) els.memberProfileName.textContent = name;
+    if (els.memberProfileUsername) els.memberProfileUsername.textContent = username ? `@${username}` : 'Not set';
+    if (els.memberProfileAddress) els.memberProfileAddress.textContent = address || 'Not set';
+    if (els.memberProfilePhoto && els.memberProfileInitials) {
+      if (photo) {
+        els.memberProfilePhoto.src = photo;
+        els.memberProfilePhoto.hidden = false;
+        els.memberProfileInitials.hidden = true;
+      } else {
+        els.memberProfilePhoto.removeAttribute('src');
+        els.memberProfilePhoto.hidden = true;
+        els.memberProfileInitials.hidden = false;
+        els.memberProfileInitials.textContent = getInitials(name);
+      }
+    }
+    if (els.memberProfilePhotoBtn) {
+      els.memberProfilePhotoBtn.disabled = !photo;
+      els.memberProfilePhotoBtn.title = photo ? 'View my photo larger' : 'No photo yet. Use Edit profile to add one.';
+    }
 
     const summary = memberProfileData.summary || {};
     if (els.memberStatPresent) els.memberStatPresent.textContent = String(Number(summary.present) || 0);
@@ -3370,6 +3556,164 @@ import jsQR from 'jsqr';
           <tbody>${rows}</tbody>
         </table></div>`;
       }
+    }
+  }
+
+  /* ---------- Member profile editing ---------- */
+
+  function clearMemberEditError() {
+    if (els.memberEditError) {
+      els.memberEditError.hidden = true;
+      els.memberEditError.textContent = '';
+    }
+    [els.memberEditNameField, els.memberEditUsernameField, els.memberEditAddressField].forEach((field) => {
+      if (field) field.classList.remove('has-error');
+    });
+    [els.memberEditName, els.memberEditUsername, els.memberEditAddress].forEach((input) => {
+      if (input) input.removeAttribute('aria-invalid');
+    });
+  }
+
+  function showMemberEditError(message, fieldName) {
+    clearMemberEditError();
+    if (els.memberEditError) {
+      els.memberEditError.textContent = message;
+      els.memberEditError.hidden = false;
+    }
+    const map = {
+      name: [els.memberEditNameField, els.memberEditName],
+      username: [els.memberEditUsernameField, els.memberEditUsername],
+      address: [els.memberEditAddressField, els.memberEditAddress]
+    };
+    const pair = map[fieldName];
+    if (pair && pair[0] && pair[1]) {
+      pair[0].classList.add('has-error');
+      pair[1].setAttribute('aria-invalid', 'true');
+      pair[1].focus();
+    }
+  }
+
+  function renderMemberEditPhoto() {
+    const show = isSafePhoto(memberEditPhotoData);
+    if (els.memberEditPhotoPreview) {
+      if (show) {
+        els.memberEditPhotoPreview.src = memberEditPhotoData;
+        els.memberEditPhotoPreview.hidden = false;
+      } else {
+        els.memberEditPhotoPreview.removeAttribute('src');
+        els.memberEditPhotoPreview.hidden = true;
+      }
+    }
+    if (els.memberEditInitials) {
+      els.memberEditInitials.hidden = show;
+      els.memberEditInitials.textContent = getInitials(els.memberEditName ? els.memberEditName.value : '');
+    }
+    if (els.memberEditPhotoBtn) {
+      els.memberEditPhotoBtn.disabled = !show;
+      els.memberEditPhotoBtn.title = show ? 'View selected photo larger' : 'Upload a photo to see it here.';
+    }
+    if (els.memberPhotoRemoveBtn) els.memberPhotoRemoveBtn.hidden = !show;
+  }
+
+  function closeMemberEditDialog() {
+    closeDialogIfOpen(els.memberEditDialog);
+  }
+
+  function openMemberEditDialog() {
+    if (!memberProfileData || !els.memberEditDialog) return;
+    const member = memberProfileData.member || {};
+    memberEditPhotoData = isSafePhoto(member.photo) ? member.photo : '';
+    memberEditPhotoTouched = false;
+    clearMemberEditError();
+    if (els.memberEditName) els.memberEditName.value = member.name || '';
+    if (els.memberEditUsername) els.memberEditUsername.value = member.username || '';
+    if (els.memberEditAddress) els.memberEditAddress.value = member.address || '';
+    if (els.memberPhotoInput) els.memberPhotoInput.value = '';
+    renderMemberEditPhoto();
+    if (typeof els.memberEditDialog.showModal === 'function') {
+      els.memberEditDialog.showModal();
+      document.body.classList.add('modal-open');
+      setTimeout(() => { if (els.memberEditName) els.memberEditName.focus(); }, 40);
+    }
+  }
+
+  async function handleMemberPhotoPick() {
+    if (!els.memberPhotoInput) return;
+    const file = els.memberPhotoInput.files && els.memberPhotoInput.files[0];
+    if (!file) return;
+    clearMemberEditError();
+    try {
+      const data = await resizeImageFile(file);
+      memberEditPhotoData = data;
+      memberEditPhotoTouched = true;
+      renderMemberEditPhoto();
+    } catch (error) {
+      els.memberPhotoInput.value = '';
+      showMemberEditError((error && error.message) || 'Could not use that photo. Try another one.');
+    }
+  }
+
+  async function saveMemberEdit(event) {
+    if (event) event.preventDefault();
+    if (memberProfileBusy || !memberSession || !memberProfileData) return;
+    const member = memberProfileData.member || {};
+    const name = (els.memberEditName ? els.memberEditName.value : '').trim().replace(/\s+/g, ' ');
+    const username = (els.memberEditUsername ? els.memberEditUsername.value : '').trim().toLowerCase();
+    const address = (els.memberEditAddress ? els.memberEditAddress.value : '').trim();
+    clearMemberEditError();
+
+    if (!name) {
+      showMemberEditError('Enter your full name.', 'name');
+      return;
+    }
+    if (name.length > 60) {
+      showMemberEditError('Name must be 60 characters or less.', 'name');
+      return;
+    }
+    if (username && !/^[a-z0-9._-]{3,30}$/.test(username)) {
+      showMemberEditError('Username must be 3 to 30 characters using letters, numbers, dots, dashes, or underscores.', 'username');
+      return;
+    }
+    if (address.length > 300) {
+      showMemberEditError('Address must be 300 characters or less.', 'address');
+      return;
+    }
+
+    const updates = { name, username, address };
+    if (memberEditPhotoTouched) updates.photo = memberEditPhotoData || '';
+    const unchanged =
+      name === (member.name || '') &&
+      username === (member.username || '') &&
+      address === (member.address || '') &&
+      !memberEditPhotoTouched;
+    if (unchanged) {
+      closeMemberEditDialog();
+      return;
+    }
+
+    memberProfileBusy = true;
+    if (els.memberEditSubmit) els.memberEditSubmit.disabled = true;
+    try {
+      const data = await rpcRequest('member_update_profile', { p_token: memberSession.token, p_updates: updates });
+      if (!data || data.error || !data.member) {
+        const message = (data && data.error) || 'Could not save your profile. Try again.';
+        if (/expired|missing|sign in/i.test(message)) {
+          closeMemberEditDialog();
+          memberSignOut(message);
+          return;
+        }
+        showMemberEditError(message);
+        return;
+      }
+      memberProfileData.member = Object.assign({}, memberProfileData.member, data.member);
+      closeMemberEditDialog();
+      renderMemberPortal();
+      showToast('Profile saved.');
+    } catch (error) {
+      showMemberEditError((error && error.message) || 'Could not save your profile. Check your connection and try again.');
+    } finally {
+      memberProfileBusy = false;
+      if (els.memberEditSubmit) els.memberEditSubmit.disabled = false;
     }
   }
 
@@ -4762,6 +5106,67 @@ import jsQR from 'jsqr';
     if (els.memberSignOutBtn) els.memberSignOutBtn.addEventListener('click', () => memberSignOut('You signed out.'));
     if (els.memberQrRefreshBtn) els.memberQrRefreshBtn.addEventListener('click', () => issueMemberQr());
 
+    if (els.memberEditBtn) els.memberEditBtn.addEventListener('click', openMemberEditDialog);
+    if (els.memberProfilePhotoBtn) {
+      els.memberProfilePhotoBtn.addEventListener('click', () => {
+        const member = (memberProfileData && memberProfileData.member) || {};
+        if (isSafePhoto(member.photo)) openPhotoDialog(member.photo, member.name || 'Member');
+      });
+    }
+    if (els.memberEditPhotoBtn) {
+      els.memberEditPhotoBtn.addEventListener('click', () => {
+        if (isSafePhoto(memberEditPhotoData)) openPhotoDialog(memberEditPhotoData, 'Photo preview');
+      });
+    }
+    if (els.memberEditForm) els.memberEditForm.addEventListener('submit', saveMemberEdit);
+    if (els.memberEditCancel) els.memberEditCancel.addEventListener('click', closeMemberEditDialog);
+    if (els.memberPhotoInput) els.memberPhotoInput.addEventListener('change', handleMemberPhotoPick);
+    if (els.memberPhotoRemoveBtn) {
+      els.memberPhotoRemoveBtn.addEventListener('click', () => {
+        memberEditPhotoData = '';
+        memberEditPhotoTouched = true;
+        if (els.memberPhotoInput) els.memberPhotoInput.value = '';
+        clearMemberEditError();
+        renderMemberEditPhoto();
+      });
+    }
+    if (els.memberEditName) {
+      els.memberEditName.addEventListener('input', () => {
+        clearMemberEditError();
+        renderMemberEditPhoto();
+      });
+    }
+    [els.memberEditUsername, els.memberEditAddress].forEach((input) => {
+      if (input) input.addEventListener('input', clearMemberEditError);
+    });
+    if (els.memberEditDialog) {
+      els.memberEditDialog.addEventListener('close', () => {
+        memberEditPhotoData = '';
+        memberEditPhotoTouched = false;
+        clearMemberEditError();
+        if (els.memberEditSubmit) els.memberEditSubmit.disabled = false;
+        syncModalOpenClass();
+      });
+    }
+    if (els.memberInfoView) {
+      els.memberInfoView.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-action="open-photo"]');
+        if (!button) return;
+        const img = button.querySelector('img');
+        if (img) openPhotoDialog(img.src, button.dataset.photoName || '');
+      });
+    }
+    if (els.photoDialogClose) els.photoDialogClose.addEventListener('click', () => closeDialogIfOpen(els.photoDialog));
+    if (els.photoDialog) {
+      els.photoDialog.addEventListener('click', (event) => {
+        if (event.target === els.photoDialog) closeDialogIfOpen(els.photoDialog);
+      });
+      els.photoDialog.addEventListener('close', () => {
+        if (els.photoDialogImg) els.photoDialogImg.removeAttribute('src');
+        syncModalOpenClass();
+      });
+    }
+
     els.editForm.addEventListener('submit', saveStudentEdit);
     els.editCancel.addEventListener('click', () => els.editDialog.close());
     els.editName.addEventListener('input', clearEditError);
@@ -4885,6 +5290,11 @@ import jsQR from 'jsqr';
         return;
       }
 
+      if (event.target.closest('[data-action="profile"]')) {
+        openMemberHistory(row.dataset.id);
+        return;
+      }
+
       if (event.target.closest('[data-action="history"]')) {
         openMemberHistory(row.dataset.id);
         return;
@@ -4909,6 +5319,12 @@ import jsQR from 'jsqr';
     if (els.historyCloseBtn) els.historyCloseBtn.addEventListener('click', () => {
       if (typeof els.historyDialog.close === 'function') els.historyDialog.close();
     });
+    if (els.historyDialog) {
+      els.historyDialog.addEventListener('click', (event) => {
+        if (event.target === els.historyDialog) closeDialogIfOpen(els.historyDialog);
+      });
+      els.historyDialog.addEventListener('close', syncModalOpenClass);
+    }
 
     if (els.dayNote) {
       let dayNoteTimer = null;
