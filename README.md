@@ -21,7 +21,7 @@
 | 📋 | Copy members from an existing class or quorum when creating a new one. Attendance starts fresh. |
 | 👥 | Add members one by one or in bulk. |
 | 🎟️ | Member access codes for each member. Teachers can copy codes one by one or all at once. |
-| 🙋 | Member sign in with an access code. |
+| 🙋 | Member sign in with an access code and a password. The first visit asks them to create the password. |
 | 📱 | Member profile with classes or quorums, attendance summary, and attendance history. |
 | ✏️ | Members can edit their name, username, address, and upload a photo. |
 | 🖼️ | Teachers see member photos in the roll and can tap a photo or avatar to view member info and a larger photo. |
@@ -87,14 +87,14 @@ The built site is in `dist/`.
 
 1. Sign in as a teacher or leader.
 2. Open **Member codes** to get each member's 8-character access code.
-3. The member opens **Sign in with member access code** and enters the code.
+3. The member opens **Sign in with member access code** and enters the code. On the first visit, the app asks them to create a password.
 4. The member sees **My Attendance Pass**, an ID card with one permanent QR code.
 5. The teacher opens **Teacher scan**, picks the class or quorum and meeting date, then scans the member's ID card.
 6. The app records **Present** or **Late**. It rejects wrong-class and already-marked scans.
 
 **Supabase setup**
 
-- `members` stores member names, access codes, username, address, and a small profile photo.
+- `members` stores member names, access codes, password hashes, username, address, and a small profile photo.
 - Members update their own profile with the `member_update_profile` RPC using their member session.
 - `member_sessions` stores member portal sessions.
 - The member ID is the permanent QR code. Teacher scan reads it and records attendance.

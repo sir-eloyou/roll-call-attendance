@@ -86,7 +86,7 @@ import jsQR from 'jsqr';
     member: {
       eyebrow: 'Member access',
       title: 'Open your attendance record',
-      lede: 'Enter the member access code from your teacher or leader.',
+      lede: 'Enter your access code. On your first visit, you will create a password.',
       submit: 'Open my record',
       toggle: 'Teacher or leader?',
       toggleLabel: 'Sign in with email',
@@ -402,6 +402,8 @@ import jsQR from 'jsqr';
   let currentUser = null;
   let authMode = 'signin';
   let authBusy = false;
+  let memberNeedsPassword = false;
+  let memberAwaitingPassword = false;
   let oauthBusy = false;
   let refreshPromise = null;
   let state = emptyState();
@@ -3494,10 +3496,15 @@ import jsQR from 'jsqr';
     showAuth('signin', message || 'You signed out.');
   }
 
-  async function loginMember(rawCode) {
+  async function loginMember(rawCode, password) {
     const code = String(rawCode || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
     if (code.length !== 8) throw new Error('Enter your 8-character member access code.');
-    const data = await rpcRequest('member_login', { p_code: code });
+    const data = await rpcRequest('member_login', { p_code: code, p_password: password || '' });
+    if (data && !data.session_token && data.code === 'password_required') return 'password_required';
+    if (data && !data.session_token && data.needs_password) {
+      if (data.error) throw new Error(data.error);
+      return 'needs_password';
+    }
     if (!data || data.error || !data.session_token) {
       throw new Error((data && data.error) || 'Could not open your member record. Try again.');
     }
@@ -3508,6 +3515,7 @@ import jsQR from 'jsqr';
       // The session stays in memory.
     }
     await enterMemberPortal();
+    return 'ok';
   }
 
   async function loadMemberProfile(silent = false) {
@@ -4165,6 +4173,10 @@ import jsQR from 'jsqr';
 
   function applyAuthMode(mode) {
     authMode = mode === 'signup' ? 'signup' : mode === 'reset' ? 'reset' : mode === 'member' ? 'member' : 'signin';
+    if (authMode !== 'member') {
+      memberNeedsPassword = false;
+      memberAwaitingPassword = false;
+    }
     const isReset = authMode === 'reset';
     const isMember = authMode === 'member';
     setPasswordVisible(false);
@@ -4191,7 +4203,51 @@ import jsQR from 'jsqr';
     if (els.authMemberField) els.authMemberField.classList.remove('has-error');
   }
 
+  function applyMemberPasswordPrompt() {
+    memberAwaitingPassword = true;
+    memberNeedsPassword = false;
+    els.authPasswordField.hidden = false;
+    els.authConfirmField.hidden = true;
+    els.authPasswordLabel.textContent = 'Password';
+    els.authPassword.placeholder = 'Enter your password';
+    els.authPassword.setAttribute('autocomplete', 'current-password');
+    setAuthError('');
+    setAuthMessage('Enter your password to continue.');
+    setTimeout(() => {
+      try {
+        els.authPassword.focus({ preventScroll: true });
+      } catch (error) {
+        // Focus is optional.
+      }
+    }, 60);
+  }
+
+  function applyMemberPasswordSetup() {
+    memberNeedsPassword = true;
+    memberAwaitingPassword = false;
+    els.authEyebrow.textContent = 'First visit';
+    els.authTitle.textContent = 'Create your password';
+    els.authLede.textContent = 'Choose a password for your member record. You will use it with your access code next time.';
+    els.authSubmit.textContent = 'Save password and sign in';
+    els.authPasswordField.hidden = false;
+    els.authConfirmField.hidden = false;
+    els.authPasswordLabel.textContent = 'Create a password';
+    els.authPassword.placeholder = 'At least 6 characters';
+    els.authPassword.setAttribute('autocomplete', 'new-password');
+    setAuthError('');
+    setAuthMessage('First time here? Create a password for your account.');
+    setTimeout(() => {
+      try {
+        els.authPassword.focus({ preventScroll: true });
+      } catch (error) {
+        // Focus is optional.
+      }
+    }, 60);
+  }
+
   function showAuth(mode, message) {
+    memberNeedsPassword = false;
+    memberAwaitingPassword = false;
     appPage.hidden = true;
     classBar.hidden = true;
     if (els.memberPortal) els.memberPortal.hidden = true;
@@ -4217,6 +4273,8 @@ import jsQR from 'jsqr';
 
     if (authMode === 'member') {
       const code = els.authMemberCode ? els.authMemberCode.value.trim() : '';
+      const password = els.authPassword ? els.authPassword.value : '';
+      const confirm = els.authConfirm ? els.authConfirm.value : '';
       setAuthError('');
       setAuthMessage('');
       if (!code) {
@@ -4225,20 +4283,66 @@ import jsQR from 'jsqr';
         if (els.authMemberCode) els.authMemberCode.focus();
         return;
       }
+      if (memberNeedsPassword) {
+        if (!password) {
+          setAuthError('Create a password for your account.');
+          if (els.authPassword) els.authPassword.focus();
+          return;
+        }
+        if (password.length < 6) {
+          setAuthError('Use at least 6 characters for your password.');
+          if (els.authPassword) els.authPassword.focus();
+          return;
+        }
+        if (password !== confirm) {
+          setAuthError('The passwords do not match.');
+          if (els.authConfirm) els.authConfirm.focus();
+          return;
+        }
+      } else if (memberAwaitingPassword && !password) {
+        setAuthError('Enter your password.');
+        if (els.authPassword) els.authPassword.focus();
+        return;
+      }
       authBusy = true;
       els.authSubmit.disabled = true;
-      els.authSubmit.textContent = 'Opening your record…';
+      els.authSubmit.textContent = memberNeedsPassword ? 'Saving your password…' : 'Opening your record…';
       try {
-        await loginMember(code);
+        const result = await loginMember(code, memberNeedsPassword || memberAwaitingPassword ? password : '');
+        if (result === 'needs_password') {
+          applyMemberPasswordSetup();
+          if (els.authPassword) els.authPassword.value = '';
+          if (els.authConfirm) els.authConfirm.value = '';
+          return;
+        }
+        if (result === 'password_required') {
+          applyMemberPasswordPrompt();
+          if (els.authPassword) els.authPassword.value = '';
+          return;
+        }
+        memberNeedsPassword = false;
+        memberAwaitingPassword = false;
         if (els.authMemberCode) els.authMemberCode.value = '';
+        if (els.authPassword) els.authPassword.value = '';
+        if (els.authConfirm) els.authConfirm.value = '';
       } catch (error) {
         setAuthError((error && error.message) || 'Could not open your member record. Try again.');
-        if (els.authMemberField) els.authMemberField.classList.add('has-error');
-        if (els.authMemberCode) els.authMemberCode.focus();
+        if (memberNeedsPassword) {
+          if (els.authPassword) els.authPassword.focus();
+        } else if (memberAwaitingPassword) {
+          if (els.authPassword) els.authPassword.focus();
+        } else {
+          if (els.authMemberField) els.authMemberField.classList.add('has-error');
+          if (els.authMemberCode) els.authMemberCode.focus();
+        }
       } finally {
         authBusy = false;
         els.authSubmit.disabled = false;
-        if (!els.authScreen.hidden) els.authSubmit.textContent = AUTH_COPY[authMode].submit;
+        if (!els.authScreen.hidden) {
+          els.authSubmit.textContent = memberNeedsPassword
+            ? 'Save password and sign in'
+            : AUTH_COPY.member.submit;
+        }
       }
       return;
     }
@@ -5090,6 +5194,8 @@ import jsQR from 'jsqr';
       els.authMemberBtn.addEventListener('click', () => {
         setAuthError('');
         setAuthMessage('');
+        memberNeedsPassword = false;
+        memberAwaitingPassword = false;
         els.authForm.reset();
         applyAuthMode('member');
         if (els.authMemberCode) els.authMemberCode.focus();
@@ -5099,6 +5205,14 @@ import jsQR from 'jsqr';
       els.authMemberCode.addEventListener('input', () => {
         setAuthError('');
         if (els.authMemberField) els.authMemberField.classList.remove('has-error');
+        if (memberNeedsPassword || memberAwaitingPassword) {
+          memberNeedsPassword = false;
+          memberAwaitingPassword = false;
+          els.authPassword.value = '';
+          els.authConfirm.value = '';
+          applyAuthMode('member');
+          if (els.authMemberCode) els.authMemberCode.focus();
+        }
       });
     }
     els.authEmail.addEventListener('input', () => setAuthError(''));
