@@ -434,7 +434,7 @@
     <div class="codes-head">
       <p class="export-eyebrow">Member access</p>
       <h2 id="codesDialogTitle">Member codes</h2>
-      <p id="codesDialogSub">Give each member their code. They use it to open their attendance record and dynamic pass.</p>
+      <p id="codesDialogSub">Give each member their code. They use it to open their attendance record and QR ID card.</p>
     </div>
     <div class="codes-list" id="codesList"></div>
     <div class="modal-actions">
@@ -485,7 +485,7 @@
           <button class="btn btn-primary" id="scanStartBtn" type="button">Start camera</button>
           <button class="btn btn-soft" id="scanStopBtn" type="button" hidden>Stop camera</button>
         </div>
-        <p class="scan-hint">Passes refresh every 25 seconds. Ask the member to keep their profile open.</p>
+        <p class="scan-hint">Each member has one permanent QR code. Scan it from their ID card.</p>
       </div>
     </div>
     <p class="form-error" id="scanError" role="alert" hidden></p>
@@ -547,25 +547,31 @@
               <button class="btn btn-soft member-edit-btn" id="memberEditBtn" type="button">Edit profile</button>
             </div>
             <div class="id-card-body">
-              <div class="id-card-left">
-                <button class="profile-photo-btn id-photo" id="memberProfilePhotoBtn" type="button" aria-label="View my photo larger" title="View my photo larger">
-                  <img class="profile-photo" id="memberProfilePhoto" alt="My profile photo" hidden>
-                  <span class="avatar avatar-sky profile-photo-fallback" id="memberProfileInitials" aria-hidden="true">?</span>
-                </button>
-                <div class="id-card-info">
-                  <p class="id-card-name" id="memberProfileName">—</p>
-                  <p class="id-card-line"><strong>Username:</strong> <span id="memberProfileUsername">Not set</span></p>
-                  <p class="id-card-line"><strong>Address:</strong> <span id="memberProfileAddress">Not set</span></p>
+              <article class="id-card">
+                <div class="id-card-top">
+                  <button class="profile-photo-btn id-photo" id="memberProfilePhotoBtn" type="button" aria-label="View my photo larger" title="View my photo larger">
+                    <img class="profile-photo" id="memberProfilePhoto" alt="My profile photo" hidden>
+                    <span class="avatar avatar-sky profile-photo-fallback" id="memberProfileInitials" aria-hidden="true">?</span>
+                  </button>
+                  <div class="id-card-info">
+                    <p class="id-card-name" id="memberProfileName">—</p>
+                    <p class="id-card-role" id="memberProfileUsername">Not set</p>
+                    <p class="id-card-address" id="memberProfileAddress">Not set</p>
+                  </div>
                 </div>
-              </div>
-              <div class="id-card-right">
-                <div class="pass-stage">
-                  <canvas id="memberQrCanvas" width="320" height="320" aria-label="Dynamic attendance QR pass"></canvas>
-                  <div class="pass-timer" id="memberQrStatus" role="status">Preparing your pass…</div>
-                  <button class="btn btn-soft" id="memberQrRefreshBtn" type="button">Refresh pass</button>
-                  <p class="form-error" id="memberQrError" role="alert" hidden></p>
+                <div class="id-card-cut" aria-hidden="true"></div>
+                <div class="id-card-bottom">
+                  <div class="pass-stage">
+                    <canvas id="memberQrCanvas" width="320" height="320" aria-label="Attendance QR code"></canvas>
+                    <p class="form-error" id="memberQrError" role="alert" hidden></p>
+                  </div>
+                  <div class="id-card-code" id="memberIdCode">ID: —</div>
                 </div>
-              </div>
+                <div class="id-card-footer">
+                  <img class="id-card-footer-icon" src="icon.png" alt="" aria-hidden="true">
+                  <span>Roll Call</span>
+                </div>
+              </article>
             </div>
           </section>
           <section class="panel member-record-panel" aria-labelledby="memberRecordTitle">

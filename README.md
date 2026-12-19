@@ -1,6 +1,6 @@
 # 📋 Roll Call
 
-**A simple attendance book for LDS wards, classes, and quorums.** Create a class or quorum, add members, mark attendance, share member access codes, and use dynamic QR passes for teacher scan.
+**A simple attendance book for LDS wards, classes, and quorums.** Create a class or quorum, add members, mark attendance, share member access codes, and use a static QR ID card for teacher scan.
 
 [![Live site](https://img.shields.io/badge/Live%20site-myrollcall.vercel.app-263b6b?style=for-the-badge&logo=vercel&logoColor=white)](https://myrollcall.vercel.app/)
 
@@ -25,8 +25,8 @@
 | 📱 | Member profile with classes or quorums, attendance summary, and attendance history. |
 | ✏️ | Members can edit their name, username, address, and upload a photo. |
 | 🖼️ | Teachers see member photos in the roll and can tap a photo or avatar to view member info and a larger photo. |
-| 🔄 | Dynamic member pass QR that refreshes every 25 seconds and expires after 45 seconds. |
-| 📷 | Teacher Scan with camera scanner. Checks class membership, pass expiry, one-time use, and duplicate marks. |
+| 🪪 | Static member QR ID card. Each member has one permanent QR code. |
+| 📷 | Teacher Scan with camera scanner. Checks class membership and duplicate marks. |
 | ✅ | Mark **Present**, **Late**, or **Absent** for each meeting. |
 | ⚡ | Mark all present, clear a day, or mark selected members at once. |
 | 🔎 | Search and sort members, add member notes and day notes, and view per-member history. |
@@ -43,7 +43,7 @@
 
 - ⚡ **Vite + React** for the site
 - 🗄️ **Supabase** for sign-in, members, QR tokens, and attendance data
-- 🔳 **qrcode** and **jsQR** for the dynamic pass and camera scanner
+- 🔳 **qrcode** and **jsQR** for the member ID card and camera scanner
 - ☁️ **Vercel** for hosting
 
 ---
@@ -88,18 +88,18 @@ The built site is in `dist/`.
 1. Sign in as a teacher or leader.
 2. Open **Member codes** to get each member's 8-character access code.
 3. The member opens **Sign in with member access code** and enters the code.
-4. The member sees **My Attendance Pass**. The pass refreshes every 25 seconds and expires after 45 seconds.
-5. The teacher opens **Teacher scan**, picks the class or quorum and meeting date, then scans the member's pass.
-6. The app records **Present** or **Late**. It rejects expired, used, wrong-class, and already-marked passes.
+4. The member sees **My Attendance Pass**, an ID card with one permanent QR code.
+5. The teacher opens **Teacher scan**, picks the class or quorum and meeting date, then scans the member's ID card.
+6. The app records **Present** or **Late**. It rejects wrong-class and already-marked scans.
 
 **Supabase setup**
 
 - `members` stores member names, access codes, username, address, and a small profile photo.
 - Members update their own profile with the `member_update_profile` RPC using their member session.
 - `member_sessions` stores member portal sessions.
-- `attendance_qr_tokens` stores short-lived, one-time passes.
-- `students.member_id` links class or quorum roster rows to one member record, so copied members share the same code and pass.
-- Public RPC functions: `member_login`, `member_profile`, `member_issue_qr`, and `claim_attendance_by_qr`.
+- The member ID is the permanent QR code. Teacher scan reads it and records attendance.
+- `students.member_id` links class or quorum roster rows to one member record, so copied members share the same code and QR card.
+- Public RPC functions: `member_login`, `member_profile`, `member_update_profile`, and `claim_attendance_by_qr`.
 
 ---
 

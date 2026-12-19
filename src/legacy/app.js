@@ -148,8 +148,7 @@ import jsQR from 'jsqr';
     memberStatAbsent: $('memberStatAbsent'),
     memberStatTotal: $('memberStatTotal'),
     memberQrCanvas: $('memberQrCanvas'),
-    memberQrStatus: $('memberQrStatus'),
-    memberQrRefreshBtn: $('memberQrRefreshBtn'),
+    memberIdCode: $('memberIdCode'),
     memberQrError: $('memberQrError'),
     memberClassList: $('memberClassList'),
     memberAttendanceList: $('memberAttendanceList'),
@@ -429,14 +428,11 @@ import jsQR from 'jsqr';
   let selectionMode = false;
   const selectedStudentIds = new Set();
 
-  // Member portal and dynamic QR state.
+  // Member portal state.
   let memberSession = null;
   let memberProfileData = null;
-  let memberQrExpiresAt = 0;
-  let memberQrRefreshAt = 0;
-  let memberQrTimer = null;
   let memberPollTimer = null;
-  let memberQrBusy = false;
+  let memberQrRenderedId = '';
   let memberEditPhotoData = '';
   let memberEditPhotoTouched = false;
   let memberProfileBusy = false;
@@ -3450,7 +3446,7 @@ import jsQR from 'jsqr';
     showToast(`${target.name} deleted.`);
   }
 
-  /* ---------- Member access, member portal, and dynamic pass ---------- */
+  /* ---------- Member access, member portal, and QR ID card ---------- */
 
   function readStoredMemberSession() {
     try {
@@ -3465,10 +3461,6 @@ import jsQR from 'jsqr';
   }
 
   function stopMemberPortalTimers() {
-    if (memberQrTimer) {
-      clearInterval(memberQrTimer);
-      memberQrTimer = null;
-    }
     if (memberPollTimer) {
       clearInterval(memberPollTimer);
       memberPollTimer = null;
@@ -3484,9 +3476,7 @@ import jsQR from 'jsqr';
     }
     memberSession = null;
     memberProfileData = null;
-    memberQrExpiresAt = 0;
-    memberQrRefreshAt = 0;
-    memberQrBusy = false;
+    memberQrRenderedId = '';
     memberEditPhotoData = '';
     memberEditPhotoTouched = false;
     memberProfileBusy = false;
@@ -3573,6 +3563,13 @@ import jsQR from 'jsqr';
     if (els.memberStatLate) els.memberStatLate.textContent = String(Number(summary.late) || 0);
     if (els.memberStatAbsent) els.memberStatAbsent.textContent = String(Number(summary.absent) || 0);
     if (els.memberStatTotal) els.memberStatTotal.textContent = String(Number(summary.total) || 0);
+
+    const memberId = member.id || '';
+    if (els.memberIdCode) {
+      const shortId = memberId ? memberId.replace(/-/g, '').slice(-10).toUpperCase() : '—';
+      els.memberIdCode.textContent = `ID: ${shortId}`;
+    }
+    renderStaticMemberQr(memberId);
 
     const classes = Array.isArray(memberProfileData.classes) ? memberProfileData.classes : [];
     if (els.memberClassList) {
@@ -3766,85 +3763,43 @@ import jsQR from 'jsqr';
     }
   }
 
-  function renderMemberQrStatus() {
-    if (!els.memberQrStatus) return;
-    if (!memberQrExpiresAt) {
-      els.memberQrStatus.textContent = 'Preparing your pass…';
-      els.memberQrStatus.dataset.state = 'loading';
-      return;
-    }
-    const now = Date.now();
-    if (now >= memberQrExpiresAt) {
-      els.memberQrStatus.textContent = 'Pass expired. Refresh to show a new pass.';
-      els.memberQrStatus.dataset.state = 'expired';
-      if (memberQrTimer) {
-        clearInterval(memberQrTimer);
-        memberQrTimer = null;
+  function renderStaticMemberQr(memberId) {
+    if (!els.memberQrCanvas) return;
+    if (memberId && memberId === memberQrRenderedId) return;
+    if (!memberId) {
+      memberQrRenderedId = '';
+      if (els.memberQrError) {
+        els.memberQrError.textContent = 'Your member ID is missing. Sign in again.';
+        els.memberQrError.hidden = false;
       }
       return;
     }
-    if (now >= memberQrRefreshAt && !memberQrBusy) {
-      issueMemberQr();
-      return;
-    }
-    const seconds = Math.max(1, Math.ceil((memberQrRefreshAt - now) / 1000));
-    els.memberQrStatus.textContent = `New pass in ${seconds}s`;
-    els.memberQrStatus.dataset.state = 'active';
-  }
-
-  function startMemberQrTicker() {
-    if (memberQrTimer) clearInterval(memberQrTimer);
-    memberQrTimer = setInterval(renderMemberQrStatus, 500);
-  }
-
-  async function issueMemberQr() {
-    if (!memberSession || memberQrBusy) return;
-    memberQrBusy = true;
+    memberQrRenderedId = memberId;
     if (els.memberQrError) {
       els.memberQrError.hidden = true;
       els.memberQrError.textContent = '';
     }
-    if (els.memberQrRefreshBtn) els.memberQrRefreshBtn.disabled = true;
-    if (els.memberQrStatus && !memberQrExpiresAt) els.memberQrStatus.textContent = 'Preparing your pass…';
-    else if (els.memberQrStatus) els.memberQrStatus.textContent = 'Refreshing pass…';
     try {
-      const data = await rpcRequest('member_issue_qr', { p_token: memberSession.token });
-      if (!data || data.error || !data.token) {
-        const message = (data && data.error) || 'Could not make a new pass. Try again.';
-        if (/expired|missing|sign in/i.test(message)) {
-          memberSignOut(message);
-          return;
+      QRCode.toCanvas(els.memberQrCanvas, String(memberId), {
+        width: 320,
+        margin: 2,
+        errorCorrectionLevel: 'M',
+        color: { dark: '#0b2a4a', light: '#ffffff' }
+      }, (error) => {
+        if (error) {
+          memberQrRenderedId = '';
+          if (els.memberQrError) {
+            els.memberQrError.textContent = 'Could not show your QR code. Reload the page.';
+            els.memberQrError.hidden = false;
+          }
         }
-        throw new Error(message);
-      }
-      const ttl = Math.max(15, Number(data.ttl_seconds) || 45);
-      const now = Date.now();
-      memberQrExpiresAt = now + ttl * 1000;
-      memberQrRefreshAt = now + Math.max(10, ttl - 20) * 1000;
-      await new Promise((resolve, reject) => {
-        QRCode.toCanvas(els.memberQrCanvas, String(data.token), {
-          width: 320,
-          margin: 1,
-          errorCorrectionLevel: 'M',
-          color: { dark: '#0b2a4a', light: '#ffffff' }
-        }, (error) => (error ? reject(error) : resolve()));
       });
-      renderMemberQrStatus();
-      startMemberQrTicker();
     } catch (error) {
+      memberQrRenderedId = '';
       if (els.memberQrError) {
-        els.memberQrError.textContent = (error && error.message) || 'Could not make a new pass. Try again.';
+        els.memberQrError.textContent = 'Could not show your QR code. Reload the page.';
         els.memberQrError.hidden = false;
       }
-      if (els.memberQrStatus) {
-        els.memberQrStatus.textContent = memberQrExpiresAt > Date.now()
-          ? 'Could not refresh yet. Try Refresh pass.'
-          : 'Pass not ready. Try Refresh pass.';
-        els.memberQrStatus.dataset.state = 'expired';
-      }
-    } finally {
-      memberQrBusy = false;
-      if (els.memberQrRefreshBtn) els.memberQrRefreshBtn.disabled = false;
     }
   }
 
@@ -3859,7 +3814,6 @@ import jsQR from 'jsqr';
   function refreshMemberPortalIfVisible() {
     if (!memberSession || !els.memberPortal || els.memberPortal.hidden) return;
     loadMemberProfile(true);
-    if (memberQrExpiresAt && Date.now() >= memberQrRefreshAt) issueMemberQr();
   }
 
   async function enterMemberPortal() {
@@ -3879,13 +3833,10 @@ import jsQR from 'jsqr';
     }
     stopMemberPortalTimers();
     memberProfileData = null;
-    memberQrExpiresAt = 0;
-    memberQrRefreshAt = 0;
-    memberQrBusy = false;
+    memberQrRenderedId = '';
     document.body.classList.remove('modal-open');
     const ok = await loadMemberProfile();
     if (!ok) return;
-    await issueMemberQr();
     startMemberPortalPoll();
   }
 
@@ -3902,8 +3853,8 @@ import jsQR from 'jsqr';
     const cls = activeClass();
     if (els.codesDialogSub) {
       els.codesDialogSub.textContent = cls
-        ? `Give each member their code for ${cls.name}. They use it to open their attendance record and dynamic pass.`
-        : 'Give each member their code. They use it to open their attendance record and dynamic pass.';
+        ? `Give each member their code for ${cls.name}. They use it to open their attendance record and QR ID card.`
+        : 'Give each member their code. They use it to open their attendance record and QR ID card.';
     }
     if (!isRemote) {
       els.codesList.innerHTML = '<p class="codes-empty">Member codes need the online database connection.</p>';
@@ -4002,7 +3953,7 @@ import jsQR from 'jsqr';
     }
   }
 
-  /* ---------- Teacher scan and dynamic QR validation ---------- */
+  /* ---------- Teacher scan and static QR validation ---------- */
 
   function setScanResult(kind, title, text) {
     if (els.scanResult) els.scanResult.dataset.state = kind || 'ready';
@@ -4176,7 +4127,7 @@ import jsQR from 'jsqr';
           renderAll();
           setScanResult('warn', message, 'No change was made.');
         } else {
-          setScanResult('error', message, code === 'expired' ? 'Ask the member to refresh their pass.' : 'No attendance was recorded.');
+          setScanResult('error', message, code === 'not_in_class' ? 'Choose the right class or quorum.' : 'No attendance was recorded.');
         }
         showToast(message);
       }
@@ -5191,7 +5142,6 @@ import jsQR from 'jsqr';
       closeHeaderMenu();
     });
     if (els.memberSignOutBtn) els.memberSignOutBtn.addEventListener('click', () => memberSignOut('You signed out.'));
-    if (els.memberQrRefreshBtn) els.memberQrRefreshBtn.addEventListener('click', () => issueMemberQr());
 
     if (els.memberEditBtn) els.memberEditBtn.addEventListener('click', openMemberEditDialog);
     if (els.memberProfilePhotoBtn) {
