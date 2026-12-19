@@ -3843,19 +3843,46 @@ import jsQR from 'jsqr';
       els.memberAttendanceList.innerHTML = '<p class="member-empty">No attendance recorded for this class or quorum yet. It will show here after your teacher or leader records your pass.</p>';
       return;
     }
-    const rows = visible.map((item) => {
+    const statusByDate = new Map();
+    visible.forEach((item) => {
       const status = STATUSES.includes(item.status) ? item.status : 'unmarked';
-      const dateObj = parseDateStr(item.date);
-      return `<tr>
-        <td>${escapeHtml(memberWeekdayFmt.format(dateObj))}</td>
-        <td>${escapeHtml(memberDateFmt.format(dateObj))}</td>
-        <td><span class="status-pill ${status}">${escapeHtml(STATUS_LABELS[status] || item.status || '')}</span></td>
-      </tr>`;
+      if (isDateStr(item.date)) statusByDate.set(item.date, status);
+    });
+
+    // Group the recorded days by month (newest first).
+    const months = Array.from(new Set(Array.from(statusByDate.keys()).map((d) => d.slice(0, 7)))).sort().reverse();
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const weekdayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    const calendars = months.map((ym) => {
+      const [year, month] = ym.split('-').map(Number);
+      const firstDay = new Date(year, month - 1, 1).getDay();
+      const daysInMonth = new Date(year, month, 0).getDate();
+      let cells = '';
+      for (let i = 0; i < firstDay; i += 1) cells += '<div class="cal-day cal-empty" aria-hidden="true"></div>';
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const status = statusByDate.get(dateStr);
+        const cls = status ? `cal-day cal-${status}` : 'cal-day';
+        cells += `<div class="${cls}"${status ? ` title="${escapeHtml(STATUS_LABELS[status] || status)}"` : ''}>${day}</div>`;
+      }
+      return `<div class="member-calendar-month">
+        <div class="member-calendar-title">${escapeHtml(monthNames[month - 1])} ${year}</div>
+        <div class="member-calendar-grid">
+          ${weekdayLabels.map((w) => `<div class="cal-weekday">${w}</div>`).join('')}
+          ${cells}
+        </div>
+      </div>`;
     }).join('');
-    els.memberAttendanceList.innerHTML = `<div class="member-table-wrap"><table class="history-table member-table">
-      <thead><tr><th>Day</th><th>Date</th><th>Status</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table></div>`;
+
+    els.memberAttendanceList.innerHTML = `<div class="member-calendar-wrap">
+      <div class="member-calendar-legend">
+        <span class="cal-legend-item"><span class="cal-legend-dot cal-present"></span>Present</span>
+        <span class="cal-legend-item"><span class="cal-legend-dot cal-late"></span>Late</span>
+        <span class="cal-legend-item"><span class="cal-legend-dot cal-absent"></span>Absent</span>
+      </div>
+      ${calendars}
+    </div>`;
   }
 
   /* ---------- Member profile editing ---------- */
