@@ -2329,12 +2329,20 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 }
 
 .id-card-bottom .pass-stage canvas {
-  width: min(100%, 230px);
+  width: min(100%, 200px);
+  height: auto;
+  aspect-ratio: 1 / 1;
   padding: 8px;
   border: 2px solid var(--gold);
   border-radius: 10px;
   background: #ffffff;
   box-shadow: none;
+}
+
+@media (max-width: 600px) {
+  .id-card-bottom .pass-stage canvas {
+    width: min(100%, 160px);
+  }
 }
 
 .id-card-code {
