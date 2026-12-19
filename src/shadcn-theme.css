@@ -2183,3 +2183,25 @@ html:not([data-theme="dark"]) .theme-icon-sun {
     display: none;
   }
 }
+
+/* ---------- QR code sizing ---------- */
+
+.pass-stage canvas {
+  width: min(100%, 260px);
+  height: auto;
+  max-width: 100%;
+}
+
+.id-card-right .pass-stage canvas {
+  width: min(100%, 240px);
+}
+
+@media (max-width: 480px) {
+  .pass-stage canvas {
+    width: min(100%, 220px);
+  }
+
+  .id-card-right .pass-stage canvas {
+    width: min(100%, 200px);
+  }
+}
