@@ -100,7 +100,7 @@ The built site is in `dist/`.
 - Members update their own profile with the `member_update_profile` RPC using their member session.
 - `member_sessions` stores member portal sessions.
 - The member ID is the permanent QR code. Teacher scan reads it and records attendance.
-- The member portal checks `member_today_attendance` every 2 seconds and shows a confirmation when a teacher scans the member's QR code.
+- The member portal checks `member_today_attendance` every 2 seconds and shows a confirmation when a teacher scans the member's QR code, for today or for a past date.
 - `students.member_id` links class or quorum roster rows to one member record, so copied members share the same code and QR card.
 - Public RPC functions: `member_login`, `member_profile`, `member_today_attendance`, `member_update_profile`, `member_change_password`, `teacher_reset_member_password`, and `claim_attendance_by_qr`.
 

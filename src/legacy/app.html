@@ -715,14 +715,33 @@
 
   <dialog class="modal" id="bulkDialog" aria-labelledby="bulkDialogTitle">
     <h2 id="bulkDialogTitle">Add many members</h2>
-    <p>Type or paste one member on each line.</p>
+    <p>Add new names, or copy members already saved in your database.</p>
     <form id="bulkForm" novalidate>
+      <div class="copy-members-box bulk-mode-box">
+        <label class="choice-row">
+          <input type="radio" name="bulkMode" id="bulkModeNew" value="new" checked>
+          <span><strong>New members</strong><small>Type names to create new member records with a pass code.</small></span>
+        </label>
+        <label class="choice-row">
+          <input type="radio" name="bulkMode" id="bulkModeSaved" value="saved">
+          <span><strong>Copy saved members</strong><small>Pick members already saved in your database.</small></span>
+        </label>
+      </div>
       <div class="field" id="bulkField">
         <label for="bulkInput">Members</label>
         <textarea id="bulkInput" rows="8" maxlength="12000" placeholder="Maya Chen&#10;Leo Santos&#10;Ana Cruz" autocomplete="off" autocapitalize="words" spellcheck="false"></textarea>
       </div>
+      <div id="bulkSavedFields" hidden>
+        <div class="copy-tools">
+          <button class="link-btn" id="bulkSavedSelectAll" type="button">Select all</button>
+          <button class="link-btn" id="bulkSavedClear" type="button">Clear selection</button>
+          <span class="copy-count" id="bulkSavedCount">0 selected</span>
+        </div>
+        <div class="copy-member-list" id="bulkSavedList"></div>
+        <p class="bulk-hint" id="bulkSavedHint"></p>
+      </div>
       <p class="form-error" id="bulkError" role="alert" hidden></p>
-      <p class="bulk-hint">One line for each member. Duplicate names are skipped.</p>
+      <p class="bulk-hint" id="bulkNewHint">One line for each member. Duplicate names are skipped.</p>
       <div class="modal-actions">
         <button class="btn btn-modal-cancel" id="bulkCancel" type="button">Cancel</button>
         <button class="btn btn-primary" id="bulkSubmit" type="submit">Add members</button>

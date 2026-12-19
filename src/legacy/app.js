@@ -326,6 +326,15 @@ import jsQR from 'jsqr';
     bulkForm: $('bulkForm'),
     bulkInput: $('bulkInput'),
     bulkField: $('bulkField'),
+    bulkModeNew: $('bulkModeNew'),
+    bulkModeSaved: $('bulkModeSaved'),
+    bulkSavedFields: $('bulkSavedFields'),
+    bulkSavedList: $('bulkSavedList'),
+    bulkSavedCount: $('bulkSavedCount'),
+    bulkSavedSelectAll: $('bulkSavedSelectAll'),
+    bulkSavedClear: $('bulkSavedClear'),
+    bulkSavedHint: $('bulkSavedHint'),
+    bulkNewHint: $('bulkNewHint'),
     bulkError: $('bulkError'),
     bulkCancel: $('bulkCancel'),
     bulkSubmit: $('bulkSubmit'),
@@ -441,6 +450,7 @@ import jsQR from 'jsqr';
   let pendingBulk = false;
   let addInFlight = false;
   let bulkInFlight = false;
+  let bulkMode = 'new';
   let classInFlight = false;
   let switchingClass = false;
   let syncingQueue = false;
@@ -457,7 +467,7 @@ import jsQR from 'jsqr';
   let memberQrRenderedId = '';
   let memberScanSeeded = false;
   let memberScanPollBusy = false;
-  const memberScanSeen = new Set();
+  const memberScanSeen = new Map();
   let memberSelectedClassId = '';
   let memberEditPhotoData = '';
   let memberEditPhotoTouched = false;
@@ -2639,6 +2649,60 @@ import jsQR from 'jsqr';
     els.bulkInput.focus();
   }
 
+  function savedMembersForClass() {
+    const inClass = new Set(classStudents().map((student) => student.member_id).filter(Boolean));
+    const namesInClass = new Set(classStudents().map((student) => student.name.toLocaleLowerCase()));
+    const list = (Array.isArray(state.members) ? state.members : []).filter((member) => {
+      if (!member || !member.id) return false;
+      if (inClass.has(member.id)) return false;
+      const name = String(member.name || '').trim();
+      if (!name) return false;
+      return !namesInClass.has(name.toLocaleLowerCase());
+    });
+    return list.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  }
+
+  function renderBulkSavedList() {
+    if (!els.bulkSavedList) return;
+    const members = savedMembersForClass();
+    if (!members.length) {
+      els.bulkSavedList.innerHTML = '<p class="copy-empty">Every saved member is already in this class or quorum.</p>';
+      updateBulkSavedHint();
+      return;
+    }
+    els.bulkSavedList.innerHTML = members.map((member) => `
+      <label class="copy-member-row">
+        <input type="checkbox" data-member-id="${escapeHtml(member.id)}" checked>
+        <span class="copy-member-name">${escapeHtml(member.name)}</span>
+      </label>
+    `).join('');
+    updateBulkSavedHint();
+  }
+
+  function updateBulkSavedHint() {
+    if (!els.bulkSavedList) return;
+    const total = els.bulkSavedList.querySelectorAll('input[type="checkbox"]').length;
+    const selected = els.bulkSavedList.querySelectorAll('input[type="checkbox"]:checked').length;
+    if (els.bulkSavedCount) els.bulkSavedCount.textContent = `${selected} selected`;
+    if (els.bulkSavedHint) {
+      els.bulkSavedHint.textContent = !total
+        ? 'No saved members can be copied into this class or quorum.'
+        : `${selected} ${selected === 1 ? 'member' : 'members'} selected. Members keep their pass code and QR card.`;
+    }
+  }
+
+  function setBulkMode(mode) {
+    bulkMode = mode === 'saved' ? 'saved' : 'new';
+    const saved = bulkMode === 'saved';
+    if (els.bulkModeNew) els.bulkModeNew.checked = !saved;
+    if (els.bulkModeSaved) els.bulkModeSaved.checked = saved;
+    if (els.bulkField) els.bulkField.hidden = saved;
+    if (els.bulkSavedFields) els.bulkSavedFields.hidden = !saved;
+    if (els.bulkNewHint) els.bulkNewHint.hidden = saved;
+    if (saved) renderBulkSavedList();
+    clearBulkError();
+  }
+
   function openBulkDialog() {
     if (isBusy() || addInFlight || bulkInFlight) {
       showToast('Please wait for the current change to finish.');
@@ -2652,6 +2716,7 @@ import jsQR from 'jsqr';
     els.bulkInput.value = '';
     els.bulkSubmit.disabled = false;
     els.bulkSubmit.textContent = 'Add members';
+    setBulkMode('new');
     if (typeof els.bulkDialog.showModal === 'function') {
       els.bulkDialog.showModal();
       document.body.classList.add('modal-open');
@@ -2707,33 +2772,58 @@ import jsQR from 'jsqr';
     if (bulkInFlight) return;
     clearBulkError();
 
-    const parsed = parseBulkStudents(els.bulkInput.value);
-    if (parsed.error) {
-      showBulkError(parsed.error);
-      return;
-    }
-
-    if (!parsed.students.length) {
-      const count = parsed.skipped;
-      if (els.bulkDialog.open) els.bulkDialog.close();
-      showToast(count === 1
-        ? 'That member is already in this class or quorum.'
-        : `All ${count} members are already in this class or quorum.`);
-      return;
-    }
+    const savedMode = bulkMode === 'saved';
+    let parsed = { students: [], skipped: 0 };
+    let newStudents = [];
 
     if (!state.activeClassId) {
       showBulkError('Create a class or quorum first, then add members to it.');
       return;
     }
-    if (!canWrite()) return;
 
-    const newStudents = parsed.students.map((student) => ({
-      id: makeId(),
-      name: student.name,
-      class_id: state.activeClassId,
-      member_id: ''
-    }));
+    if (savedMode) {
+      const selected = Array.from(
+        els.bulkSavedList ? els.bulkSavedList.querySelectorAll('input[type="checkbox"]:checked') : []
+      );
+      const byId = new Map(savedMembersForClass().map((member) => [member.id, member]));
+      newStudents = selected
+        .map((input) => byId.get(input.dataset.memberId))
+        .filter(Boolean)
+        .map((member) => ({
+          id: makeId(),
+          name: String(member.name || '').trim(),
+          class_id: state.activeClassId,
+          member_id: member.id
+        }));
+      if (!newStudents.length) {
+        showBulkError('Select at least one saved member, or choose New members.');
+        return;
+      }
+    } else {
+      parsed = parseBulkStudents(els.bulkInput.value);
+      if (parsed.error) {
+        showBulkError(parsed.error);
+        return;
+      }
+
+      if (!parsed.students.length) {
+        const count = parsed.skipped;
+        if (els.bulkDialog.open) els.bulkDialog.close();
+        showToast(count === 1
+          ? 'That member is already in this class or quorum.'
+          : `All ${count} members are already in this class or quorum.`);
+        return;
+      }
+
+      newStudents = parsed.students.map((student) => ({
+        id: makeId(),
+        name: student.name,
+        class_id: state.activeClassId,
+        member_id: ''
+      }));
+    }
+
+    if (!canWrite()) return;
 
     bulkInFlight = true;
     els.bulkSubmit.disabled = true;
@@ -2747,7 +2837,8 @@ import jsQR from 'jsqr';
           body: JSON.stringify(newStudents.map((student) => ({
             id: student.id,
             name: student.name,
-            class_id: student.class_id
+            class_id: student.class_id,
+            ...(student.member_id ? { member_id: student.member_id } : {})
           })))
         });
         if (Array.isArray(savedRows)) {
@@ -2778,6 +2869,10 @@ import jsQR from 'jsqr';
 
       const added = newStudents.length;
       const skipped = parsed.skipped;
+      if (savedMode) {
+        showToast(`${added} ${added === 1 ? 'member' : 'members'} copied to the class or quorum.`);
+        return;
+      }
       const addedText = `${added} ${added === 1 ? 'member' : 'members'} added`;
       if (!skipped) {
         showToast(`${addedText} to the class or quorum.`);
@@ -3537,16 +3632,19 @@ import jsQR from 'jsqr';
     return `${String(item.date || '').slice(0, 10)}|${item.class_id || ''}|${item.status}`;
   }
 
-  function todayScanItems(list) {
-    const today = getTodayStr();
+  function scanItems(list) {
     return (Array.isArray(list) ? list : []).filter(
-      (item) => item && String(item.date || '').slice(0, 10) === today && (item.status === 'present' || item.status === 'late')
+      (item) => item && item.date && (item.status === 'present' || item.status === 'late' || item.status === 'absent')
     );
   }
 
+  function scanStamp(item) {
+    return item && item.scanned_at ? String(item.scanned_at) : '';
+  }
+
   function seedMemberScanSeen() {
-    const items = todayScanItems(memberProfileData && memberProfileData.attendance);
-    items.forEach((item) => memberScanSeen.add(memberScanKey(item)));
+    const items = scanItems(memberProfileData && memberProfileData.attendance);
+    items.forEach((item) => memberScanSeen.set(memberScanKey(item), scanStamp(item)));
     memberScanSeeded = true;
   }
 
@@ -3563,17 +3661,31 @@ import jsQR from 'jsqr';
         if (data && data.error && /expired|missing|sign in|not found/i.test(data.error)) memberSignOut(data.error);
         return;
       }
-      const items = todayScanItems(data.items);
+      const items = scanItems(data.items);
       if (!items.length) return;
-      const fresh = memberScanSeeded ? items.find((item) => !memberScanSeen.has(memberScanKey(item))) : null;
-      items.forEach((item) => memberScanSeen.add(memberScanKey(item)));
+      let fresh = null;
+      let rescan = null;
+      items.forEach((item) => {
+        const key = memberScanKey(item);
+        const stamp = scanStamp(item);
+        if (!memberScanSeen.has(key)) {
+          if (!fresh) fresh = item;
+        } else {
+          const previous = memberScanSeen.get(key);
+          if (previous !== null && stamp && previous !== stamp && !rescan) rescan = item;
+        }
+        memberScanSeen.set(key, stamp);
+      });
       if (!memberScanSeeded) {
         memberScanSeeded = true;
         return;
       }
-      if (!fresh) return;
-      showMemberScanConfirmation(fresh);
-      loadMemberProfile(true);
+      if (fresh) {
+        showMemberScanConfirmation(fresh);
+        loadMemberProfile(true);
+      } else if (rescan) {
+        showMemberScanConfirmation(rescan, true);
+      }
     } catch (error) {
       // Keep polling. The next try may succeed.
     } finally {
@@ -3581,15 +3693,28 @@ import jsQR from 'jsqr';
     }
   }
 
-  function showMemberScanConfirmation(item) {
+  function showMemberScanConfirmation(item, already) {
     if (!els.memberScanDialog) return;
-    const status = item.status === 'late' ? 'late' : 'present';
-    const className = item.class_name ? ` for ${item.class_name} today` : " for today's meeting";
-    if (els.memberScanTitle) els.memberScanTitle.textContent = `You are marked ${status}`;
-    if (els.memberScanText) {
-      els.memberScanText.textContent = `Your teacher scanned your QR code. You are now marked ${status}${className}.`;
+    const status = (item.status === 'late' || item.status === 'absent') ? item.status : 'present';
+    const itemDate = String(item.date || '').slice(0, 10);
+    const isToday = !itemDate || itemDate === getTodayStr();
+    const when = isToday ? 'today' : `on ${memberDateFmt.format(parseDateStr(itemDate))}`;
+    const className = item.class_name
+      ? ` for ${item.class_name} ${when}`
+      : (isToday ? " for today's meeting" : ` for the meeting ${when}`);
+    if (already) {
+      if (els.memberScanTitle) els.memberScanTitle.textContent = `Already marked ${status}`;
+      if (els.memberScanText) {
+        els.memberScanText.textContent = `Your teacher scanned your QR code again. You were already marked ${status}${className}.`;
+      }
+      els.memberScanDialog.dataset.state = 'already';
+    } else {
+      if (els.memberScanTitle) els.memberScanTitle.textContent = `You are marked ${status}`;
+      if (els.memberScanText) {
+        els.memberScanText.textContent = `Your teacher scanned your QR code. You are now marked ${status}${className}.`;
+      }
+      els.memberScanDialog.dataset.state = status;
     }
-    els.memberScanDialog.dataset.state = status;
     if (typeof els.memberScanDialog.showModal === 'function' && !els.memberScanDialog.open) {
       els.memberScanDialog.showModal();
       document.body.classList.add('modal-open');
@@ -5777,6 +5902,25 @@ import jsQR from 'jsqr';
     els.bulkForm.addEventListener('submit', submitBulk);
     els.bulkCancel.addEventListener('click', () => els.bulkDialog.close());
     els.bulkInput.addEventListener('input', clearBulkError);
+    [els.bulkModeNew, els.bulkModeSaved].forEach((input) => {
+      if (!input) return;
+      input.addEventListener('change', () => setBulkMode(input.value));
+    });
+    if (els.bulkSavedList) els.bulkSavedList.addEventListener('change', updateBulkSavedHint);
+    if (els.bulkSavedSelectAll) {
+      els.bulkSavedSelectAll.addEventListener('click', () => {
+        if (!els.bulkSavedList) return;
+        els.bulkSavedList.querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = true; });
+        updateBulkSavedHint();
+      });
+    }
+    if (els.bulkSavedClear) {
+      els.bulkSavedClear.addEventListener('click', () => {
+        if (!els.bulkSavedList) return;
+        els.bulkSavedList.querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = false; });
+        updateBulkSavedHint();
+      });
+    }
     els.bulkDialog.addEventListener('close', () => {
       bulkInFlight = false;
       els.bulkSubmit.disabled = false;

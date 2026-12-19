@@ -1542,6 +1542,12 @@ textarea:focus-visible {
   color: var(--amber);
 }
 
+.member-scan-modal[data-state="already"] .member-scan-icon {
+  border-color: rgba(176, 141, 63, 0.45);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
 .member-scan-modal h2 {
   margin: 0 0 6px;
 }
@@ -1639,6 +1645,34 @@ textarea:focus-visible {
 
 .export-info svg {
   color: var(--muted-foreground);
+}
+
+.bulk-mode-box {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 12px;
+}
+
+.bulk-mode-box .choice-row {
+  margin: 0;
+}
+
+#bulkSavedFields {
+  margin: 0 0 4px;
+  text-align: left;
+}
+
+#bulkSavedFields .copy-tools {
+  margin-bottom: 8px;
+}
+
+#bulkSavedFields .copy-member-list {
+  max-height: 210px;
+}
+
+#bulkSavedFields .bulk-hint {
+  margin: 8px 0 12px;
 }
 
 .copy-members-box {
