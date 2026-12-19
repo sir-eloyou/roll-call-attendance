@@ -2205,3 +2205,68 @@ html:not([data-theme="dark"]) .theme-icon-sun {
     width: min(100%, 200px);
   }
 }
+
+/* ---------- Mobile header: single row, no wrap ---------- */
+
+@media (max-width: 720px) {
+  .top-strip {
+    flex-wrap: nowrap !important;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+
+  .strip-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .strip-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-account {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+
+  /* Move theme toggle and account icon into the hamburger menu on mobile */
+  .header-account > .theme-toggle.header-icon-btn {
+    display: none;
+  }
+
+  .header-account > .account-icon-btn {
+    display: none;
+  }
+
+  .hamburger-btn {
+    display: inline-flex;
+  }
+
+  .save-status {
+    display: none;
+  }
+}
+
+/* Desktop: keep toggle and account icon visible, hide hamburger */
+@media (min-width: 721px) {
+  .header-account > .theme-toggle.header-icon-btn {
+    display: inline-flex;
+  }
+
+  .header-account > .account-icon-btn {
+    display: inline-flex;
+  }
+
+  .hamburger-btn {
+    display: none;
+  }
+}
