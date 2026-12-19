@@ -2216,15 +2216,17 @@ html:not([data-theme="dark"]) .theme-icon-sun {
     padding: 10px 14px;
   }
 
-  .strip-brand {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
   .strip-title {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .strip-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    order: 0;
+    justify-content: flex-start;
   }
 
   .header-account {
@@ -2237,16 +2239,11 @@ html:not([data-theme="dark"]) .theme-icon-sun {
     padding: 0;
     border: none;
     background: transparent;
-    order: -1;
-  }
-
-  .strip-brand {
-    order: 0;
-    justify-content: flex-start;
+    order: 1;
   }
 
   .hamburger-btn {
-    order: -2;
+    order: 0;
   }
 
   /* Move theme toggle and account icon into the hamburger menu on mobile */
