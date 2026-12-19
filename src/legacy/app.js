@@ -4118,6 +4118,9 @@ import jsQR from 'jsqr';
             els.memberQrError.textContent = 'Could not show your QR code. Reload the page.';
             els.memberQrError.hidden = false;
           }
+        } else if (els.memberQrCanvas) {
+          els.memberQrCanvas.style.width = '';
+          els.memberQrCanvas.style.height = '';
         }
       });
     } catch (error) {
