@@ -357,6 +357,49 @@ a:focus-visible {
   text-underline-offset: 4px;
 }
 
+.auth-member-switch {
+  margin: 14px 0 0;
+}
+
+.auth-member-switch .auth-member-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 16px;
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-member-switch .auth-member-cta svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.auth-member-switch .auth-member-cta:hover {
+  border-color: var(--primary);
+  background: var(--accent);
+  color: var(--foreground);
+  text-decoration: none;
+  box-shadow: 0 0 0 3px rgba(176, 141, 63, 0.22);
+}
+
+.auth-member-switch .auth-member-cta:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .auth-message {
   border: 1px solid #bbf7d0;
   border-left: 3px solid var(--gold);
