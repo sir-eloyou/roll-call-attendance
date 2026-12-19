@@ -5421,7 +5421,10 @@ import jsQR from 'jsqr';
       });
     }
     els.classSelect.addEventListener('change', () => switchClass(els.classSelect.value));
-    els.newClassBtn.addEventListener('click', openClassDialog);
+    els.newClassBtn.addEventListener('click', () => {
+      closeHeaderMenu();
+      openClassDialog();
+    });
     els.renameClassBtn.addEventListener('click', () => {
       closeClassMenu();
       openRenameDialog();
@@ -5466,7 +5469,10 @@ import jsQR from 'jsqr';
       }
     }
 
-    els.memberCodesBtn.addEventListener('click', openCodesDialog);
+    els.memberCodesBtn.addEventListener('click', () => {
+      closeHeaderMenu();
+      openCodesDialog();
+    });
     els.codesCloseBtn.addEventListener('click', () => els.codesDialog.close());
     els.codesDialog.addEventListener('close', () => document.body.classList.remove('modal-open'));
     els.codesCopyAllBtn.addEventListener('click', copyAllMemberCodes);
@@ -5481,7 +5487,10 @@ import jsQR from 'jsqr';
       }
     });
 
-    els.scanOpenBtn.addEventListener('click', openScanDialog);
+    els.scanOpenBtn.addEventListener('click', () => {
+      closeHeaderMenu();
+      openScanDialog();
+    });
     els.scanStartBtn.addEventListener('click', startScanCamera);
     els.scanStopBtn.addEventListener('click', () => {
       stopScanCamera();

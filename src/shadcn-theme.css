@@ -2604,8 +2604,13 @@ html:not([data-theme="dark"]) .theme-icon-sun {
   text-align: left;
 }
 
-.header-menu-item:hover {
+.header-menu-item:hover:not(:disabled) {
   background: var(--muted);
+}
+
+.header-menu-item:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .header-menu-item svg {
