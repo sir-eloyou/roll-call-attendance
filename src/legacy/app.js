@@ -1478,11 +1478,12 @@ import jsQR from 'jsqr';
     const cardWidth = cardRect.width > 0 ? cardRect.width : 400;
     const cardHeight = cardRect.height > 0 ? cardRect.height : cardWidth / (85.6 / 53.98);
     const modalWidth = Math.min(window.innerWidth * 0.96, 920);
-    const availableWidth = modalWidth - 32;
-    const availableHeight = window.innerHeight * 0.62;
+    const availableWidth = modalWidth - 48;
+    const availableHeight = window.innerHeight * 0.55;
     const scale = Math.min(
       availableWidth / cardWidth,
-      availableHeight / cardHeight
+      availableHeight / cardHeight,
+      1.5
     );
     clone.style.transform = `scale(${scale.toFixed(3)})`;
     if (typeof els.cardZoomDialog.showModal === 'function') {

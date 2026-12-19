@@ -2231,7 +2231,22 @@ button.avatar:hover {
   min-height: 40vh;
   min-height: 40dvh;
   overflow: hidden;
-  padding: 8px 0;
+  padding: 16px 0;
+}
+
+.card-zoom-stage .id-card {
+  margin: 8px;
+}
+
+.card-zoom-stage .id-card-top {
+  padding: 18px 32px 18px 24px;
+  gap: 10px;
+}
+
+.card-zoom-stage .id-photo {
+  width: 90px;
+  height: 90px;
+  font-size: 28px;
 }
 
 .card-zoom-stage .id-card {
