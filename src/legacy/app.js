@@ -1462,7 +1462,6 @@ import jsQR from 'jsqr';
     if (!card) return;
     els.cardZoomStage.innerHTML = '';
     const clone = card.cloneNode(true);
-    clone.classList.add('id-card-zoomed');
     // Copy the rendered QR code bitmap into the cloned canvas.
     const srcCanvas = document.getElementById('memberQrCanvas');
     const dstCanvas = clone.querySelector('canvas');
