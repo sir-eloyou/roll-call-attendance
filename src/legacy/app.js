@@ -5756,6 +5756,8 @@ import calendarize from 'calendarize';
       if (!els.headerMenu) return;
       const willOpen = els.headerMenu.hidden;
       els.headerMenu.hidden = !willOpen;
+      // In the phone header menu, Rename and Delete are always shown.
+      if (willOpen && mobileClassQuery.matches && els.classMenu) els.classMenu.hidden = false;
       if (els.headerMenuBtn) els.headerMenuBtn.setAttribute('aria-expanded', String(willOpen));
     }
     function closeHeaderMenu() {
@@ -5763,6 +5765,8 @@ import calendarize from 'calendarize';
       if (els.headerMenuBtn) els.headerMenuBtn.setAttribute('aria-expanded', 'false');
     }
     function closeClassMenu() {
+      // In the phone header menu, Rename and Delete are always shown.
+      if (mobileClassQuery.matches) return;
       if (els.classMenu) els.classMenu.hidden = true;
       if (els.classBarToggle) els.classBarToggle.setAttribute('aria-expanded', 'false');
     }
