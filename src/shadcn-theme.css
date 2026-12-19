@@ -1271,6 +1271,47 @@ textarea:focus-visible {
   padding: 9px 14px;
 }
 
+.member-scan-modal {
+  width: min(92vw, 380px);
+  max-width: calc(100vw - 24px);
+  text-align: center;
+}
+
+.member-scan-icon {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  margin: 2px auto 14px;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green-strong);
+}
+
+.member-scan-icon svg {
+  width: 34px;
+  height: 34px;
+}
+
+.member-scan-modal[data-state="late"] .member-scan-icon {
+  border-color: rgba(245, 158, 11, 0.4);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.member-scan-modal h2 {
+  margin: 0 0 6px;
+}
+
+.member-scan-modal p {
+  margin: 0 0 18px;
+}
+
+.member-scan-modal .modal-actions {
+  justify-content: center;
+}
+
 .export-modal {
   padding: 24px;
   border-top: 1px solid var(--border);

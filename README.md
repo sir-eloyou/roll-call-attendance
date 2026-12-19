@@ -26,6 +26,7 @@
 | ✏️ | Members can edit their name, username, address, and upload a photo. |
 | 🖼️ | Teachers see member photos in the roll and can tap a photo or avatar to view member info and a larger photo. |
 | 🪪 | Static member QR ID card. Each member has one permanent QR code. |
+| ✅ | Member portal shows a confirmation dialog when the teacher scans their QR code. |
 | 📷 | Teacher Scan with camera scanner. Checks class membership and duplicate marks. |
 | ✅ | Mark **Present**, **Late**, or **Absent** for each meeting. |
 | ⚡ | Mark all present, clear a day, or mark selected members at once. |

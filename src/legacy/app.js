@@ -142,6 +142,10 @@ import jsQR from 'jsqr';
     memberPortal: $('memberPortal'),
     memberPortalName: $('memberPortalName'),
     memberSignOutBtn: $('memberSignOutBtn'),
+    memberScanDialog: $('memberScanDialog'),
+    memberScanTitle: $('memberScanTitle'),
+    memberScanText: $('memberScanText'),
+    memberScanCloseBtn: $('memberScanCloseBtn'),
     memberGreeting: $('memberGreeting'),
     memberStatPresent: $('memberStatPresent'),
     memberStatLate: $('memberStatLate'),
@@ -435,6 +439,8 @@ import jsQR from 'jsqr';
   let memberProfileData = null;
   let memberPollTimer = null;
   let memberQrRenderedId = '';
+  let memberScanSeeded = false;
+  const memberScanSeen = new Set();
   let memberEditPhotoData = '';
   let memberEditPhotoTouched = false;
   let memberProfileBusy = false;
@@ -3479,10 +3485,13 @@ import jsQR from 'jsqr';
     memberSession = null;
     memberProfileData = null;
     memberQrRenderedId = '';
+    memberScanSeeded = false;
+    memberScanSeen.clear();
     memberEditPhotoData = '';
     memberEditPhotoTouched = false;
     memberProfileBusy = false;
     closeDialogIfOpen(els.memberEditDialog);
+    closeDialogIfOpen(els.memberScanDialog);
     closeDialogIfOpen(els.photoDialog);
     if (els.memberQrCanvas) {
       const ctx = els.memberQrCanvas.getContext('2d');
@@ -3529,10 +3538,45 @@ import jsQR from 'jsqr';
       }
       memberProfileData = data;
       renderMemberPortal();
+      checkMemberScanConfirmation(data);
       return true;
     } catch (error) {
       if (!silent) showToast((error && error.message) || 'Could not load your record. Check your connection.');
       return false;
+    }
+  }
+
+  function checkMemberScanConfirmation(data) {
+    if (!els.memberScanDialog || !data) return;
+    const today = getTodayStr();
+    const items = (Array.isArray(data.attendance) ? data.attendance : []).filter(
+      (item) => item && item.date === today && (item.status === 'present' || item.status === 'late')
+    );
+    const keys = items.map((item) => `${item.date}|${item.class_id || ''}|${item.status}`);
+    if (!memberScanSeeded) {
+      keys.forEach((key) => memberScanSeen.add(key));
+      memberScanSeeded = true;
+      return;
+    }
+    const fresh = items.find((item) => !memberScanSeen.has(`${item.date}|${item.class_id || ''}|${item.status}`));
+    keys.forEach((key) => memberScanSeen.add(key));
+    if (!fresh) return;
+    if (!els.memberPortal || els.memberPortal.hidden) return;
+    showMemberScanConfirmation(fresh);
+  }
+
+  function showMemberScanConfirmation(item) {
+    if (!els.memberScanDialog) return;
+    const status = item.status === 'late' ? 'late' : 'present';
+    const className = item.class_name ? ` for ${item.class_name} today` : " for today's meeting";
+    if (els.memberScanTitle) els.memberScanTitle.textContent = `You are marked ${status}`;
+    if (els.memberScanText) {
+      els.memberScanText.textContent = `Your teacher scanned your QR code. You are now marked ${status}${className}.`;
+    }
+    els.memberScanDialog.dataset.state = status;
+    if (typeof els.memberScanDialog.showModal === 'function' && !els.memberScanDialog.open) {
+      els.memberScanDialog.showModal();
+      document.body.classList.add('modal-open');
     }
   }
 
@@ -3816,7 +3860,7 @@ import jsQR from 'jsqr';
     memberPollTimer = setInterval(() => {
       if (!memberSession || document.hidden || !els.memberPortal || els.memberPortal.hidden) return;
       loadMemberProfile(true);
-    }, 12000);
+    }, 8000);
   }
 
   function refreshMemberPortalIfVisible() {
@@ -3842,6 +3886,8 @@ import jsQR from 'jsqr';
     stopMemberPortalTimers();
     memberProfileData = null;
     memberQrRenderedId = '';
+    memberScanSeeded = false;
+    memberScanSeen.clear();
     document.body.classList.remove('modal-open');
     const ok = await loadMemberProfile();
     if (!ok) return;
@@ -5260,6 +5306,10 @@ import jsQR from 'jsqr';
       closeHeaderMenu();
     });
     if (els.memberSignOutBtn) els.memberSignOutBtn.addEventListener('click', () => memberSignOut('You signed out.'));
+    if (els.memberScanCloseBtn) els.memberScanCloseBtn.addEventListener('click', () => {
+      if (els.memberScanDialog) els.memberScanDialog.close();
+    });
+    if (els.memberScanDialog) els.memberScanDialog.addEventListener('close', syncModalOpenClass);
 
     if (els.memberEditBtn) els.memberEditBtn.addEventListener('click', openMemberEditDialog);
     if (els.memberProfilePhotoBtn) {
