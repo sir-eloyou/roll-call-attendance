@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
+import './shadcn-theme.css';
 
 const supabaseUrl =
   import.meta.env.VITE_SUPABASE_URL || 'https://vmtkhhotqbtgzcgkppqp.supabase.co';

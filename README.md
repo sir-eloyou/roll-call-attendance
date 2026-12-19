@@ -32,7 +32,7 @@
 | 💬 | Animated conference quotes on the sign-in screen and in the app. |
 | 📄 | PDF reports for all marked days, one day, a date range, or one member with a date range. |
 | 👤 | Account email, profile icon, and sign out in the header. |
-| 🕊️ | LDS-inspired design with clean white pages, red accents, and blue and gold touches. |
+| 🕊️ | shadcn/ui style design with a neutral palette, clean borders, and simple rounded controls. |
 
 ---
 
@@ -120,6 +120,7 @@ For Google sign-in and email links on the Vercel domain, add the site URL and re
 - 🏗️ `src/legacy/app.html` — App markup, member portal, and dialogs.
 - 🧠 `src/legacy/app.js` — App logic, Supabase calls, member portal, QR scanner, offline queue, and PDF builder.
 - 🎨 `src/styles.css` — App styles.
+- 🧱 `src/shadcn-theme.css` — shadcn/ui theme used across the whole app.
 - 🖼️ `public/` — Brand icon and bundled fonts.
 - ⚙️ `vercel.json` — Vercel build settings.
 
