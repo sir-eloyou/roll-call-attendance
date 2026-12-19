@@ -1493,6 +1493,7 @@ import jsQR from 'jsqr';
   function closeCardZoom() {
     closeDialogIfOpen(els.cardZoomDialog);
     if (els.cardZoomStage) els.cardZoomStage.innerHTML = '';
+    document.body.classList.remove('modal-open');
   }
 
   // Read a photo file and shrink it to a small JPEG data URL so it loads fast.
@@ -5886,6 +5887,7 @@ import jsQR from 'jsqr';
       });
     }
     if (els.cardZoomClose) els.cardZoomClose.addEventListener('click', closeCardZoom);
+    if (els.cardZoomDialog) els.cardZoomDialog.addEventListener('close', () => document.body.classList.remove('modal-open'));
     if (els.photoDialog) {
       els.photoDialog.addEventListener('click', (event) => {
         if (event.target === els.photoDialog) closeDialogIfOpen(els.photoDialog);
