@@ -5801,7 +5801,8 @@ import jsQR from 'jsqr';
       });
     }
     if (els.memberProfilePhotoBtn) {
-      els.memberProfilePhotoBtn.addEventListener('click', () => {
+      els.memberProfilePhotoBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
         const member = (memberProfileData && memberProfileData.member) || {};
         if (isSafePhoto(member.photo)) openPhotoDialog(member.photo, member.name || 'Member');
       });
@@ -5850,7 +5851,16 @@ import jsQR from 'jsqr';
       });
     }
     if (els.photoDialogClose) els.photoDialogClose.addEventListener('click', () => closeDialogIfOpen(els.photoDialog));
-    if (els.memberCardZoomBtn) els.memberCardZoomBtn.addEventListener('click', openCardZoom);
+    const memberIdCard = document.getElementById('memberIdCard');
+    if (memberIdCard) {
+      memberIdCard.addEventListener('click', openCardZoom);
+      memberIdCard.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openCardZoom();
+        }
+      });
+    }
     if (els.cardZoomClose) els.cardZoomClose.addEventListener('click', closeCardZoom);
     if (els.photoDialog) {
       els.photoDialog.addEventListener('click', (event) => {

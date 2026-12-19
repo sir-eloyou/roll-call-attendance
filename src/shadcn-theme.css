@@ -2471,6 +2471,7 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 
 /* Physical ID card proportions: 85.6 mm x 53.98 mm (about 1.59 : 1). */
 .id-card {
+  cursor: pointer;
   display: grid;
   grid-template-columns: 1.08fr 1fr;
   grid-template-rows: minmax(0, 1fr) auto;
