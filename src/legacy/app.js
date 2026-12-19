@@ -142,6 +142,8 @@ import jsQR from 'jsqr';
     memberPortal: $('memberPortal'),
     memberPortalName: $('memberPortalName'),
     memberSignOutBtn: $('memberSignOutBtn'),
+    memberMenuBtn: $('memberMenuBtn'),
+    memberMenu: $('memberMenu'),
     memberScanDialog: $('memberScanDialog'),
     memberScanTitle: $('memberScanTitle'),
     memberScanText: $('memberScanText'),
@@ -3497,6 +3499,8 @@ import jsQR from 'jsqr';
     memberEditPhotoTouched = false;
     memberProfileBusy = false;
     closeDialogIfOpen(els.memberEditDialog);
+    if (els.memberMenu) els.memberMenu.hidden = true;
+    if (els.memberMenuBtn) els.memberMenuBtn.setAttribute('aria-expanded', 'false');
     if (els.memberEditMenu) els.memberEditMenu.hidden = true;
     if (els.memberEditMenuBtn) els.memberEditMenuBtn.setAttribute('aria-expanded', 'false');
     closeDialogIfOpen(els.memberScanDialog);
@@ -5324,6 +5328,10 @@ import jsQR from 'jsqr';
       if (els.memberEditMenu) els.memberEditMenu.hidden = true;
       if (els.memberEditMenuBtn) els.memberEditMenuBtn.setAttribute('aria-expanded', 'false');
     }
+    function closeMemberMenu() {
+      if (els.memberMenu) els.memberMenu.hidden = true;
+      if (els.memberMenuBtn) els.memberMenuBtn.setAttribute('aria-expanded', 'false');
+    }
     if (els.headerMenuBtn) els.headerMenuBtn.addEventListener('click', toggleHeaderMenu);
     if (els.accountMenuBtn) els.accountMenuBtn.addEventListener('click', toggleHeaderMenu);
     if (els.headerMenuSignOut) els.headerMenuSignOut.addEventListener('click', signOut);
@@ -5336,6 +5344,21 @@ import jsQR from 'jsqr';
       closeHeaderMenu();
     });
     if (els.memberSignOutBtn) els.memberSignOutBtn.addEventListener('click', () => memberSignOut('You signed out.'));
+    if (els.memberMenuBtn && els.memberMenu) {
+      els.memberMenuBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const willOpen = els.memberMenu.hidden;
+        els.memberMenu.hidden = !willOpen;
+        els.memberMenuBtn.setAttribute('aria-expanded', String(willOpen));
+      });
+      document.addEventListener('click', (event) => {
+        if (!els.memberMenu || els.memberMenu.hidden) return;
+        const target = event.target;
+        if (els.memberMenu.contains(target)) return;
+        if (els.memberMenuBtn.contains(target)) return;
+        closeMemberMenu();
+      });
+    }
     if (els.memberClassSelect) {
       els.memberClassSelect.addEventListener('change', () => {
         memberSelectedClassId = els.memberClassSelect.value;
