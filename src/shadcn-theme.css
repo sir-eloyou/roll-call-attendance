@@ -2493,7 +2493,7 @@ html:not([data-theme="dark"]) .theme-icon-sun {
   justify-content: center;
   gap: 8px;
   min-width: 0;
-  padding: 14px 28px 14px 14px;
+  padding: 14px 28px 14px 18px;
   background: linear-gradient(160deg, #17264a 0%, #263b6b 58%, #314a80 100%);
   color: #fffdf8;
   text-align: center;
@@ -2621,29 +2621,29 @@ html:not([data-theme="dark"]) .theme-icon-sun {
   }
 
   .id-card-top {
-    gap: 5px;
-    padding: 8px 22px 8px 8px;
+    gap: 6px;
+    padding: 10px 24px 10px 14px;
   }
 
   .id-photo {
-    width: 62px;
-    height: 62px;
+    width: 66px;
+    height: 66px;
     font-size: 21px;
     border-width: 3px;
   }
 
   .id-card-name {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .id-card-role,
   .id-card-address {
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .id-card-bottom {
     gap: 4px;
-    padding: 8px 8px 8px 2px;
+    padding: 8px 8px 8px 8px;
   }
 
   .id-card-bottom .pass-stage canvas {
