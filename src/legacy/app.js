@@ -1473,20 +1473,23 @@ import calendarize from 'calendarize';
       if (ctx) ctx.drawImage(srcCanvas, 0, 0);
     }
     els.cardZoomStage.appendChild(clone);
-    // Scale the card up to fit the available space in every view.
-    // Derive the base size from the live card instead of hardcoding it.
-    const cardRect = card.getBoundingClientRect();
-    const cardWidth = cardRect.width > 0 ? cardRect.width : 400;
-    const cardHeight = cardRect.height > 0 ? cardRect.height : cardWidth / (85.6 / 53.98);
+    // Fit the card to the dialog at the card's own proportions.
+    // A transform scale spills past the dialog, and a wider card clips its content.
+    const baseWidth = 400;
     const modalWidth = Math.min(window.innerWidth * 0.96, 920);
-    const availableWidth = modalWidth - 48;
+    // Dialog padding (16px each side).
+    const availableWidth = modalWidth - 32;
     const availableHeight = window.innerHeight * 0.55;
-    const scale = Math.min(
-      availableWidth / cardWidth,
-      availableHeight / cardHeight,
-      1.5
+    const zoom = Math.min(
+      availableWidth / baseWidth,
+      availableHeight / (baseWidth / (85.6 / 53.98)),
+      1.6
     );
-    clone.style.transform = `scale(${scale.toFixed(3)})`;
+    clone.style.transform = 'none';
+    clone.style.margin = '0';
+    clone.style.maxWidth = '100%';
+    clone.style.width = `${baseWidth}px`;
+    clone.style.zoom = Math.max(zoom, 0.3).toFixed(3);
     if (typeof els.cardZoomDialog.showModal === 'function') {
       els.cardZoomDialog.showModal();
       document.body.classList.add('modal-open');
