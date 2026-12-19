@@ -4057,7 +4057,7 @@ import jsQR from 'jsqr';
     els.scanDate.max = today;
     els.scanDate.value = selectedDate <= today ? selectedDate : today;
     els.scanStatus.value = 'present';
-    setScanResult('ready', 'Ready to scan', 'The member pass must be valid and not expired.');
+    setScanResult('ready', 'Ready to scan', "Scan the member's permanent QR code from their ID card.");
     els.scanPlaceholder.hidden = false;
     els.scanStartBtn.hidden = false;
     els.scanStopBtn.hidden = true;
@@ -5555,7 +5555,7 @@ import jsQR from 'jsqr';
       if (!input) return;
       input.addEventListener('change', () => {
         showScanError('');
-        setScanResult('ready', 'Ready to scan', 'The member pass must be valid and not expired.');
+        setScanResult('ready', 'Ready to scan', "Scan the member's permanent QR code from their ID card.");
       });
     });
 

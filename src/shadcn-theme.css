@@ -1617,26 +1617,6 @@ textarea:focus-visible {
   box-shadow: var(--shadow-soft);
 }
 
-.pass-timer {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--secondary);
-  color: var(--muted-foreground);
-  font-weight: 500;
-}
-
-.pass-timer[data-state="active"] {
-  border-color: #bbf7d0;
-  background: var(--green-soft);
-  color: var(--green-strong);
-}
-
-.pass-timer[data-state="expired"] {
-  border-color: #fecaca;
-  background: var(--red-soft);
-  color: var(--red-dark);
-}
-
 .member-class-picker {
   margin-bottom: 20px;
 }
@@ -2189,18 +2169,13 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 
 :root[data-theme="dark"] .auth-message,
 :root[data-theme="dark"] .bulk-status-btn[data-bulk-status="present"],
-:root[data-theme="dark"] .status-pill.present,
-:root[data-theme="dark"] .pass-timer[data-state="active"] {
+:root[data-theme="dark"] .status-pill.present {
   border-color: rgba(34, 197, 94, 0.4);
 }
 
 :root[data-theme="dark"] .bulk-status-btn[data-bulk-status="late"],
 :root[data-theme="dark"] .status-pill.late {
   border-color: rgba(245, 158, 11, 0.4);
-}
-
-:root[data-theme="dark"] .pass-timer[data-state="expired"] {
-  border-color: rgba(239, 68, 68, 0.4);
 }
 
 :root[data-theme="dark"] .scan-result[data-state="checking"] {

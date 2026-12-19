@@ -43,7 +43,7 @@
 ## 🧰 Stack
 
 - ⚡ **Vite + React** for the site
-- 🗄️ **Supabase** for sign-in, members, QR tokens, and attendance data
+- 🗄️ **Supabase** for sign-in, members, and attendance data
 - 🔳 **qrcode** and **jsQR** for the member ID card and camera scanner
 - ☁️ **Vercel** for hosting
 

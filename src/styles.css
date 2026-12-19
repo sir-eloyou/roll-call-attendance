@@ -4093,28 +4093,6 @@ h2,
   box-shadow: var(--shadow-soft);
 }
 
-.pass-timer {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.pass-timer[data-state="active"] {
-  background: var(--green-soft);
-  color: var(--green-strong);
-}
-
-.pass-timer[data-state="expired"] {
-  background: var(--red-soft);
-  color: var(--red-dark);
-}
-
 .pass-stage .btn {
   padding: 9px 16px;
   font-size: 13px;
