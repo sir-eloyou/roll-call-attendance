@@ -189,6 +189,11 @@ import jsQR from 'jsqr';
     renameClassBtn: $('renameClassBtn'),
     deleteClassBtn: $('deleteClassBtn'),
     accountEmail: $('accountEmail'),
+    accountMenuBtn: $('accountMenuBtn'),
+    headerMenuBtn: $('headerMenuBtn'),
+    headerMenu: $('headerMenu'),
+    headerMenuEmail: $('headerMenuEmail'),
+    headerMenuSignOut: $('headerMenuSignOut'),
     signOutBtn: $('signOutBtn'),
     saveStatus: $('saveStatus'),
     saveText: $('saveText'),
@@ -1640,8 +1645,11 @@ import jsQR from 'jsqr';
     els.newClassBtn.disabled = busy;
     if (els.scanOpenBtn) els.scanOpenBtn.disabled = state.classes.length === 0 || busy;
     if (els.memberCodesBtn) els.memberCodesBtn.disabled = state.classes.length === 0 || busy;
-    els.accountEmail.textContent = currentUser ? currentUser.email : '';
-    els.accountEmail.title = currentUser ? currentUser.email : '';
+    const email = currentUser ? currentUser.email : '';
+    els.accountEmail.textContent = email;
+    els.accountEmail.title = email;
+    if (els.accountMenuBtn) els.accountMenuBtn.title = email || 'Account';
+    if (els.headerMenuEmail) els.headerMenuEmail.textContent = email;
   }
 
   function filteredStudents(record) {
@@ -5147,6 +5155,27 @@ import jsQR from 'jsqr';
     });
     window.addEventListener('focus', () => refreshMemberPortalIfVisible());
     els.signOutBtn.addEventListener('click', signOut);
+    function toggleHeaderMenu() {
+      if (!els.headerMenu) return;
+      const willOpen = els.headerMenu.hidden;
+      els.headerMenu.hidden = !willOpen;
+      if (els.headerMenuBtn) els.headerMenuBtn.setAttribute('aria-expanded', String(willOpen));
+    }
+    function closeHeaderMenu() {
+      if (els.headerMenu) els.headerMenu.hidden = true;
+      if (els.headerMenuBtn) els.headerMenuBtn.setAttribute('aria-expanded', 'false');
+    }
+    if (els.headerMenuBtn) els.headerMenuBtn.addEventListener('click', toggleHeaderMenu);
+    if (els.accountMenuBtn) els.accountMenuBtn.addEventListener('click', toggleHeaderMenu);
+    if (els.headerMenuSignOut) els.headerMenuSignOut.addEventListener('click', signOut);
+    document.addEventListener('click', (event) => {
+      if (!els.headerMenu || els.headerMenu.hidden) return;
+      const target = event.target;
+      if (els.headerMenu.contains(target)) return;
+      if (els.headerMenuBtn && els.headerMenuBtn.contains(target)) return;
+      if (els.accountMenuBtn && els.accountMenuBtn.contains(target)) return;
+      closeHeaderMenu();
+    });
     if (els.memberSignOutBtn) els.memberSignOutBtn.addEventListener('click', () => memberSignOut('You signed out.'));
     if (els.memberQrRefreshBtn) els.memberQrRefreshBtn.addEventListener('click', () => issueMemberQr());
 
