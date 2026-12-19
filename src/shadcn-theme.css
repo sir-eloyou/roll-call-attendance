@@ -1894,3 +1894,88 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 :root[data-theme="dark"] .pass-stage canvas {
   background: #18181b;
 }
+/* ---------- Member ID card ---------- */
+
+.member-id-card .panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.id-card-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px 4px;
+}
+
+.id-card-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.id-photo {
+  width: 132px;
+  height: 132px;
+  font-size: 44px;
+}
+
+.id-card-info {
+  text-align: center;
+  min-width: 0;
+}
+
+.id-card-name {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.id-card-line {
+  margin: 2px 0;
+  font-size: 13.5px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.id-card-line strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.id-card-right {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+}
+
+.id-card-right .pass-stage {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .id-card-body {
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .id-photo {
+    width: 112px;
+    height: 112px;
+    font-size: 38px;
+  }
+
+  .member-id-card .member-edit-btn {
+    width: 100%;
+  }
+}

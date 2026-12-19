@@ -527,33 +527,35 @@
           </article>
         </section>
         <div class="member-grid">
-          <section class="panel member-profile-panel" aria-labelledby="memberProfileTitle">
-            <button class="profile-photo-btn" id="memberProfilePhotoBtn" type="button" aria-label="View my photo larger" title="View my photo larger">
-              <img class="profile-photo" id="memberProfilePhoto" alt="My profile photo" hidden>
-              <span class="avatar avatar-sky profile-photo-fallback" id="memberProfileInitials" aria-hidden="true">?</span>
-            </button>
-            <div class="member-profile-copy">
-              <p class="eyebrow">My profile</p>
-              <h2 id="memberProfileTitle">Basic information</h2>
-              <p class="member-profile-line"><strong>Name:</strong> <span id="memberProfileName">—</span></p>
-              <p class="member-profile-line"><strong>Username:</strong> <span id="memberProfileUsername">Not set</span></p>
-              <p class="member-profile-line"><strong>Address:</strong> <span id="memberProfileAddress">Not set</span></p>
-            </div>
-            <button class="btn btn-soft member-edit-btn" id="memberEditBtn" type="button">Edit profile</button>
-          </section>
-          <section class="panel member-pass-panel" aria-labelledby="memberPassTitle">
+          <section class="panel member-id-card" aria-labelledby="memberIdTitle">
             <div class="panel-head">
               <div>
-                <p class="eyebrow">Member pass</p>
-                <h2 id="memberPassTitle">My Attendance Pass</h2>
-                <p>Show this pass to your teacher or leader.</p>
+                <p class="eyebrow">Member ID card</p>
+                <h2 id="memberIdTitle">My Attendance Pass</h2>
+                <p>Show this card to your teacher or leader.</p>
               </div>
+              <button class="btn btn-soft member-edit-btn" id="memberEditBtn" type="button">Edit profile</button>
             </div>
-            <div class="pass-stage">
-              <canvas id="memberQrCanvas" width="320" height="320" aria-label="Dynamic attendance QR pass"></canvas>
-              <div class="pass-timer" id="memberQrStatus" role="status">Preparing your pass…</div>
-              <button class="btn btn-soft" id="memberQrRefreshBtn" type="button">Refresh pass</button>
-              <p class="form-error" id="memberQrError" role="alert" hidden></p>
+            <div class="id-card-body">
+              <div class="id-card-left">
+                <button class="profile-photo-btn id-photo" id="memberProfilePhotoBtn" type="button" aria-label="View my photo larger" title="View my photo larger">
+                  <img class="profile-photo" id="memberProfilePhoto" alt="My profile photo" hidden>
+                  <span class="avatar avatar-sky profile-photo-fallback" id="memberProfileInitials" aria-hidden="true">?</span>
+                </button>
+                <div class="id-card-info">
+                  <p class="id-card-name" id="memberProfileName">—</p>
+                  <p class="id-card-line"><strong>Username:</strong> <span id="memberProfileUsername">Not set</span></p>
+                  <p class="id-card-line"><strong>Address:</strong> <span id="memberProfileAddress">Not set</span></p>
+                </div>
+              </div>
+              <div class="id-card-right">
+                <div class="pass-stage">
+                  <canvas id="memberQrCanvas" width="320" height="320" aria-label="Dynamic attendance QR pass"></canvas>
+                  <div class="pass-timer" id="memberQrStatus" role="status">Preparing your pass…</div>
+                  <button class="btn btn-soft" id="memberQrRefreshBtn" type="button">Refresh pass</button>
+                  <p class="form-error" id="memberQrError" role="alert" hidden></p>
+                </div>
+              </div>
             </div>
           </section>
           <section class="panel member-record-panel" aria-labelledby="memberRecordTitle">
