@@ -112,20 +112,22 @@
 
     <div class="page-inner">
     <section class="class-bar" id="classBar" aria-label="Class" hidden>
-      <div class="class-panel" id="classPanel" hidden>
-        <div class="class-picker">
-          <label for="classSelect">Class or quorum</label>
-          <select id="classSelect"></select>
-          <button class="btn btn-soft" id="newClassBtn" type="button">New class or quorum</button>
-          <button class="btn btn-soft" id="scanOpenBtn" type="button">Teacher scan</button>
-          <button class="btn btn-soft" id="memberCodesBtn" type="button">Member codes</button>
-          <button class="btn btn-ghost" id="renameClassBtn" type="button">Rename</button>
-          <button class="btn btn-ghost" id="deleteClassBtn" type="button">Delete</button>
+      <div class="class-picker">
+        <label for="classSelect">Class or quorum</label>
+        <select id="classSelect"></select>
+        <button class="btn btn-soft" id="newClassBtn" type="button">New class or quorum</button>
+        <button class="btn btn-soft" id="scanOpenBtn" type="button">Teacher scan</button>
+        <button class="btn btn-soft" id="memberCodesBtn" type="button">Member codes</button>
+      </div>
+      <div class="class-menu-wrap">
+        <button class="class-bar-toggle" id="classBarToggle" type="button" aria-label="Class options" aria-expanded="false" aria-controls="classMenu" title="Class options">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+        </button>
+        <div class="class-menu" id="classMenu" hidden>
+          <button class="class-menu-item" id="renameClassBtn" type="button">Rename</button>
+          <button class="class-menu-item class-menu-danger" id="deleteClassBtn" type="button">Delete</button>
         </div>
       </div>
-      <button class="class-bar-toggle" id="classBarToggle" type="button" aria-label="Class options" aria-expanded="false" aria-controls="classPanel" title="Class options">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="9" cy="18" r="2" fill="currentColor"/></svg>
-      </button>
     </section>
 
     <main id="main">

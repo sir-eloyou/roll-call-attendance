@@ -181,8 +181,8 @@ import jsQR from 'jsqr';
     photoDialogCaption: $('photoDialogCaption'),
     photoDialogClose: $('photoDialogClose'),
     classBar: $('classBar'),
-    classPanel: $('classPanel'),
     classBarToggle: $('classBarToggle'),
+    classMenu: $('classMenu'),
     classSelect: $('classSelect'),
     newClassBtn: $('newClassBtn'),
     scanOpenBtn: $('scanOpenBtn'),
@@ -5130,6 +5130,10 @@ import jsQR from 'jsqr';
       if (els.headerMenu) els.headerMenu.hidden = true;
       if (els.headerMenuBtn) els.headerMenuBtn.setAttribute('aria-expanded', 'false');
     }
+    function closeClassMenu() {
+      if (els.classMenu) els.classMenu.hidden = true;
+      if (els.classBarToggle) els.classBarToggle.setAttribute('aria-expanded', 'false');
+    }
     if (els.headerMenuBtn) els.headerMenuBtn.addEventListener('click', toggleHeaderMenu);
     if (els.accountMenuBtn) els.accountMenuBtn.addEventListener('click', toggleHeaderMenu);
     if (els.headerMenuSignOut) els.headerMenuSignOut.addEventListener('click', signOut);
@@ -5216,18 +5220,31 @@ import jsQR from 'jsqr';
       clearEditError();
     });
 
-    if (els.classBarToggle && els.classPanel) {
-      els.classBarToggle.addEventListener('click', () => {
-        const willOpen = els.classPanel.hidden;
-        els.classPanel.hidden = !willOpen;
+    if (els.classBarToggle && els.classMenu) {
+      els.classBarToggle.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const willOpen = els.classMenu.hidden;
+        els.classMenu.hidden = !willOpen;
         els.classBarToggle.setAttribute('aria-expanded', String(willOpen));
-        els.classBar.classList.toggle('is-open', willOpen);
+      });
+      document.addEventListener('click', (event) => {
+        if (!els.classMenu || els.classMenu.hidden) return;
+        const target = event.target;
+        if (els.classMenu.contains(target)) return;
+        if (els.classBarToggle.contains(target)) return;
+        closeClassMenu();
       });
     }
     els.classSelect.addEventListener('change', () => switchClass(els.classSelect.value));
     els.newClassBtn.addEventListener('click', openClassDialog);
-    els.renameClassBtn.addEventListener('click', openRenameDialog);
-    els.deleteClassBtn.addEventListener('click', requestDeleteClass);
+    els.renameClassBtn.addEventListener('click', () => {
+      closeClassMenu();
+      openRenameDialog();
+    });
+    els.deleteClassBtn.addEventListener('click', () => {
+      closeClassMenu();
+      requestDeleteClass();
+    });
     els.classForm.addEventListener('submit', (event) => {
       event.preventDefault();
       if (classDialogMode === 'rename') submitRenameClass(els.classNameInput.value);
