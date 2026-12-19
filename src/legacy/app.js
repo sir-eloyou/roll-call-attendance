@@ -4423,7 +4423,12 @@ import jsQR from 'jsqr';
     if (els.memberPortal) els.memberPortal.hidden = true;
     stopMemberPortalTimers();
     appPage.hidden = false;
-    applyTheme('light', false);
+    try {
+      const saved = localStorage.getItem(THEME_KEY) || '';
+      applyTheme(saved === 'dark' ? 'dark' : 'light', false);
+    } catch (error) {
+      applyTheme('light', false);
+    }
     classBar.hidden = !isRemote;
     setSaveStatus('connecting');
     renderClassBar();
@@ -5641,7 +5646,12 @@ import jsQR from 'jsqr';
     if (!isRemote) {
       authScreen.hidden = true;
       appPage.hidden = false;
-      applyTheme('light', false);
+      try {
+        const saved = localStorage.getItem(THEME_KEY) || '';
+        applyTheme(saved === 'dark' ? 'dark' : 'light', false);
+      } catch (error) {
+        applyTheme('light', false);
+      }
       classBar.hidden = true;
       setSaveStatus(storageOK ? 'local' : 'local-error');
       state = loadState();
