@@ -5154,7 +5154,7 @@ import jsQR from 'jsqr';
       refreshMemberPortalIfVisible();
     });
     window.addEventListener('focus', () => refreshMemberPortalIfVisible());
-    els.signOutBtn.addEventListener('click', signOut);
+    if (els.signOutBtn) els.signOutBtn.addEventListener('click', signOut);
     function toggleHeaderMenu() {
       if (!els.headerMenu) return;
       const willOpen = els.headerMenu.hidden;
