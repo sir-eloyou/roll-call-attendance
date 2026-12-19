@@ -1474,9 +1474,10 @@ import jsQR from 'jsqr';
     }
     els.cardZoomStage.appendChild(clone);
     // Scale the card up to fit the available space in every view.
-    const cardWidth = clone.offsetWidth || 400;
-    const cardHeight = clone.offsetHeight || (cardWidth / (85.6 / 53.98));
-    const availableWidth = Math.min(window.innerWidth * 0.92, 880);
+    const cardWidth = 400;
+    const cardHeight = cardWidth / (85.6 / 53.98);
+    const modalWidth = Math.min(window.innerWidth * 0.96, 920);
+    const availableWidth = modalWidth - 32;
     const availableHeight = window.innerHeight * 0.62;
     const scale = Math.min(
       availableWidth / cardWidth,
