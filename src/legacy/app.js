@@ -153,8 +153,8 @@ import jsQR from 'jsqr';
     memberStatTotal: $('memberStatTotal'),
     memberQrCanvas: $('memberQrCanvas'),
     memberIdCode: $('memberIdCode'),
+    memberClassSelect: $('memberClassSelect'),
     memberQrError: $('memberQrError'),
-    memberClassList: $('memberClassList'),
     memberAttendanceList: $('memberAttendanceList'),
     memberProfilePhotoBtn: $('memberProfilePhotoBtn'),
     memberProfilePhoto: $('memberProfilePhoto'),
@@ -441,6 +441,7 @@ import jsQR from 'jsqr';
   let memberQrRenderedId = '';
   let memberScanSeeded = false;
   const memberScanSeen = new Set();
+  let memberSelectedClassId = '';
   let memberEditPhotoData = '';
   let memberEditPhotoTouched = false;
   let memberProfileBusy = false;
@@ -3487,6 +3488,7 @@ import jsQR from 'jsqr';
     memberQrRenderedId = '';
     memberScanSeeded = false;
     memberScanSeen.clear();
+    memberSelectedClassId = '';
     memberEditPhotoData = '';
     memberEditPhotoTouched = false;
     memberProfileBusy = false;
@@ -3624,37 +3626,52 @@ import jsQR from 'jsqr';
     renderStaticMemberQr(memberId);
 
     const classes = Array.isArray(memberProfileData.classes) ? memberProfileData.classes : [];
-    if (els.memberClassList) {
-      els.memberClassList.innerHTML = classes.length
-        ? classes.map((item) => `
-          <article class="member-class-card">
-            <strong>${escapeHtml(item.name || 'Class or quorum')}</strong>
-            ${item.roll ? `<span>Roll ${escapeHtml(item.roll)}</span>` : ''}
-            ${item.note ? `<small>${escapeHtml(item.note)}</small>` : ''}
-          </article>
-        `).join('')
-        : '<p class="member-empty">You are not in a class or quorum yet. Ask your teacher or leader for help.</p>';
-    }
-
-    const attendance = Array.isArray(memberProfileData.attendance) ? memberProfileData.attendance : [];
-    if (els.memberAttendanceList) {
-      if (!attendance.length) {
-        els.memberAttendanceList.innerHTML = '<p class="member-empty">No attendance recorded yet. Your history will show here after your teacher or leader records your pass.</p>';
+    if (els.memberClassSelect) {
+      if (!classes.length) {
+        memberSelectedClassId = '';
+        els.memberClassSelect.innerHTML = '<option value="">No class or quorum yet</option>';
+        els.memberClassSelect.disabled = true;
       } else {
-        const rows = attendance.map((item) => {
-          const status = STATUSES.includes(item.status) ? item.status : 'unmarked';
-          return `<tr>
-            <td>${escapeHtml(formatLong(item.date))}</td>
-            <td>${escapeHtml(item.class_name || '')}</td>
-            <td><span class="status-pill ${status}">${escapeHtml(STATUS_LABELS[status] || item.status || '')}</span></td>
-          </tr>`;
-        }).join('');
-        els.memberAttendanceList.innerHTML = `<div class="member-table-wrap"><table class="history-table member-table">
-          <thead><tr><th>Date</th><th>Class or quorum</th><th>Status</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table></div>`;
+        if (!classes.some((item) => item.id === memberSelectedClassId)) {
+          memberSelectedClassId = classes[0].id;
+        }
+        els.memberClassSelect.disabled = false;
+        els.memberClassSelect.innerHTML = classes.map((item) =>
+          `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name || 'Class or quorum')}</option>`
+        ).join('');
+        els.memberClassSelect.value = memberSelectedClassId;
       }
     }
+    renderMemberAttendance(classes);
+  }
+
+  function renderMemberAttendance(classesArg) {
+    if (!els.memberAttendanceList || !memberProfileData) return;
+    const classes = Array.isArray(classesArg)
+      ? classesArg
+      : (Array.isArray(memberProfileData.classes) ? memberProfileData.classes : []);
+    const attendance = Array.isArray(memberProfileData.attendance) ? memberProfileData.attendance : [];
+    if (!classes.length) {
+      els.memberAttendanceList.innerHTML = '<p class="member-empty">You are not in a class or quorum yet. Ask your teacher or leader for help.</p>';
+      return;
+    }
+    const selected = memberSelectedClassId || (classes[0] && classes[0].id) || '';
+    const visible = selected ? attendance.filter((item) => item.class_id === selected) : [];
+    if (!visible.length) {
+      els.memberAttendanceList.innerHTML = '<p class="member-empty">No attendance recorded for this class or quorum yet. It will show here after your teacher or leader records your pass.</p>';
+      return;
+    }
+    const rows = visible.map((item) => {
+      const status = STATUSES.includes(item.status) ? item.status : 'unmarked';
+      return `<tr>
+        <td>${escapeHtml(formatLong(item.date))}</td>
+        <td><span class="status-pill ${status}">${escapeHtml(STATUS_LABELS[status] || item.status || '')}</span></td>
+      </tr>`;
+    }).join('');
+    els.memberAttendanceList.innerHTML = `<div class="member-table-wrap"><table class="history-table member-table">
+      <thead><tr><th>Date</th><th>Status</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
   }
 
   /* ---------- Member profile editing ---------- */
@@ -3888,6 +3905,7 @@ import jsQR from 'jsqr';
     memberQrRenderedId = '';
     memberScanSeeded = false;
     memberScanSeen.clear();
+    memberSelectedClassId = '';
     document.body.classList.remove('modal-open');
     const ok = await loadMemberProfile();
     if (!ok) return;
@@ -5306,6 +5324,12 @@ import jsQR from 'jsqr';
       closeHeaderMenu();
     });
     if (els.memberSignOutBtn) els.memberSignOutBtn.addEventListener('click', () => memberSignOut('You signed out.'));
+    if (els.memberClassSelect) {
+      els.memberClassSelect.addEventListener('change', () => {
+        memberSelectedClassId = els.memberClassSelect.value;
+        renderMemberAttendance();
+      });
+    }
     if (els.memberScanCloseBtn) els.memberScanCloseBtn.addEventListener('click', () => {
       if (els.memberScanDialog) els.memberScanDialog.close();
     });

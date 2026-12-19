@@ -1573,6 +1573,40 @@ textarea:focus-visible {
   color: var(--red-dark);
 }
 
+.member-class-picker {
+  margin-bottom: 20px;
+}
+
+.member-class-picker label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.member-class-picker select {
+  width: 100%;
+  height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  box-shadow: var(--shadow-soft);
+}
+
+.member-class-picker select:focus-visible {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px rgba(176, 141, 63, 0.35);
+}
+
 .member-class-card {
   border: 1px solid var(--border);
   border-left: 1px solid var(--border);
