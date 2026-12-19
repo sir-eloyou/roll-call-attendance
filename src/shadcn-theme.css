@@ -2256,15 +2256,43 @@ html:not([data-theme="dark"]) .theme-icon-sun {
   vertical-align: middle;
 }
 
+.scan-controls .field {
+  min-width: 0;
+}
+
+.scan-controls select,
+.scan-controls input {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .scan-controls input[type="date"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding-right: 8px;
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+}
+
+.scan-controls input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
 }
 
 .scan-stage {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   align-items: stretch;
 }
 
+.scan-side {
+  min-width: 0;
+}
+
 .scan-video-wrap {
+  width: 100%;
+  max-width: 100%;
   min-height: 220px;
   box-sizing: border-box;
 }
@@ -2278,7 +2306,22 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 }
 
 /* Keep form controls from overflowing on small iOS screens */
+@media (max-width: 820px) {
+  .scan-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scan-video-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 600px) {
+  .scan-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .scan-controls select,
   .scan-controls input {
     width: 100%;
