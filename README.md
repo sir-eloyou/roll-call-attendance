@@ -35,6 +35,7 @@
 | 📄 | PDF reports for all marked days, one day, a date range, or one member with a date range. |
 | 👤 | Account email, profile icon, and sign out in the header. |
 | 🕊️ | shadcn/ui style design with a neutral palette, clean borders, and simple rounded controls. |
+| 🌙 | Light and dark theme toggle in the header, saved on the device. |
 
 ---
 

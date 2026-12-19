@@ -1726,3 +1726,160 @@ button.avatar:hover {
     padding: 12px;
   }
 }
+
+/* ---------- Theme toggle ---------- */
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.theme-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+html[data-theme="dark"] .theme-icon-moon {
+  display: none;
+}
+
+html:not([data-theme="dark"]) .theme-icon-sun {
+  display: none;
+}
+
+.theme-toggle-auth {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  z-index: 70;
+  padding: 8px 12px;
+  font-size: 13px;
+  background: var(--card);
+}
+
+/* ---------- Dark theme (shadcn zinc dark) ---------- */
+
+:root[data-theme="dark"] {
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #111114;
+  --primary: #fafafa;
+  --primary-foreground: #18181b;
+  --secondary: #27272a;
+  --accent: #27272a;
+  --muted-foreground: #a1a1aa;
+  --destructive: #dc2626;
+  --destructive-foreground: #fafafa;
+  --border: #27272a;
+  --input: #3f3f46;
+  --ring: #71717a;
+
+  --paper: #09090b;
+  --surface: #111114;
+  --surface-soft: #18181b;
+  --ink: #fafafa;
+  --ink-soft: #e4e4e7;
+  --muted: #a1a1aa;
+  --muted-light: #71717a;
+  --line: #27272a;
+  --line-strong: #3f3f46;
+  --red: #ef4444;
+  --red-dark: #f87171;
+  --red-strong: #f87171;
+  --red-soft: #2a1517;
+  --red-tint: #18181b;
+  --green: #22c55e;
+  --green-strong: #4ade80;
+  --green-soft: #11261a;
+  --amber: #f59e0b;
+  --amber-soft: #2a2110;
+  --blue: #60a5fa;
+  --gold: #71717a;
+  --gold-soft: #3f3f46;
+  --shadow-soft: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --shadow-panel: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  color-scheme: dark;
+}
+
+:root[data-theme="dark"] .btn-primary:hover:not(:disabled),
+:root[data-theme="dark"] .export-cta:hover:not(:disabled) {
+  border-color: #e4e4e7;
+  background: #e4e4e7;
+  color: #18181b;
+}
+
+:root[data-theme="dark"] .toast {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: #fafafa;
+  color: #18181b;
+}
+
+:root[data-theme="dark"] .toast button {
+  border-color: rgba(0, 0, 0, 0.14);
+  background: rgba(0, 0, 0, 0.06);
+  color: #18181b;
+}
+
+:root[data-theme="dark"] .toast button:hover {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme="dark"] .form-error,
+:root[data-theme="dark"] .scan-result[data-state="error"],
+:root[data-theme="dark"] .bulk-status-btn[data-bulk-status="absent"],
+:root[data-theme="dark"] .bulk-remove,
+:root[data-theme="dark"] .status-pill.absent {
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+:root[data-theme="dark"] .status-pill.absent {
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+:root[data-theme="dark"] .auth-message,
+:root[data-theme="dark"] .bulk-status-btn[data-bulk-status="present"],
+:root[data-theme="dark"] .status-pill.present,
+:root[data-theme="dark"] .pass-timer[data-state="active"] {
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+:root[data-theme="dark"] .bulk-status-btn[data-bulk-status="late"],
+:root[data-theme="dark"] .status-pill.late {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+:root[data-theme="dark"] .pass-timer[data-state="expired"] {
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+:root[data-theme="dark"] .scan-result[data-state="checking"] {
+  border-left-color: var(--blue);
+  background: #172554;
+}
+
+:root[data-theme="dark"] .quote-band::before {
+  color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .avatar-sage { color: #86efac; background: #14311f; }
+:root[data-theme="dark"] .avatar-peach { color: #fdba74; background: #3a1f12; }
+:root[data-theme="dark"] .avatar-sky { color: #93c5fd; background: #132a3d; }
+:root[data-theme="dark"] .avatar-lilac { color: #c4b5fd; background: #261f3a; }
+:root[data-theme="dark"] .avatar-butter { color: #fde68a; background: #332a10; }
+:root[data-theme="dark"] .avatar-rose { color: #fda4af; background: #3a1620; }
+
+:root[data-theme="dark"] .empty-art {
+  opacity: 0.85;
+}
+
+:root[data-theme="dark"] .photo-modal-img,
+:root[data-theme="dark"] .pass-stage canvas {
+  background: #18181b;
+}

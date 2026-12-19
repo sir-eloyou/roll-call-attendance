@@ -7,6 +7,7 @@ import jsQR from 'jsqr';
   const STORAGE_KEY = 'rollcall-attendance-v2';
   const SESSION_KEY = 'rollcall-session-v1';
   const MEMBER_SESSION_KEY = 'rollcall-member-session-v1';
+  const THEME_KEY = 'rollcall-theme-v1';
   const OAUTH_KEY = 'rollcall-oauth-v1';
   const OAUTH_REDIRECT = 'rollcall://auth-callback';
   const DEFAULT_CLASS_NAME = 'My Class or Quorum';
@@ -1353,6 +1354,44 @@ import jsQR from 'jsqr';
   function syncModalOpenClass() {
     const hasOpen = Array.from(document.querySelectorAll('dialog[open]')).length > 0;
     document.body.classList.toggle('modal-open', hasOpen);
+  }
+
+  /* ---------- Light and dark theme ---------- */
+
+  function currentTheme() {
+    return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  }
+
+  function syncThemeToggles() {
+    const dark = currentTheme() === 'dark';
+    const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      button.setAttribute('aria-pressed', String(dark));
+      const text = button.querySelector('.theme-toggle-label');
+      if (text) text.textContent = dark ? 'Light mode' : 'Dark mode';
+    });
+  }
+
+  function applyTheme(theme, persist) {
+    const next = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    document.documentElement.style.colorScheme = next;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', next === 'dark' ? '#09090b' : '#ffffff');
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch (error) {
+        // The theme still changes for this visit.
+      }
+    }
+    syncThemeToggles();
+  }
+
+  function toggleTheme() {
+    applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
   }
 
   function closeDialogIfOpen(dialog) {
@@ -5058,6 +5097,11 @@ import jsQR from 'jsqr';
   /* ---------- Events ---------- */
 
   function bindEvents() {
+    document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+      button.addEventListener('click', toggleTheme);
+    });
+    applyTheme(currentTheme(), false);
+
     els.authForm.addEventListener('submit', submitAuth);
     els.authToggle.addEventListener('click', () => {
       setAuthError('');
@@ -5541,9 +5585,22 @@ import jsQR from 'jsqr';
     });
   }
 
-  async function init() {
+  async   function init() {
     bindEvents();
     initQuotes();
+    if (window.matchMedia) {
+      const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+      const onSchemeChange = (event) => {
+        let saved = '';
+        try {
+          saved = localStorage.getItem(THEME_KEY) || '';
+        } catch (error) {
+          saved = '';
+        }
+        if (saved !== 'dark' && saved !== 'light') applyTheme(event.matches ? 'dark' : 'light', false);
+      };
+      if (typeof scheme.addEventListener === 'function') scheme.addEventListener('change', onSchemeChange);
+    }
 
     if (!isRemote) {
       authScreen.hidden = true;
