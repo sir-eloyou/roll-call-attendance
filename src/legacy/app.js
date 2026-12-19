@@ -1473,13 +1473,14 @@ import jsQR from 'jsqr';
       if (ctx) ctx.drawImage(srcCanvas, 0, 0);
     }
     els.cardZoomStage.appendChild(clone);
-    // Scale the card up to fit the screen.
-    const cardWidth = 400;
-    const cardHeight = cardWidth / (85.6 / 53.98);
+    // Scale the card up to fit the available space in every view.
+    const cardWidth = clone.offsetWidth || 400;
+    const cardHeight = clone.offsetHeight || (cardWidth / (85.6 / 53.98));
+    const availableWidth = Math.min(window.innerWidth * 0.92, 880);
+    const availableHeight = window.innerHeight * 0.62;
     const scale = Math.min(
-      (window.innerWidth * 0.9) / cardWidth,
-      (window.innerHeight * 0.7) / cardHeight,
-      2.6
+      availableWidth / cardWidth,
+      availableHeight / cardHeight
     );
     clone.style.transform = `scale(${scale.toFixed(3)})`;
     if (typeof els.cardZoomDialog.showModal === 'function') {
