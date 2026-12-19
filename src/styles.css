@@ -4157,11 +4157,6 @@ h2,
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-height: 460px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding-right: 4px;
 }
 
 .member-calendar-legend {
@@ -4196,11 +4191,7 @@ h2,
   gap: 8px;
 }
 
-.member-calendar-nav .member-calendar-title {
-  margin: 0;
-  text-align: center;
-  flex: 1;
-}
+
 
 .cal-nav-btn {
   width: 32px;
@@ -4229,9 +4220,11 @@ h2,
 }
 
 .member-calendar-title {
+  margin: 0;
+  text-align: center;
+  flex: 1;
   font-weight: 700;
   font-size: 15px;
-  margin-bottom: 8px;
   color: var(--foreground);
 }
 
