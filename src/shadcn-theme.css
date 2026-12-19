@@ -1979,3 +1979,85 @@ html:not([data-theme="dark"]) .theme-icon-sun {
     width: 100%;
   }
 }
+
+/* ---------- iOS scan and date alignment ---------- */
+
+.date-nav,
+.date-nav .icon-btn,
+.date-nav .btn-today,
+.date-nav .date-field,
+.date-nav .date-field input {
+  box-sizing: border-box;
+  -webkit-box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.date-nav .icon-btn {
+  min-width: 34px;
+  min-height: 34px;
+}
+
+.date-nav .date-field input {
+  min-height: 34px;
+  line-height: 1.2;
+}
+
+.scan-controls {
+  align-items: end;
+}
+
+.scan-controls .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scan-controls .field label {
+  line-height: 1.2;
+  min-height: 16px;
+}
+
+.scan-controls select,
+.scan-controls input {
+  height: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  -webkit-box-sizing: border-box;
+  font-size: 16px;
+  line-height: 1.2;
+  vertical-align: middle;
+}
+
+.scan-controls input[type="date"] {
+  padding-right: 8px;
+}
+
+.scan-stage {
+  align-items: stretch;
+}
+
+.scan-video-wrap {
+  min-height: 220px;
+  box-sizing: border-box;
+}
+
+.scan-video-wrap video {
+  object-fit: cover;
+}
+
+.scan-side {
+  justify-content: flex-start;
+}
+
+/* Keep form controls from overflowing on small iOS screens */
+@media (max-width: 600px) {
+  .scan-controls select,
+  .scan-controls input {
+    width: 100%;
+  }
+
+  .scan-stage {
+    gap: 12px;
+  }
+}
