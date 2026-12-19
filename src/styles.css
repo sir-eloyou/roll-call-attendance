@@ -4189,6 +4189,38 @@ h2,
 .cal-legend-dot.cal-late { background: var(--amber-soft); border: 2px solid var(--amber); }
 .cal-legend-dot.cal-absent { background: var(--red-soft); border: 2px solid var(--red); }
 
+.member-calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.member-calendar-nav .member-calendar-title {
+  margin: 0;
+  text-align: center;
+  flex: 1;
+}
+
+.cal-nav-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cal-nav-btn:hover {
+  background: var(--surface-soft, var(--surface));
+}
+
 .member-calendar-month {
   border: 1px solid var(--line);
   border-radius: 8px;

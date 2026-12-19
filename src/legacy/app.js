@@ -473,6 +473,7 @@ import jsQR from 'jsqr';
   let memberScanPollBusy = false;
   const memberScanSeen = new Map();
   let memberSelectedClassId = '';
+  let memberCalendarMonth = '';
   let memberEditPhotoData = '';
   let memberEditPhotoTouched = false;
   let memberProfileBusy = false;
@@ -3843,6 +3844,16 @@ import jsQR from 'jsqr';
     renderMemberAttendance(classes);
   }
 
+  let memberAttendanceLastClass = '';
+
+  function shiftMemberCalendar(delta) {
+    if (!memberCalendarMonth) return;
+    const [y, m] = memberCalendarMonth.split('-').map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    memberCalendarMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    renderMemberAttendance();
+  }
+
   function renderMemberAttendance(classesArg) {
     if (!els.memberAttendanceList || !memberProfileData) return;
     const classes = Array.isArray(classesArg)
@@ -3854,6 +3865,10 @@ import jsQR from 'jsqr';
       return;
     }
     const selected = memberSelectedClassId || (classes[0] && classes[0].id) || '';
+    if (selected !== memberAttendanceLastClass) {
+      memberAttendanceLastClass = selected;
+      memberCalendarMonth = '';
+    }
     const visible = selected ? attendance.filter((item) => item.class_id === selected) : [];
     if (!visible.length) {
       els.memberAttendanceList.innerHTML = '<p class="member-empty">No attendance recorded for this class or quorum yet. It will show here after your teacher or leader records your pass.</p>';
@@ -3865,31 +3880,23 @@ import jsQR from 'jsqr';
       if (isDateStr(item.date)) statusByDate.set(item.date, status);
     });
 
-    // Group the recorded days by month (newest first).
-    const months = Array.from(new Set(Array.from(statusByDate.keys()).map((d) => d.slice(0, 7)))).sort().reverse();
+    const monthKeys = Array.from(new Set(Array.from(statusByDate.keys()).map((d) => d.slice(0, 7)))).sort();
+    if (!memberCalendarMonth) {
+      memberCalendarMonth = monthKeys.length ? monthKeys[monthKeys.length - 1] : getTodayStr().slice(0, 7);
+    }
+    const [year, month] = memberCalendarMonth.split('-').map(Number);
     const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const weekdayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-    const calendars = months.map((ym) => {
-      const [year, month] = ym.split('-').map(Number);
-      const firstDay = new Date(year, month - 1, 1).getDay();
-      const daysInMonth = new Date(year, month, 0).getDate();
-      let cells = '';
-      for (let i = 0; i < firstDay; i += 1) cells += '<div class="cal-day cal-empty" aria-hidden="true"></div>';
-      for (let day = 1; day <= daysInMonth; day += 1) {
-        const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const status = statusByDate.get(dateStr);
-        const cls = status ? `cal-day cal-${status}` : 'cal-day';
-        cells += `<div class="${cls}"${status ? ` title="${escapeHtml(STATUS_LABELS[status] || status)}"` : ''}>${day}</div>`;
-      }
-      return `<div class="member-calendar-month">
-        <div class="member-calendar-title">${escapeHtml(monthNames[month - 1])} ${year}</div>
-        <div class="member-calendar-grid">
-          ${weekdayLabels.map((w) => `<div class="cal-weekday">${w}</div>`).join('')}
-          ${cells}
-        </div>
-      </div>`;
-    }).join('');
+    const firstDay = new Date(year, month - 1, 1).getDay();
+    const daysInMonth = new Date(year, month, 0).getDate();
+    let cells = '';
+    for (let i = 0; i < firstDay; i += 1) cells += '<div class="cal-day cal-empty" aria-hidden="true"></div>';
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const status = statusByDate.get(dateStr);
+      const cls = status ? `cal-day cal-${status}` : 'cal-day';
+      cells += `<div class="${cls}"${status ? ` title="${escapeHtml(STATUS_LABELS[status] || status)}"` : ''}>${day}</div>`;
+    }
 
     els.memberAttendanceList.innerHTML = `<div class="member-calendar-wrap">
       <div class="member-calendar-legend">
@@ -3897,8 +3904,23 @@ import jsQR from 'jsqr';
         <span class="cal-legend-item"><span class="cal-legend-dot cal-late"></span>Late</span>
         <span class="cal-legend-item"><span class="cal-legend-dot cal-absent"></span>Absent</span>
       </div>
-      ${calendars}
+      <div class="member-calendar-nav">
+        <button type="button" class="cal-nav-btn" id="memberCalPrev" aria-label="Previous month">&#8249;</button>
+        <div class="member-calendar-title">${escapeHtml(monthNames[month - 1])} ${year}</div>
+        <button type="button" class="cal-nav-btn" id="memberCalNext" aria-label="Next month">&#8250;</button>
+      </div>
+      <div class="member-calendar-month">
+        <div class="member-calendar-grid">
+          ${weekdayLabels.map((w) => `<div class="cal-weekday">${w}</div>`).join('')}
+          ${cells}
+        </div>
+      </div>
     </div>`;
+
+    const prevBtn = document.getElementById('memberCalPrev');
+    const nextBtn = document.getElementById('memberCalNext');
+    if (prevBtn) prevBtn.addEventListener('click', () => shiftMemberCalendar(-1));
+    if (nextBtn) nextBtn.addEventListener('click', () => shiftMemberCalendar(1));
   }
 
   /* ---------- Member profile editing ---------- */
