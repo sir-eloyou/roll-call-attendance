@@ -572,6 +572,7 @@
                 </button>
                 <div class="class-menu member-edit-menu" id="memberEditMenu" hidden>
                   <button class="class-menu-item member-edit-option" id="memberEditBtn" type="button">Edit profile</button>
+                  <button class="class-menu-item member-edit-option" id="memberPasswordBtn" type="button">Change password</button>
                 </div>
               </div>
             </div>
@@ -868,6 +869,30 @@
       <div class="modal-actions">
         <button class="btn btn-soft" id="memberEditCancel" type="button">Cancel</button>
         <button class="btn btn-primary" id="memberEditSubmit" type="submit">Save profile</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal member-edit-modal" id="memberPasswordDialog" aria-labelledby="memberPasswordTitle">
+    <h2 id="memberPasswordTitle">Change my password</h2>
+    <p>Enter your current password, then choose a new one. Use 6 to 72 characters.</p>
+    <form id="memberPasswordForm" novalidate>
+      <div class="field" id="memberCurrentPasswordField">
+        <label for="memberCurrentPassword">Current password</label>
+        <input type="password" id="memberCurrentPassword" maxlength="72" autocomplete="current-password">
+      </div>
+      <div class="field" id="memberNewPasswordField">
+        <label for="memberNewPassword">New password</label>
+        <input type="password" id="memberNewPassword" maxlength="72" autocomplete="new-password" placeholder="At least 6 characters">
+      </div>
+      <div class="field" id="memberConfirmPasswordField">
+        <label for="memberConfirmPassword">Confirm new password</label>
+        <input type="password" id="memberConfirmPassword" maxlength="72" autocomplete="new-password" placeholder="Type the new password again">
+      </div>
+      <p class="form-error" id="memberPasswordError" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button class="btn btn-soft" id="memberPasswordCancel" type="button">Cancel</button>
+        <button class="btn btn-primary" id="memberPasswordSubmit" type="submit">Save new password</button>
       </div>
     </form>
   </dialog>

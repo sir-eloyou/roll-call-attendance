@@ -24,6 +24,7 @@
 | 🙋 | Member sign in with an access code and a password. The first visit asks them to create the password. |
 | 📱 | Member profile with classes or quorums, attendance summary, and attendance history. |
 | ✏️ | Members can edit their name, username, address, and upload a photo. |
+| 🔑 | Members can change their password from their profile after they sign in. |
 | 🖼️ | Teachers see member photos in the roll and can tap a photo or avatar to view member info and a larger photo. |
 | 🪪 | Static member QR ID card. Each member has one permanent QR code. |
 | ✅ | Member portal shows a confirmation dialog when the teacher scans their QR code. |
@@ -100,7 +101,7 @@ The built site is in `dist/`.
 - `member_sessions` stores member portal sessions.
 - The member ID is the permanent QR code. Teacher scan reads it and records attendance.
 - `students.member_id` links class or quorum roster rows to one member record, so copied members share the same code and QR card.
-- Public RPC functions: `member_login`, `member_profile`, `member_update_profile`, `teacher_reset_member_password`, and `claim_attendance_by_qr`.
+- Public RPC functions: `member_login`, `member_profile`, `member_update_profile`, `member_change_password`, `teacher_reset_member_password`, and `claim_attendance_by_qr`.
 
 ---
 

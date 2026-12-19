@@ -183,6 +183,18 @@ import jsQR from 'jsqr';
     memberEditError: $('memberEditError'),
     memberEditCancel: $('memberEditCancel'),
     memberEditSubmit: $('memberEditSubmit'),
+    memberPasswordBtn: $('memberPasswordBtn'),
+    memberPasswordDialog: $('memberPasswordDialog'),
+    memberPasswordForm: $('memberPasswordForm'),
+    memberCurrentPassword: $('memberCurrentPassword'),
+    memberNewPassword: $('memberNewPassword'),
+    memberConfirmPassword: $('memberConfirmPassword'),
+    memberCurrentPasswordField: $('memberCurrentPasswordField'),
+    memberNewPasswordField: $('memberNewPasswordField'),
+    memberConfirmPasswordField: $('memberConfirmPasswordField'),
+    memberPasswordError: $('memberPasswordError'),
+    memberPasswordCancel: $('memberPasswordCancel'),
+    memberPasswordSubmit: $('memberPasswordSubmit'),
     memberInfoView: $('memberInfoView'),
     photoDialog: $('photoDialog'),
     photoDialogImg: $('photoDialogImg'),
@@ -448,6 +460,7 @@ import jsQR from 'jsqr';
   let memberEditPhotoData = '';
   let memberEditPhotoTouched = false;
   let memberProfileBusy = false;
+  let memberPasswordBusy = false;
 
   // Teacher scanner state.
   let scanStream = null;
@@ -3454,7 +3467,9 @@ import jsQR from 'jsqr';
     memberEditPhotoData = '';
     memberEditPhotoTouched = false;
     memberProfileBusy = false;
+    memberPasswordBusy = false;
     closeDialogIfOpen(els.memberEditDialog);
+    closeDialogIfOpen(els.memberPasswordDialog);
     if (els.memberMenu) els.memberMenu.hidden = true;
     if (els.memberMenuBtn) els.memberMenuBtn.setAttribute('aria-expanded', 'false');
     if (els.memberEditMenu) els.memberEditMenu.hidden = true;
@@ -3797,6 +3812,122 @@ import jsQR from 'jsqr';
     } finally {
       memberProfileBusy = false;
       if (els.memberEditSubmit) els.memberEditSubmit.disabled = false;
+    }
+  }
+
+  function closeMemberPasswordDialog() {
+    closeDialogIfOpen(els.memberPasswordDialog);
+  }
+
+  function clearMemberPasswordError() {
+    if (!els.memberPasswordError) return;
+    els.memberPasswordError.hidden = true;
+    els.memberPasswordError.textContent = '';
+    [els.memberCurrentPasswordField, els.memberNewPasswordField, els.memberConfirmPasswordField].forEach((wrapper) => {
+      if (wrapper) wrapper.classList.remove('has-error');
+    });
+    [els.memberCurrentPassword, els.memberNewPassword, els.memberConfirmPassword].forEach((input) => {
+      if (input) input.removeAttribute('aria-invalid');
+    });
+  }
+
+  function showMemberPasswordError(message, fieldName) {
+    clearMemberPasswordError();
+    if (!els.memberPasswordError) return;
+    els.memberPasswordError.textContent = message;
+    els.memberPasswordError.hidden = false;
+    const fields = {
+      current: [els.memberCurrentPassword, els.memberCurrentPasswordField],
+      new: [els.memberNewPassword, els.memberNewPasswordField],
+      confirm: [els.memberConfirmPassword, els.memberConfirmPasswordField]
+    };
+    const [field, wrapper] = fields[fieldName] || fields.current;
+    if (wrapper) wrapper.classList.add('has-error');
+    if (field) {
+      field.setAttribute('aria-invalid', 'true');
+      field.focus();
+    }
+  }
+
+  function openMemberPasswordDialog() {
+    if (!memberSession || !els.memberPasswordDialog) return;
+    if (els.memberPasswordForm) els.memberPasswordForm.reset();
+    clearMemberPasswordError();
+    if (typeof els.memberPasswordDialog.showModal === 'function') {
+      els.memberPasswordDialog.showModal();
+      document.body.classList.add('modal-open');
+      setTimeout(() => { if (els.memberCurrentPassword) els.memberCurrentPassword.focus(); }, 40);
+    }
+  }
+
+  async function saveMemberPassword(event) {
+    if (event) event.preventDefault();
+    if (memberPasswordBusy || !memberSession) return;
+
+    const currentPassword = els.memberCurrentPassword ? els.memberCurrentPassword.value : '';
+    const newPassword = els.memberNewPassword ? els.memberNewPassword.value : '';
+    const confirmPassword = els.memberConfirmPassword ? els.memberConfirmPassword.value : '';
+    clearMemberPasswordError();
+
+    if (!currentPassword) {
+      showMemberPasswordError('Enter your current password.', 'current');
+      return;
+    }
+    if (newPassword.length < 6) {
+      showMemberPasswordError('Use at least 6 characters for your new password.', 'new');
+      return;
+    }
+    if (newPassword.length > 72) {
+      showMemberPasswordError('Use 72 characters or less for your new password.', 'new');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showMemberPasswordError('The new passwords do not match.', 'confirm');
+      return;
+    }
+    if (newPassword === currentPassword) {
+      showMemberPasswordError('Choose a different password from your current one.', 'new');
+      return;
+    }
+
+    memberPasswordBusy = true;
+    if (els.memberPasswordSubmit) {
+      els.memberPasswordSubmit.disabled = true;
+      els.memberPasswordSubmit.textContent = 'Saving…';
+    }
+
+    try {
+      const data = await rpcRequest('member_change_password', {
+        p_token: memberSession.token,
+        p_current_password: currentPassword,
+        p_new_password: newPassword
+      });
+      if (!data || data.error || !data.ok) {
+        const message = (data && data.error) || 'Could not change your password. Try again.';
+        if (/expired|missing|sign in/i.test(message)) {
+          closeMemberPasswordDialog();
+          memberSignOut(message);
+          return;
+        }
+        showMemberPasswordError(message, /current password/i.test(message) ? 'current' : 'new');
+        return;
+      }
+      closeMemberPasswordDialog();
+      showToast('Password changed.');
+    } catch (error) {
+      const message = (error && error.message) || 'Could not change your password. Check your connection and try again.';
+      if (/expired|missing|sign in/i.test(message)) {
+        closeMemberPasswordDialog();
+        memberSignOut(message);
+        return;
+      }
+      showMemberPasswordError(message);
+    } finally {
+      memberPasswordBusy = false;
+      if (els.memberPasswordSubmit) {
+        els.memberPasswordSubmit.disabled = false;
+        els.memberPasswordSubmit.textContent = 'Save new password';
+      }
     }
   }
 
@@ -5376,6 +5507,27 @@ import jsQR from 'jsqr';
       closeMemberEditMenu();
       openMemberEditDialog();
     });
+    if (els.memberPasswordBtn) els.memberPasswordBtn.addEventListener('click', () => {
+      closeMemberEditMenu();
+      openMemberPasswordDialog();
+    });
+    if (els.memberPasswordForm) els.memberPasswordForm.addEventListener('submit', saveMemberPassword);
+    if (els.memberPasswordCancel) els.memberPasswordCancel.addEventListener('click', closeMemberPasswordDialog);
+    [els.memberCurrentPassword, els.memberNewPassword, els.memberConfirmPassword].forEach((input) => {
+      if (input) input.addEventListener('input', clearMemberPasswordError);
+    });
+    if (els.memberPasswordDialog) {
+      els.memberPasswordDialog.addEventListener('close', () => {
+        if (els.memberPasswordForm) els.memberPasswordForm.reset();
+        clearMemberPasswordError();
+        memberPasswordBusy = false;
+        if (els.memberPasswordSubmit) {
+          els.memberPasswordSubmit.disabled = false;
+          els.memberPasswordSubmit.textContent = 'Save new password';
+        }
+        syncModalOpenClass();
+      });
+    }
     if (els.memberProfilePhotoBtn) {
       els.memberProfilePhotoBtn.addEventListener('click', () => {
         const member = (memberProfileData && memberProfileData.member) || {};
