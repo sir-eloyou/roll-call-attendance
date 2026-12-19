@@ -3902,6 +3902,14 @@ import jsQR from 'jsqr';
       cells += `<div class="${cls}"${status ? ` title="${escapeHtml(STATUS_LABELS[status] || status)}"` : ''}>${day}</div>`;
     }
 
+    const jumpMonths = Array.from(new Set(monthKeys.concat(getTodayStr().slice(0, 7)))).sort().reverse();
+    const jumpOptions = jumpMonths.map((key) => {
+      const [y, m] = key.split('-').map(Number);
+      const label = `${monthNames[m - 1]} ${y}`;
+      const sel = key === memberCalendarMonth ? ' selected' : '';
+      return `<option value="${key}"${sel}>${escapeHtml(label)}</option>`;
+    }).join('');
+
     els.memberAttendanceList.innerHTML = `<div class="member-calendar-wrap">
       <div class="member-calendar-legend">
         <span class="cal-legend-item"><span class="cal-legend-dot cal-present"></span>Present</span>
@@ -3912,6 +3920,10 @@ import jsQR from 'jsqr';
         <button type="button" class="cal-nav-btn" id="memberCalPrev" aria-label="Previous month">&#8249;</button>
         <div class="member-calendar-title">${escapeHtml(monthNames[month - 1])} ${year}</div>
         <button type="button" class="cal-nav-btn" id="memberCalNext" aria-label="Next month">&#8250;</button>
+      </div>
+      <div class="member-calendar-jump">
+        <select class="cal-jump-select" id="memberCalJump" aria-label="Jump to month">${jumpOptions}</select>
+        <button type="button" class="cal-today-btn" id="memberCalToday">Today</button>
       </div>
       <div class="member-calendar-month">
         <div class="member-calendar-grid">
@@ -3925,6 +3937,18 @@ import jsQR from 'jsqr';
     const nextBtn = document.getElementById('memberCalNext');
     if (prevBtn) prevBtn.addEventListener('click', () => shiftMemberCalendar(-1));
     if (nextBtn) nextBtn.addEventListener('click', () => shiftMemberCalendar(1));
+    const jumpSelect = document.getElementById('memberCalJump');
+    if (jumpSelect) jumpSelect.addEventListener('change', (event) => {
+      if (event.target && event.target.value) {
+        memberCalendarMonth = event.target.value;
+        renderMemberAttendance();
+      }
+    });
+    const todayBtn = document.getElementById('memberCalToday');
+    if (todayBtn) todayBtn.addEventListener('click', () => {
+      memberCalendarMonth = getTodayStr().slice(0, 7);
+      renderMemberAttendance();
+    });
   }
 
   /* ---------- Member profile editing ---------- */
