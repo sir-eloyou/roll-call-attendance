@@ -232,10 +232,9 @@
             </div>
 
             <div class="roll-tools">
-              <input type="search" id="studentSearch" placeholder="Search members by name or roll" aria-label="Search members">
+              <input type="search" id="studentSearch" placeholder="Search members by name" aria-label="Search members">
               <select id="studentSort" aria-label="Sort members">
                 <option value="name">Sort by name</option>
-                <option value="roll">Sort by roll number</option>
                 <option value="status">Sort by status</option>
               </select>
             </div>
@@ -311,10 +310,6 @@
                 <div class="field" id="nameField">
                   <label for="studentName">Member name</label>
                   <input type="text" id="studentName" name="name" placeholder="e.g. Maya Chen" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false">
-                </div>
-                <div class="field" id="rollField">
-                  <label for="studentRoll">Roll number <span class="optional">Optional</span></label>
-                  <input type="text" id="studentRoll" name="roll" placeholder="e.g. 12" maxlength="20" autocomplete="off" spellcheck="false">
                 </div>
                 <p class="form-error" id="formError" role="alert" hidden></p>
                 <button class="btn btn-primary btn-block" type="submit">
@@ -653,15 +648,11 @@
 
   <dialog class="modal" id="editDialog" aria-labelledby="editDialogTitle">
     <h2 id="editDialogTitle">Edit member</h2>
-    <p>Change the name or roll number. Attendance marks stay the same.</p>
+    <p>Change the name or note. Attendance marks stay the same.</p>
     <form id="editForm" novalidate>
       <div class="field" id="editNameField">
         <label for="editName">Member name</label>
         <input type="text" id="editName" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false">
-      </div>
-      <div class="field" id="editRollField">
-        <label for="editRoll">Roll number <span class="optional">Optional</span></label>
-        <input type="text" id="editRoll" maxlength="20" autocomplete="off" spellcheck="false">
       </div>
       <div class="field" id="editNoteField">
         <label for="editNote">Note <span class="optional">Optional</span></label>
@@ -717,14 +708,14 @@
 
   <dialog class="modal" id="bulkDialog" aria-labelledby="bulkDialogTitle">
     <h2 id="bulkDialogTitle">Add many members</h2>
-    <p>Type or paste one member on each line. Add a comma and then a roll number if you want one.</p>
+    <p>Type or paste one member on each line.</p>
     <form id="bulkForm" novalidate>
       <div class="field" id="bulkField">
         <label for="bulkInput">Members</label>
-        <textarea id="bulkInput" rows="8" maxlength="12000" placeholder="Maya Chen, 12&#10;Leo Santos, 13&#10;Ana Cruz" autocomplete="off" autocapitalize="words" spellcheck="false"></textarea>
+        <textarea id="bulkInput" rows="8" maxlength="12000" placeholder="Maya Chen&#10;Leo Santos&#10;Ana Cruz" autocomplete="off" autocapitalize="words" spellcheck="false"></textarea>
       </div>
       <p class="form-error" id="bulkError" role="alert" hidden></p>
-      <p class="bulk-hint">One line for each member. Roll numbers are optional. Duplicates are skipped.</p>
+      <p class="bulk-hint">One line for each member. Duplicate names are skipped.</p>
       <div class="modal-actions">
         <button class="btn btn-modal-cancel" id="bulkCancel" type="button">Cancel</button>
         <button class="btn btn-primary" id="bulkSubmit" type="submit">Add members</button>

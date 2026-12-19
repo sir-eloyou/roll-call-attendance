@@ -237,7 +237,6 @@ import jsQR from 'jsqr';
     addPanel: $('addPanel'),
     addForm: $('addForm'),
     studentName: $('studentName'),
-    studentRoll: $('studentRoll'),
     studentSearch: $('studentSearch'),
     studentSort: $('studentSort'),
     dayNote: $('dayNote'),
@@ -248,7 +247,6 @@ import jsQR from 'jsqr';
     memberHistoryList: $('memberHistoryList'),
     historyCloseBtn: $('historyCloseBtn'),
     nameField: $('nameField'),
-    rollField: $('rollField'),
     formError: $('formError'),
     historyView: $('historyView'),
     historyList: $('historyList'),
@@ -267,9 +265,7 @@ import jsQR from 'jsqr';
     editDialog: $('editDialog'),
     editForm: $('editForm'),
     editName: $('editName'),
-    editRoll: $('editRoll'),
     editNameField: $('editNameField'),
-    editRollField: $('editRollField'),
     editError: $('editError'),
     editCancel: $('editCancel'),
     editSubmit: $('editSubmit'),
@@ -496,7 +492,6 @@ import jsQR from 'jsqr';
         students.push({
           id,
           name,
-          roll: typeof item.roll === 'string' ? item.roll.trim().slice(0, 20) : '',
           class_id: classId,
           note: typeof item.note === 'string' ? item.note.trim().slice(0, 500) : '',
           member_id: typeof item.member_id === 'string' ? item.member_id : ''
@@ -1229,7 +1224,7 @@ import jsQR from 'jsqr';
   async function fetchRemoteState() {
     const [classRows, studentRows, attendanceRows, dayNoteRows, memberRows] = await Promise.all([
       apiRequest('classes?select=id,name,created_at&order=created_at.asc,id.asc'),
-      apiRequest('students?select=id,name,roll,note,class_id,member_id,created_at&order=created_at.asc,id.asc'),
+      apiRequest('students?select=id,name,note,class_id,member_id,created_at&order=created_at.asc,id.asc'),
       apiRequest('attendance?select=attendance_date,student_id,status'),
       apiRequest('day_notes?select=class_id,note_date,note'),
       apiRequest('members?select=id,name,access_code,username,address,photo_url&order=created_at.asc')
@@ -1257,7 +1252,6 @@ import jsQR from 'jsqr';
       .map((row) => ({
         id: row.id,
         name: row.name,
-        roll: row.roll || '',
         class_id: row.class_id,
         note: row.note || '',
         member_id: row.member_id || ''
@@ -1670,19 +1664,11 @@ import jsQR from 'jsqr';
     const sort = els.studentSort ? els.studentSort.value : 'name';
     let list = classStudents().filter((student) => {
       if (!query) return true;
-      const roll = (student.roll || '').toLowerCase();
-      return student.name.toLowerCase().includes(query) || roll.includes(query);
+      return student.name.toLowerCase().includes(query);
     });
 
     const statusRank = { present: 0, late: 1, absent: 2, unmarked: 3 };
     list = list.slice().sort((a, b) => {
-      if (sort === 'roll') {
-        const ar = a.roll || '';
-        const br = b.roll || '';
-        if (ar === '' && br !== '') return 1;
-        if (br === '' && ar !== '') return -1;
-        return ar.localeCompare(br, undefined, { numeric: true });
-      }
       if (sort === 'status') {
         const as = STATUSES.includes(record[a.id]) ? record[a.id] : 'unmarked';
         const bs = STATUSES.includes(record[b.id]) ? record[b.id] : 'unmarked';
@@ -1704,9 +1690,6 @@ import jsQR from 'jsqr';
     }
     els.studentList.innerHTML = list.map((student) => {
       const status = STATUSES.includes(record[student.id]) ? record[student.id] : 'unmarked';
-      const rollMarkup = student.roll
-        ? `<span>Roll ${escapeHtml(student.roll)}</span><span class="meta-dot" aria-hidden="true">·</span>`
-        : '';
       const buttons = STATUSES.map((value) => {
         const active = status === value;
         return `<button type="button" class="status-btn${active ? ' is-active' : ''}" data-status="${value}" aria-pressed="${active}" title="Mark ${escapeHtml(student.name)} ${STATUS_LABELS[value].toLowerCase()}">${ICONS[value]}<span>${STATUS_LABELS[value]}</span></button>`;
@@ -1720,7 +1703,7 @@ import jsQR from 'jsqr';
           <button type="button" class="avatar avatar-${avatarTone(student.name)}${photo ? ' has-photo' : ''}" data-action="profile" aria-label="View ${escapeHtml(student.name)} photo and info" title="View member photo and info">${avatarInnerHtml(student.name, photo)}</button>
           <div class="student-text">
             <p class="student-name">${escapeHtml(student.name)}</p>
-            <p class="student-meta">${rollMarkup}<span class="meta-status">${STATUS_LABELS[status]}</span></p>
+            <p class="student-meta"><span class="meta-status">${STATUS_LABELS[status]}</span></p>
             ${student.note ? `<p class="student-note">${escapeHtml(student.note)}</p>` : ''}
           </div>
           <div class="row-actions">
@@ -2504,11 +2487,8 @@ import jsQR from 'jsqr';
     els.formError.hidden = true;
     els.formError.textContent = '';
     els.nameField.classList.remove('has-error');
-    els.rollField.classList.remove('has-error');
     els.studentName.removeAttribute('aria-invalid');
-    els.studentRoll.removeAttribute('aria-invalid');
     els.studentName.removeAttribute('aria-describedby');
-    els.studentRoll.removeAttribute('aria-describedby');
   }
 
   function showFormError(message, fieldName) {
@@ -2516,8 +2496,8 @@ import jsQR from 'jsqr';
     els.formError.textContent = message;
     els.formError.hidden = false;
 
-    const field = fieldName === 'roll' ? els.studentRoll : els.studentName;
-    const wrapper = fieldName === 'roll' ? els.rollField : els.nameField;
+    const field = els.studentName;
+    const wrapper = els.nameField;
     wrapper.classList.add('has-error');
     field.setAttribute('aria-invalid', 'true');
     field.setAttribute('aria-describedby', 'formError');
@@ -2529,7 +2509,6 @@ import jsQR from 'jsqr';
     if (addInFlight) return;
 
     const name = els.studentName.value.trim().replace(/\s+/g, ' ');
-    const roll = els.studentRoll.value.trim().replace(/\s+/g, ' ');
     clearFormError();
 
     if (!name) {
@@ -2543,19 +2522,17 @@ import jsQR from 'jsqr';
     }
 
     const duplicate = classStudents().some(
-      (student) =>
-        student.name.toLocaleLowerCase() === name.toLocaleLowerCase() &&
-        student.roll.toLocaleLowerCase() === roll.toLocaleLowerCase()
+      (student) => student.name.toLocaleLowerCase() === name.toLocaleLowerCase()
     );
 
     if (duplicate) {
-      showFormError('A member with this name and roll number is already in this class or quorum.', 'name');
+      showFormError('A member with this name is already in this class or quorum.', 'name');
       return;
     }
 
     if (!canWrite()) return;
 
-    const newStudent = { id: makeId(), name, roll, class_id: state.activeClassId, member_id: '' };
+    const newStudent = { id: makeId(), name, class_id: state.activeClassId, member_id: '' };
     addInFlight = true;
     addSubmitBtn.disabled = true;
 
@@ -2567,7 +2544,6 @@ import jsQR from 'jsqr';
           body: JSON.stringify({
             id: newStudent.id,
             name: newStudent.name,
-            roll: newStudent.roll,
             class_id: newStudent.class_id
           })
         });
@@ -2595,7 +2571,6 @@ import jsQR from 'jsqr';
     state.students.push(newStudent);
     hideToast();
     els.studentName.value = '';
-    els.studentRoll.value = '';
 
     if (isRemote) {
       markRemoteOnline();
@@ -2660,7 +2635,7 @@ import jsQR from 'jsqr';
       document.body.classList.add('modal-open');
       setTimeout(() => els.bulkInput.focus(), 40);
     } else if (typeof window.prompt === 'function') {
-      const text = window.prompt('One member per line. Use a comma before an optional roll number.');
+      const text = window.prompt('One member per line.');
       if (text !== null) {
         els.bulkInput.value = text;
         submitBulk(new Event('submit'));
@@ -2670,9 +2645,7 @@ import jsQR from 'jsqr';
 
   function parseBulkStudents(raw) {
     const lines = String(raw || '').split(/\r?\n/);
-    const seen = new Set(classStudents().map(
-      (student) => `${student.name.toLocaleLowerCase()}\u0000${student.roll.toLocaleLowerCase()}`
-    ));
+    const seen = new Set(classStudents().map((student) => student.name.toLocaleLowerCase()));
     const students = [];
     let skipped = 0;
 
@@ -2680,27 +2653,22 @@ import jsQR from 'jsqr';
       const line = lines[index].trim();
       if (!line) continue;
 
-      const sep = line.search(/[\t,]/);
-      const name = (sep === -1 ? line : line.slice(0, sep)).trim().replace(/\s+/g, ' ');
-      const roll = (sep === -1 ? '' : line.slice(sep + 1)).trim().replace(/\s+/g, ' ');
+      const name = line.replace(/\s+/g, ' ');
 
       if (!name) {
-        return { error: `Line ${index + 1}: add a name before the roll number.` };
+        return { error: `Line ${index + 1}: add a member name.` };
       }
       if (name.length > 60) {
         return { error: `Line ${index + 1}: the name has more than 60 characters.` };
       }
-      if (roll.length > 20) {
-        return { error: `Line ${index + 1}: the roll number has more than 20 characters.` };
-      }
 
-      const key = `${name.toLocaleLowerCase()}\u0000${roll.toLocaleLowerCase()}`;
+      const key = name.toLocaleLowerCase();
       if (seen.has(key)) {
         skipped += 1;
         continue;
       }
       seen.add(key);
-      students.push({ name, roll });
+      students.push({ name });
       if (students.length > BULK_MAX_STUDENTS) {
         return { error: `Add ${BULK_MAX_STUDENTS} members or fewer at one time.` };
       }
@@ -2741,7 +2709,6 @@ import jsQR from 'jsqr';
     const newStudents = parsed.students.map((student) => ({
       id: makeId(),
       name: student.name,
-      roll: student.roll,
       class_id: state.activeClassId,
       member_id: ''
     }));
@@ -2758,7 +2725,6 @@ import jsQR from 'jsqr';
           body: JSON.stringify(newStudents.map((student) => ({
             id: student.id,
             name: student.name,
-            roll: student.roll,
             class_id: student.class_id
           })))
         });
@@ -2816,17 +2782,15 @@ import jsQR from 'jsqr';
     els.editError.hidden = true;
     els.editError.textContent = '';
     els.editNameField.classList.remove('has-error');
-    els.editRollField.classList.remove('has-error');
     els.editName.removeAttribute('aria-invalid');
-    els.editRoll.removeAttribute('aria-invalid');
   }
 
   function showEditError(message, fieldName) {
     clearEditError();
     els.editError.textContent = message;
     els.editError.hidden = false;
-    const field = fieldName === 'roll' ? els.editRoll : els.editName;
-    const wrapper = fieldName === 'roll' ? els.editRollField : els.editNameField;
+    const field = els.editName;
+    const wrapper = els.editNameField;
     wrapper.classList.add('has-error');
     field.setAttribute('aria-invalid', 'true');
     field.focus();
@@ -2845,7 +2809,6 @@ import jsQR from 'jsqr';
       const infoRows = [
         username ? `<div class="member-info-row"><span>Username</span><strong>@${escapeHtml(username)}</strong></div>` : '',
         address ? `<div class="member-info-row"><span>Address</span><strong>${escapeHtml(address)}</strong></div>` : '',
-        student.roll ? `<div class="member-info-row"><span>Roll number</span><strong>${escapeHtml(student.roll)}</strong></div>` : '',
         student.note ? `<div class="member-info-row"><span>Note</span><strong>${escapeHtml(student.note)}</strong></div>` : ''
       ].join('');
       els.memberInfoView.innerHTML = `
@@ -2903,7 +2866,6 @@ import jsQR from 'jsqr';
     editingStudentId = student.id;
     clearEditError();
     els.editName.value = student.name;
-    els.editRoll.value = student.roll || '';
     els.editNote.value = student.note || '';
 
     if (typeof els.editDialog.showModal === 'function') {
@@ -2914,13 +2876,7 @@ import jsQR from 'jsqr';
       const name = window.prompt('Member name', student.name);
       if (name !== null) {
         els.editName.value = name;
-        const roll = window.prompt('Roll number (optional)', student.roll || '');
-        if (roll !== null) {
-          els.editRoll.value = roll;
-          applyStudentEdit();
-        } else {
-          editingStudentId = null;
-        }
+        applyStudentEdit();
       } else {
         editingStudentId = null;
       }
@@ -2937,7 +2893,6 @@ import jsQR from 'jsqr';
     }
 
     const name = els.editName.value.trim().replace(/\s+/g, ' ');
-    const roll = els.editRoll.value.trim().replace(/\s+/g, ' ');
     const note = els.editNote.value.trim().slice(0, 500);
     clearEditError();
 
@@ -2949,15 +2904,14 @@ import jsQR from 'jsqr';
     const duplicate = classStudents().some(
       (item) =>
         item.id !== studentId &&
-        item.name.toLocaleLowerCase() === name.toLocaleLowerCase() &&
-        item.roll.toLocaleLowerCase() === roll.toLocaleLowerCase()
+        item.name.toLocaleLowerCase() === name.toLocaleLowerCase()
     );
     if (duplicate) {
-      showEditError('Another member in this class or quorum has this name and roll number.', 'name');
+      showEditError('Another member in this class or quorum has this name.', 'name');
       return;
     }
 
-    if (name === student.name && roll === (student.roll || '') && note === (student.note || '')) {
+    if (name === student.name && note === (student.note || '')) {
       if (typeof els.editDialog.close === 'function') els.editDialog.close();
       return;
     }
@@ -2972,7 +2926,7 @@ import jsQR from 'jsqr';
         await apiRequest(`students?id=eq.${encodeURIComponent(studentId)}`, {
           method: 'PATCH',
           headers: JSON_HEADERS,
-          body: JSON.stringify({ name, roll, note })
+          body: JSON.stringify({ name, note })
         });
         if (student.member_id && name !== student.name) {
           await apiRequest(`students?member_id=eq.${encodeURIComponent(student.member_id)}&id=neq.${encodeURIComponent(studentId)}`, {
@@ -3008,7 +2962,6 @@ import jsQR from 'jsqr';
       }
     });
     student.name = name;
-    student.roll = roll;
     student.note = note;
     if (linkedMemberId) {
       const memberRow = state.members.find((item) => item.id === linkedMemberId);
@@ -3070,7 +3023,6 @@ import jsQR from 'jsqr';
       <label class="copy-member-row">
         <input type="checkbox" data-student-id="${escapeHtml(student.id)}" checked>
         <span class="copy-member-name">${escapeHtml(student.name)}</span>
-        ${student.roll ? `<span class="copy-member-roll">Roll ${escapeHtml(student.roll)}</span>` : ''}
       </label>
     `).join('');
     updateClassCopyHint();
@@ -3257,7 +3209,6 @@ import jsQR from 'jsqr';
       const copied = copySource.map((student) => ({
         id: makeId(),
         name: student.name,
-        roll: student.roll || '',
         note: student.note || '',
         class_id: created.id,
         member_id: student.member_id || makeId()
@@ -3279,7 +3230,6 @@ import jsQR from 'jsqr';
     const copiedRows = copySource.map((student) => ({
       id: makeId(),
       name: student.name,
-      roll: student.roll || '',
       note: student.note || '',
       class_id: newClass.id,
       member_id: student.member_id || null
@@ -3302,7 +3252,6 @@ import jsQR from 'jsqr';
           body: JSON.stringify(copiedRows.map((row) => ({
             id: row.id,
             name: row.name,
-            roll: row.roll,
             note: row.note,
             class_id: row.class_id,
             member_id: row.member_id
@@ -3956,7 +3905,6 @@ import jsQR from 'jsqr';
       return `<div class="code-row">
         <div class="code-member">
           <strong>${escapeHtml(student.name)}</strong>
-          ${student.roll ? `<span>Roll ${escapeHtml(student.roll)}</span>` : ''}
         </div>
         <div class="code-value">
           ${code
@@ -4717,7 +4665,6 @@ import jsQR from 'jsqr';
     const C = PDF_COLORS;
     const ROW_H = 19;
     const COL_NAME = M + 10;
-    const COL_ROLL = M + 336;
     const COL_STATUS = M + 424;
     const pages = [];
     let current = null;
@@ -4802,7 +4749,6 @@ import jsQR from 'jsqr';
     function tableHeader() {
       rect(M, y, CW, 18, C.head);
       text(COL_NAME, y - 12, 'STUDENT', 7, 'F2', C.muted);
-      text(COL_ROLL, y - 12, 'ROLL NO.', 7, 'F2', C.muted);
       text(COL_STATUS, y - 12, 'STATUS', 7, 'F2', C.muted);
       y -= 18;
     }
@@ -4940,8 +4886,7 @@ import jsQR from 'jsqr';
           const color = statusColor(status);
 
           if (index % 2 === 1) rect(M, y, CW, ROW_H, C.zebra);
-          text(COL_NAME, y - 13, pdfFit(student.name, 304, 9.5, false), 9.5, 'F1', C.ink);
-          text(COL_ROLL, y - 13, pdfFit(student.roll || '—', 78, 9, false), 9, 'F1', C.muted);
+          text(COL_NAME, y - 13, pdfFit(student.name, 404, 9.5, false), 9.5, 'F1', C.ink);
           dot(COL_STATUS + 3.5, y - 10, 2.3, color);
           text(COL_STATUS + 12, y - 13, STATUS_LABELS[status], 9, 'F2', color);
           line(M, y - ROW_H, W - M, [0.937, 0.914, 0.863], 0.5);
@@ -5203,13 +5148,13 @@ import jsQR from 'jsqr';
 
     // Native Android builds still save CSV until the app has its own PDF saver.
     if (window.AndroidApp && typeof window.AndroidApp.saveCsv === 'function') {
-      const rows = [['Date', 'Class or Quorum', 'Member', 'Roll number', 'Status']];
+      const rows = [['Date', 'Class or Quorum', 'Member', 'Status']];
       for (const date of dates) {
         const record = state.records[date] || {};
         for (const student of students) {
           const status = record[student.id];
           if (!STATUSES.includes(status)) continue;
-          rows.push([date, className, student.name, student.roll || '', STATUS_LABELS[status]]);
+          rows.push([date, className, student.name, STATUS_LABELS[status]]);
         }
       }
       if (rows.length === 1) {
@@ -5452,7 +5397,6 @@ import jsQR from 'jsqr';
     els.editForm.addEventListener('submit', saveStudentEdit);
     els.editCancel.addEventListener('click', () => els.editDialog.close());
     els.editName.addEventListener('input', clearEditError);
-    els.editRoll.addEventListener('input', clearEditError);
     els.editDialog.addEventListener('close', () => {
       editingStudentId = null;
       editInFlight = false;
@@ -5561,7 +5505,6 @@ import jsQR from 'jsqr';
 
     els.addForm.addEventListener('submit', addStudent);
     els.studentName.addEventListener('input', clearFormError);
-    els.studentRoll.addEventListener('input', clearFormError);
     els.emptyAddBtn.addEventListener('click', goToAddForm);
     els.jumpAddBtn.addEventListener('click', goToAddForm);
     els.openBulkBtn.addEventListener('click', openBulkDialog);
