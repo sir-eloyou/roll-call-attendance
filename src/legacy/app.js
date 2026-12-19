@@ -182,6 +182,8 @@ import jsQR from 'jsqr';
     photoDialogCaption: $('photoDialogCaption'),
     photoDialogClose: $('photoDialogClose'),
     classBar: $('classBar'),
+    classPanel: $('classPanel'),
+    classBarToggle: $('classBarToggle'),
     classSelect: $('classSelect'),
     newClassBtn: $('newClassBtn'),
     scanOpenBtn: $('scanOpenBtn'),
@@ -5264,6 +5266,14 @@ import jsQR from 'jsqr';
       clearEditError();
     });
 
+    if (els.classBarToggle && els.classPanel) {
+      els.classBarToggle.addEventListener('click', () => {
+        const willOpen = els.classPanel.hidden;
+        els.classPanel.hidden = !willOpen;
+        els.classBarToggle.setAttribute('aria-expanded', String(willOpen));
+        els.classBar.classList.toggle('is-open', willOpen);
+      });
+    }
     els.classSelect.addEventListener('change', () => switchClass(els.classSelect.value));
     els.newClassBtn.addEventListener('click', openClassDialog);
     els.renameClassBtn.addEventListener('click', openRenameDialog);
