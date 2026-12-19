@@ -1890,8 +1890,14 @@ button.avatar:hover {
   font-weight: 500;
 }
 
-.member-edit-btn {
+.member-id-menu-wrap {
+  position: relative;
+  flex: 0 0 auto;
   margin-left: auto;
+}
+
+.member-edit-menu {
+  min-width: 152px;
 }
 
 .member-edit-modal {

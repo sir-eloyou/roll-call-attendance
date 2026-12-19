@@ -556,7 +556,14 @@
                 <h2 id="memberIdTitle">My Attendance Pass</h2>
                 <p>Show this card to your teacher or leader.</p>
               </div>
-              <button class="btn btn-soft member-edit-btn" id="memberEditBtn" type="button">Edit profile</button>
+              <div class="member-id-menu-wrap">
+                <button class="class-bar-toggle member-menu-toggle" id="memberEditMenuBtn" type="button" aria-label="Profile options" aria-expanded="false" aria-controls="memberEditMenu" title="Profile options">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                </button>
+                <div class="class-menu member-edit-menu" id="memberEditMenu" hidden>
+                  <button class="class-menu-item member-edit-option" id="memberEditBtn" type="button">Edit profile</button>
+                </div>
+              </div>
             </div>
             <div class="id-card-body">
               <article class="id-card">
