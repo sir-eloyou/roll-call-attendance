@@ -214,6 +214,7 @@ import jsQR from 'jsqr';
     headerMenuBtn: $('headerMenuBtn'),
     headerMenu: $('headerMenu'),
     headerMenuEmail: $('headerMenuEmail'),
+    headerMenuClass: $('headerMenuClass'),
     headerMenuSignOut: $('headerMenuSignOut'),
     signOutBtn: $('signOutBtn'),
     saveStatus: $('saveStatus'),
@@ -455,6 +456,7 @@ import jsQR from 'jsqr';
   let memberPollTimer = null;
   let memberQrRenderedId = '';
   let memberScanSeeded = false;
+  let memberScanPollBusy = false;
   const memberScanSeen = new Set();
   let memberSelectedClassId = '';
   let memberEditPhotoData = '';
@@ -2857,13 +2859,15 @@ import jsQR from 'jsqr';
       const rows = dates.map((date) => {
         const status = state.records[date][studentId];
         if (counts[status] !== undefined) counts[status] += 1;
+        const dateObj = parseDateStr(date);
         return `<tr>
-          <td>${escapeHtml(formatLong(date))}</td>
+          <td>${escapeHtml(memberWeekdayFmt.format(dateObj))}</td>
+          <td>${escapeHtml(memberDateFmt.format(dateObj))}</td>
           <td><span class="status-pill ${status}">${escapeHtml(STATUS_LABELS[status])}</span></td>
         </tr>`;
       }).join('');
       els.memberHistoryList.innerHTML = `<table class="history-table">
-        <thead><tr><th>Date</th><th>Status</th></tr></thead>
+        <thead><tr><th>Day</th><th>Date</th><th>Status</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>`;
       const summary = `${dates.length} days · ${counts.present} present · ${counts.late} late · ${counts.absent} absent`;
@@ -3462,6 +3466,7 @@ import jsQR from 'jsqr';
     memberProfileData = null;
     memberQrRenderedId = '';
     memberScanSeeded = false;
+    memberScanPollBusy = false;
     memberScanSeen.clear();
     memberSelectedClassId = '';
     memberEditPhotoData = '';
@@ -3521,7 +3526,6 @@ import jsQR from 'jsqr';
       }
       memberProfileData = data;
       renderMemberPortal();
-      checkMemberScanConfirmation(data);
       return true;
     } catch (error) {
       if (!silent) showToast((error && error.message) || 'Could not load your record. Check your connection.');
@@ -3529,23 +3533,52 @@ import jsQR from 'jsqr';
     }
   }
 
-  function checkMemberScanConfirmation(data) {
-    if (!els.memberScanDialog || !data) return;
+  function memberScanKey(item) {
+    return `${String(item.date || '').slice(0, 10)}|${item.class_id || ''}|${item.status}`;
+  }
+
+  function todayScanItems(list) {
     const today = getTodayStr();
-    const items = (Array.isArray(data.attendance) ? data.attendance : []).filter(
-      (item) => item && item.date === today && (item.status === 'present' || item.status === 'late')
+    return (Array.isArray(list) ? list : []).filter(
+      (item) => item && String(item.date || '').slice(0, 10) === today && (item.status === 'present' || item.status === 'late')
     );
-    const keys = items.map((item) => `${item.date}|${item.class_id || ''}|${item.status}`);
-    if (!memberScanSeeded) {
-      keys.forEach((key) => memberScanSeen.add(key));
-      memberScanSeeded = true;
-      return;
-    }
-    const fresh = items.find((item) => !memberScanSeen.has(`${item.date}|${item.class_id || ''}|${item.status}`));
-    keys.forEach((key) => memberScanSeen.add(key));
-    if (!fresh) return;
+  }
+
+  function seedMemberScanSeen() {
+    const items = todayScanItems(memberProfileData && memberProfileData.attendance);
+    items.forEach((item) => memberScanSeen.add(memberScanKey(item)));
+    memberScanSeeded = true;
+  }
+
+  async function pollMemberScan() {
+    if (memberScanPollBusy || !memberSession) return;
     if (!els.memberPortal || els.memberPortal.hidden) return;
-    showMemberScanConfirmation(fresh);
+    memberScanPollBusy = true;
+    try {
+      const data = await rpcRequest('member_today_attendance', {
+        p_token: memberSession.token,
+        p_date: getTodayStr()
+      });
+      if (!data || data.error) {
+        if (data && data.error && /expired|missing|sign in|not found/i.test(data.error)) memberSignOut(data.error);
+        return;
+      }
+      const items = todayScanItems(data.items);
+      if (!items.length) return;
+      const fresh = memberScanSeeded ? items.find((item) => !memberScanSeen.has(memberScanKey(item))) : null;
+      items.forEach((item) => memberScanSeen.add(memberScanKey(item)));
+      if (!memberScanSeeded) {
+        memberScanSeeded = true;
+        return;
+      }
+      if (!fresh) return;
+      showMemberScanConfirmation(fresh);
+      loadMemberProfile(true);
+    } catch (error) {
+      // Keep polling. The next try may succeed.
+    } finally {
+      memberScanPollBusy = false;
+    }
   }
 
   function showMemberScanConfirmation(item) {
@@ -3975,12 +4008,13 @@ import jsQR from 'jsqr';
     if (memberPollTimer) clearInterval(memberPollTimer);
     memberPollTimer = setInterval(() => {
       if (!memberSession || document.hidden || !els.memberPortal || els.memberPortal.hidden) return;
-      loadMemberProfile(true);
-    }, 8000);
+      pollMemberScan();
+    }, 2000);
   }
 
   function refreshMemberPortalIfVisible() {
     if (!memberSession || !els.memberPortal || els.memberPortal.hidden) return;
+    pollMemberScan();
     loadMemberProfile(true);
   }
 
@@ -4004,10 +4038,12 @@ import jsQR from 'jsqr';
     memberQrRenderedId = '';
     memberScanSeeded = false;
     memberScanSeen.clear();
+    memberScanPollBusy = false;
     memberSelectedClassId = '';
     document.body.classList.remove('modal-open');
     const ok = await loadMemberProfile();
     if (!ok) return;
+    seedMemberScanSeen();
     startMemberPortalPoll();
   }
 
@@ -5453,6 +5489,28 @@ import jsQR from 'jsqr';
     if (els.headerMenuBtn) els.headerMenuBtn.addEventListener('click', toggleHeaderMenu);
     if (els.accountMenuBtn) els.accountMenuBtn.addEventListener('click', toggleHeaderMenu);
     if (els.headerMenuSignOut) els.headerMenuSignOut.addEventListener('click', signOut);
+    const headerAccountEl = els.accountMenuBtn ? els.accountMenuBtn.closest('.header-account') : null;
+    const headerStripEl = headerAccountEl ? headerAccountEl.closest('.top-strip') : null;
+    const mobileClassQuery = window.matchMedia('(max-width: 720px)');
+    function placeClassBar() {
+      if (!els.classBar) return;
+      if (mobileClassQuery.matches) {
+        if (els.headerMenuClass && els.classBar.parentElement !== els.headerMenuClass) {
+          els.headerMenuClass.appendChild(els.classBar);
+        }
+        // In the teacher menu, Rename and Delete show as normal menu items.
+        if (els.classMenu) els.classMenu.hidden = false;
+        return;
+      }
+      if (els.classMenu) els.classMenu.hidden = true;
+      if (headerStripEl && headerAccountEl && els.classBar.parentElement !== headerStripEl) {
+        headerStripEl.insertBefore(els.classBar, headerAccountEl);
+      }
+    }
+    placeClassBar();
+    if (typeof mobileClassQuery.addEventListener === 'function') {
+      mobileClassQuery.addEventListener('change', placeClassBar);
+    }
     document.addEventListener('click', (event) => {
       if (!els.headerMenu || els.headerMenu.hidden) return;
       const target = event.target;

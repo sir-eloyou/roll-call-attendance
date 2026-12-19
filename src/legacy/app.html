@@ -90,6 +90,21 @@
         <span class="save-dot" aria-hidden="true"></span>
         <span id="saveText">Connecting to database…</span>
       </span>
+      <section class="class-bar" id="classBar" aria-label="Class" hidden>
+        <div class="class-picker">
+          <label for="classSelect">Class or quorum</label>
+          <select id="classSelect"></select>
+        </div>
+        <div class="class-menu-wrap">
+          <button class="class-bar-toggle" id="classBarToggle" type="button" aria-label="Class options" aria-expanded="false" aria-controls="classMenu" title="Class options">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+          </button>
+          <div class="class-menu" id="classMenu" hidden>
+            <button class="class-menu-item" id="renameClassBtn" type="button">Rename</button>
+            <button class="class-menu-item class-menu-danger" id="deleteClassBtn" type="button">Delete</button>
+          </div>
+        </div>
+      </section>
       <div class="account header-account">
         <button class="header-icon-btn account-icon-btn" id="accountMenuBtn" type="button" aria-label="Account" title="">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
@@ -100,6 +115,7 @@
         </button>
         <div class="header-menu" id="headerMenu" hidden>
           <div class="header-menu-email" id="headerMenuEmail"></div>
+          <div class="header-menu-class" id="headerMenuClass"></div>
           <button class="header-menu-item" id="newClassBtn" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
             New class or quorum
@@ -123,22 +139,6 @@
     </div>
 
     <div class="page-inner">
-    <section class="class-bar" id="classBar" aria-label="Class" hidden>
-      <div class="class-picker">
-        <label for="classSelect">Class or quorum</label>
-        <select id="classSelect"></select>
-      </div>
-      <div class="class-menu-wrap">
-        <button class="class-bar-toggle" id="classBarToggle" type="button" aria-label="Class options" aria-expanded="false" aria-controls="classMenu" title="Class options">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
-        </button>
-        <div class="class-menu" id="classMenu" hidden>
-          <button class="class-menu-item" id="renameClassBtn" type="button">Rename</button>
-          <button class="class-menu-item class-menu-danger" id="deleteClassBtn" type="button">Delete</button>
-        </div>
-      </div>
-    </section>
-
     <main id="main">
       <section class="intro" aria-labelledby="pageTitle">
         <div class="intro-copy">
@@ -405,9 +405,6 @@
           </div>
         </div>
         <div class="footer-info">
-          <span class="footer-info-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M17.5 19H7a5 5 0 0 1-.9-9.92A6 6 0 0 1 17.7 7.6 5.75 5.75 0 0 1 17.5 19Z"/></svg>
-          </span>
           <div class="footer-info-text">
             <strong>Saved to your database</strong>
             <p>Your class or quorum list and attendance are stored securely online. Use Download PDF for one day, a date range, or all marked days.</p>
