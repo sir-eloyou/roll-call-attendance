@@ -1,0 +1,1202 @@
+/* Roll Call — shadcn/ui surface theme.
+   Loaded last. One neutral palette, one sans family, hairline borders,
+   and a single dark action color. Status colors are the only accents. */
+
+:root {
+  --background: #fafafa;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --primary-hover: #27272a;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --destructive: #dc2626;
+  --destructive-foreground: #fafafa;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #a1a1aa;
+
+  --paper: #fafafa;
+  --surface: #ffffff;
+  --surface-soft: #f4f4f5;
+  --ink: #18181b;
+  --ink-soft: #27272a;
+  --line: #e4e4e7;
+  --line-strong: #d4d4d8;
+  --gold: #a1a1aa;
+  --gold-soft: #f4f4f5;
+  --muted-light: #a1a1aa;
+  --red: #dc2626;
+  --red-dark: #b91c1c;
+  --red-strong: #b91c1c;
+  --red-soft: #fef2f2;
+  --red-tint: #fef2f2;
+  --green: #15803d;
+  --green-strong: #166534;
+  --green-soft: #f0fdf4;
+  --amber: #b45309;
+  --amber-soft: #fffbeb;
+  --blue: #1d4ed8;
+
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-serif: var(--font-sans);
+  --radius: 0.625rem;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+
+  --shadow-soft: 0 1px 2px rgba(24, 24, 27, 0.04);
+  --shadow-panel: 0 1px 2px rgba(24, 24, 27, 0.04);
+  --shadow-lg: 0 16px 40px -12px rgba(24, 24, 27, 0.25), 0 4px 8px -4px rgba(24, 24, 27, 0.1);
+}
+
+:root[data-theme="dark"] {
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #111113;
+  --card-foreground: #fafafa;
+  --popover: #18181b;
+  --popover-foreground: #fafafa;
+  --primary: #fafafa;
+  --primary-foreground: #18181b;
+  --primary-hover: #e4e4e7;
+  --secondary: #1f1f23;
+  --secondary-foreground: #fafafa;
+  --muted: #1f1f23;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+  --destructive: #ef4444;
+  --destructive-foreground: #fafafa;
+  --border: #27272a;
+  --input: #3f3f46;
+  --ring: #52525b;
+
+  --paper: #09090b;
+  --surface: #111113;
+  --surface-soft: #1f1f23;
+  --ink: #fafafa;
+  --ink-soft: #e4e4e7;
+  --line: #27272a;
+  --line-strong: #3f3f46;
+  --gold: #52525b;
+  --gold-soft: #27272a;
+  --muted-light: #71717a;
+  --red: #ef4444;
+  --red-dark: #f87171;
+  --red-strong: #f87171;
+  --red-soft: #2a1517;
+  --red-tint: #18181b;
+  --green: #4ade80;
+  --green-strong: #86efac;
+  --green-soft: #11261a;
+  --amber: #f59e0b;
+  --amber-soft: #2a2110;
+  --blue: #60a5fa;
+  --shadow-lg: 0 16px 40px -12px rgba(0, 0, 0, 0.7), 0 4px 8px -4px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- Base ---------- */
+
+body {
+  background: var(--background) !important;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3,
+h4,
+.brand-name,
+.strip-title,
+.footer-brand,
+.id-card-name,
+.auth-card h1,
+.intro h1,
+.export-modal h2,
+.codes-head h2,
+.scan-head h2,
+.quote-slide blockquote,
+.panel-head h2,
+.side-heading h2,
+.modal h2,
+.member-profile-copy h2,
+.empty-state h3,
+.auth-card h1 {
+  font-family: var(--font-sans) !important;
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: #18181b;
+  color: #fafafa;
+}
+
+:root[data-theme="dark"] ::selection {
+  background: #fafafa;
+  color: #18181b;
+}
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Header ---------- */
+
+.top-strip {
+  min-height: 56px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card) !important;
+  color: var(--foreground);
+}
+
+.strip-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--foreground);
+  letter-spacing: -0.01em;
+}
+
+.strip-icon {
+  width: 30px;
+  height: 30px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--secondary);
+  box-shadow: none;
+}
+
+.hamburger-btn,
+.header-icon-btn,
+.account-icon-btn,
+.member-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground);
+  box-shadow: none;
+}
+
+.hamburger-btn:hover,
+.header-icon-btn:hover,
+.account-icon-btn:hover,
+.member-menu-btn:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.hamburger-btn svg,
+.header-icon-btn svg,
+.account-icon-btn svg,
+.member-menu-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.header-account .account-email {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.btn-signout {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.btn-signout:hover:not(:disabled) {
+  background: var(--accent);
+}
+
+.header-menu {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+}
+
+.header-menu-item {
+  border-radius: 7px;
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.header-menu-item:hover {
+  background: var(--accent);
+}
+
+.header-menu-email {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+
+.theme-toggle-auth {
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-soft);
+}
+
+/* ---------- Page tabs ---------- */
+
+.page-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  gap: 2px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(10px);
+  scrollbar-width: none;
+}
+
+.page-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.page-nav .tab {
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.page-nav .tab:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.page-nav .tab.is-active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
+
+.page-nav .tab-count {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+/* ---------- Page intro ---------- */
+
+.intro {
+  padding: 24px 0 20px;
+}
+
+.eyebrow {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.eyebrow::before {
+  display: none;
+}
+
+.intro h1 {
+  max-width: 26ch;
+  margin: 6px 0 8px;
+  color: var(--foreground);
+  font-size: clamp(1.7rem, 3.2vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.intro h1 em {
+  color: inherit;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.lede {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+/* ---------- Cards ---------- */
+
+.auth-card,
+.panel {
+  border: 1px solid var(--border) !important;
+  border-top: 1px solid var(--border) !important;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: none;
+}
+
+.panel-head {
+  margin-bottom: 14px;
+}
+
+.panel-head h2,
+.side-heading h2 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.panel-head p,
+.side-copy {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.side-icon {
+  border-radius: 8px;
+  background: var(--secondary);
+  color: var(--foreground);
+}
+
+/* ---------- Buttons ---------- */
+
+.btn,
+.export-cta {
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+
+.btn svg,
+.export-cta svg {
+  width: 16px;
+  height: 16px;
+}
+
+.btn-primary,
+.export-cta {
+  border: 1px solid var(--primary);
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+  background-image: none !important;
+}
+
+.btn-primary:hover:not(:disabled),
+.export-cta:hover:not(:disabled) {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover) !important;
+  color: var(--primary-foreground) !important;
+}
+
+.btn-soft,
+.btn-outline,
+.btn-today,
+.btn-modal-cancel {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-soft);
+}
+
+.btn-soft:hover:not(:disabled),
+.btn-outline:hover:not(:disabled),
+.btn-today:hover:not(:disabled),
+.btn-modal-cancel:hover {
+  border-color: var(--line-strong);
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.btn-ghost {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--foreground);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.btn-danger {
+  border: 1px solid var(--destructive);
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--red-dark);
+  background: var(--red-dark);
+}
+
+.link-btn {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+/* ---------- Form controls ---------- */
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background-color: var(--card);
+  color: var(--foreground);
+  font-size: 14px;
+  box-shadow: none;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select {
+  height: 38px;
+  padding: 7px 11px;
+}
+
+select {
+  padding-right: 34px;
+  background-position: right 11px center;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):hover,
+select:hover,
+textarea:hover {
+  border-color: var(--line-strong);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus,
+input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent);
+}
+
+.field label {
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.optional {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+.form-error {
+  border: 1px solid color-mix(in srgb, var(--destructive) 35%, transparent);
+  border-radius: 8px;
+  background: var(--red-soft);
+  color: var(--red-dark);
+  font-size: 13px;
+}
+
+/* ---------- Date nav and stats ---------- */
+
+.date-nav {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+  box-shadow: none;
+}
+
+.icon-btn {
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.date-nav .btn-today {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.date-nav .date-field input {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.stats {
+  gap: 10px;
+}
+
+.stat {
+  min-height: 74px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: none;
+}
+
+.stat-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+}
+
+.stat-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.stat-label {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.stat strong {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.stat-present .stat-icon {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.stat-late .stat-icon {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.stat-absent .stat-icon {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.stat-unmarked .stat-icon,
+.stat-total .stat-icon {
+  background: var(--secondary);
+  color: var(--muted-foreground);
+}
+
+/* ---------- Attendance rows ---------- */
+
+.student-row {
+  border: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+}
+
+.student-row:hover {
+  background: var(--accent);
+}
+
+.student-name {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.student-row.is-selected,
+.student-row.is-selected[data-status="present"],
+.student-row.is-selected[data-status="late"],
+.student-row.is-selected[data-status="absent"] {
+  border-color: var(--foreground);
+  border-left-color: var(--foreground);
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.status-group {
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--secondary);
+}
+
+.status-btn {
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.status-btn:hover {
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.status-btn.is-active {
+  font-weight: 500;
+  box-shadow: var(--shadow-soft);
+}
+
+.bulk-bar {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--secondary);
+}
+
+/* ---------- Lists, codes, history ---------- */
+
+.page-list-row,
+.code-row,
+.member-class-card {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+}
+
+.page-list-row:hover {
+  border-color: var(--line-strong);
+}
+
+.page-list-badge {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.code-value code {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.history-list {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.history-table th {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.history-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+}
+
+.history-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.status-pill {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.status-pill.present {
+  border-color: color-mix(in srgb, var(--green) 30%, transparent);
+  background: var(--green-soft);
+  color: var(--green-strong);
+}
+
+.status-pill.late {
+  border-color: color-mix(in srgb, var(--amber) 30%, transparent);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.status-pill.absent {
+  border-color: color-mix(in srgb, var(--red) 30%, transparent);
+  background: var(--red-soft);
+  color: var(--red-dark);
+}
+
+/* ---------- Empty, quote, toast ---------- */
+
+.empty-state h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.empty-state p {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.quote-band {
+  margin-top: 28px;
+  padding: 18px 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: none;
+}
+
+.quote-band::before {
+  display: none;
+}
+
+.quote-kicker {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.quote-slide blockquote {
+  color: var(--foreground);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.quote-slide figcaption {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.quote-dot::after {
+  background: var(--border);
+}
+
+.quote-dot.is-active::after {
+  background: var(--foreground);
+}
+
+.toast {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--foreground);
+  color: var(--background);
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.toast button {
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+/* ---------- Dialogs ---------- */
+
+.modal {
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-lg);
+}
+
+.modal::backdrop {
+  background: rgba(9, 9, 11, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.modal h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.modal p {
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+}
+
+.modal-icon {
+  border-radius: 10px;
+  background: var(--red-soft);
+  color: var(--red-dark);
+}
+
+/* ---------- Auth ---------- */
+
+.auth-screen {
+  background: var(--background) !important;
+}
+
+.auth-shell {
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-card {
+  padding: 28px 24px 24px;
+  box-shadow: var(--shadow-lg);
+}
+
+.brand-name {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.auth-card .lede {
+  font-size: 14px;
+}
+
+.auth-oauth {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.auth-oauth:hover:not(:disabled) {
+  background: var(--accent);
+}
+
+.auth-divider {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.auth-member-switch .auth-member-cta {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.auth-member-switch .auth-member-cta:hover {
+  border-color: var(--line-strong);
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.auth-fine,
+.auth-switch,
+.auth-member-switch {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  margin-top: 40px;
+  padding: 24px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--muted-foreground);
+  box-shadow: none;
+  font-size: 13px;
+  text-align: left;
+}
+
+.footer-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 32px;
+}
+
+.footer-icon {
+  width: 32px;
+  height: 32px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--secondary);
+  box-shadow: none;
+}
+
+.footer-brand {
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.footer-author {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+
+.footer-info {
+  max-width: 460px;
+}
+
+.footer-info-text strong {
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.footer-info-text p {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.footer-links a {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.footer-links a:hover {
+  background: var(--accent);
+}
+
+.footer-bottom {
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.footer-year,
+.footer-class {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.footer-class::before {
+  background: var(--muted-light);
+  box-shadow: none;
+}
+
+/* ---------- Member portal and ID card ---------- */
+
+.member-portal {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.member-portal .member-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+.member-portal .member-inner > main {
+  flex: 1 1 auto;
+}
+
+.member-intro h1 {
+  font-size: clamp(1.6rem, 3vw, 2rem);
+}
+
+.member-class-picker label {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.member-class-picker select {
+  height: 40px;
+  font-size: 14px;
+  box-shadow: none;
+}
+
+.member-empty {
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  background: var(--secondary);
+}
+
+.member-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+/* The physical pass: monochrome, no gold trim. */
+.id-card {
+  border: 1px solid rgba(24, 24, 27, 0.15);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow-lg);
+}
+
+.id-card-top {
+  background: #18181b !important;
+  color: #fafafa;
+}
+
+.id-card-name {
+  color: #fafafa;
+  letter-spacing: 0.02em;
+}
+
+.id-card-role {
+  color: rgba(250, 250, 250, 0.65);
+}
+
+.id-card-address {
+  color: rgba(250, 250, 250, 0.55);
+}
+
+.id-photo {
+  border: 2px solid rgba(250, 250, 250, 0.85);
+  box-shadow: none;
+}
+
+.id-card-bottom {
+  background: var(--card);
+}
+
+.id-card-bottom .pass-stage canvas {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.id-card-code {
+  background: #18181b;
+  color: #fafafa;
+}
+
+.id-card-footer {
+  background: #fafafa;
+  color: #18181b;
+  border-top: 1px solid var(--border);
+}
+
+.id-card-footer-icon {
+  background: #18181b;
+}
+
+.pass-stage canvas {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: none;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 720px) {
+  .page-nav {
+    padding: 6px 12px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+  }
+
+  .intro {
+    padding: 18px 0 16px;
+  }
+
+  .page-panel,
+  .member-profile-summary {
+    padding: 16px;
+  }
+
+  .footer {
+    text-align: left;
+  }
+}
+
+@media (max-width: 480px) {
+  .top-strip {
+    padding: 9px 14px;
+  }
+
+  .strip-title {
+    font-size: 15px;
+  }
+}
+
+/* Selects keep their text inside the control at every width. */
+select:not([multiple]) {
+  padding: 7px 34px 7px 11px;
+  line-height: 1.2;
+}
+
+/* Phones: let the roll panel fit its content. */
+@media (max-width: 700px) {
+  .roll-panel {
+    min-height: 0;
+  }
+}
+
+.footer-bottom {
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  text-align: left;
+}
+
+.quote-kicker {
+  text-transform: none;
+}
+
+.footer-bottom {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
