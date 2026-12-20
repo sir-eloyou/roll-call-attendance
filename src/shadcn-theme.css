@@ -3039,7 +3039,7 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 
 .route-page[hidden] { display: none; }
 
-.page-panel { margin: 16px 0; }
+.page-panel { margin: 16px 0; padding: 20px 22px 22px; }
 .page-list { display: flex; flex-direction: column; gap: 8px; }
 .page-list-row {
   display: flex;
@@ -3072,6 +3072,15 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 .member-profile-summary-info p + p { font-size: 13px; font-weight: 400; color: var(--muted-foreground); }
 .member-profile-id { font-family: monospace; font-size: 12px !important; }
 .member-profile-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 8px; }
+
+.member-profile-summary { padding: 20px 22px 22px; }
+
+@media (max-width: 600px) {
+  .page-panel,
+  .member-profile-summary {
+    padding: 16px 16px 18px;
+  }
+}
 
 @media (max-width: 720px) {
   .page-nav { padding: 6px 8px; }
