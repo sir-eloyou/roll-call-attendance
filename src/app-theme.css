@@ -1209,3 +1209,21 @@ select:not([multiple]) {
 .member-edit-menu .class-menu-item {
   white-space: nowrap;
 }
+
+/* Saved member rows in the bulk dialog use theme colours, not hard white. */
+.copy-member-list {
+  background: var(--card);
+}
+
+.copy-member-row {
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
+}
+
+.copy-member-row:hover {
+  background: var(--accent);
+}
+
+.copy-member-row input {
+  accent-color: var(--primary);
+}
