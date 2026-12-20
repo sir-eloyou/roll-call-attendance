@@ -1200,3 +1200,12 @@ select:not([multiple]) {
     gap: 4px;
   }
 }
+
+/* The member card menu needs one line per action. */
+.member-edit-menu {
+  min-width: 196px;
+}
+
+.member-edit-menu .class-menu-item {
+  white-space: nowrap;
+}

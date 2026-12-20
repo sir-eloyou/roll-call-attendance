@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import jsQR from 'jsqr';
 import calendarize from 'calendarize';
 import { createRouter } from './router.js';
+import { buildMemberCardPdf } from './member-card-pdf.js';
 
 (() => {
   'use strict';
@@ -203,6 +204,8 @@ import { createRouter } from './router.js';
     photoDialogCaption: $('photoDialogCaption'),
     photoDialogClose: $('photoDialogClose'),
     memberCardZoomBtn: $('memberCardZoomBtn'),
+    memberCardPdfBtn: $('memberCardPdfBtn'),
+    cardZoomDownload: $('cardZoomDownload'),
     cardZoomDialog: $('cardZoomDialog'),
     cardZoomStage: $('cardZoomStage'),
     cardZoomClose: $('cardZoomClose'),
@@ -4575,6 +4578,52 @@ import { createRouter } from './router.js';
     }
   }
 
+  async function downloadMemberCard() {
+    const member = (memberProfileData && memberProfileData.member) || null;
+    if (!memberSession || !member) {
+      showToast('Sign in to download your card.');
+      return;
+    }
+    const qr = els.memberQrCanvas;
+    if (!qr || !member.id) {
+      showToast('Your QR code is not ready yet. Sign in again.');
+      return;
+    }
+    if (!memberQrRenderedId || memberQrRenderedId !== member.id) {
+      showToast('The QR code is still loading. Try again in a moment.');
+      return;
+    }
+    const shortId = String(member.id).replace(/-/g, '').slice(-10).toUpperCase();
+    let bytes;
+    try {
+      bytes = await buildMemberCardPdf({
+        name: member.name || 'Member',
+        username: member.username || '',
+        address: member.address || '',
+        code: shortId,
+        qrCanvas: qr,
+        photo: isSafePhoto(member.photo) ? member.photo : '',
+        printed: `Printed ${formatRollDate(getTodayStr())}`
+      });
+    } catch (error) {
+      showToast('Could not make the card PDF. Try again.');
+      return;
+    }
+
+    const slug = (member.name || 'member').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'member';
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `rollcall-card-${slug}-${shortId.toLowerCase()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    showToast('Card PDF downloaded. Print it at 100% size.');
+  }
+
   function startMemberPortalPoll() {
     if (memberPollTimer) clearInterval(memberPollTimer);
     memberPollTimer = setInterval(() => {
@@ -6153,6 +6202,14 @@ import { createRouter } from './router.js';
     if (els.memberPasswordBtn) els.memberPasswordBtn.addEventListener('click', () => {
       closeMemberEditMenu();
       openMemberPasswordDialog();
+    });
+    if (els.memberCardPdfBtn) els.memberCardPdfBtn.addEventListener('click', () => {
+      closeMemberEditMenu();
+      downloadMemberCard();
+    });
+    if (els.cardZoomDownload) els.cardZoomDownload.addEventListener('click', () => {
+      closeCardZoom();
+      downloadMemberCard();
     });
     if (els.memberPasswordForm) els.memberPasswordForm.addEventListener('submit', saveMemberPassword);
     if (els.memberPasswordCancel) els.memberPasswordCancel.addEventListener('click', closeMemberPasswordDialog);
