@@ -1,5 +1,5 @@
 // Small page router for Roll Call.
-// It uses real URLs and the History API, so the back button and refresh work.
+// It uses the URL hash, so the back button and refresh work without server rewrites.
 
 export function createRouter(options = {}) {
   const routes = Array.isArray(options.routes) ? options.routes : [];
@@ -8,59 +8,75 @@ export function createRouter(options = {}) {
 
   function cleanPath(path) {
     if (!path) return '/';
-    let value = path.split('?')[0].split('#')[0];
+    let value = String(path).split('?')[0].split('#')[0];
+    if (value.charAt(0) !== '/') value = '/' + value;
     if (value.length > 1) value = value.replace(/\/+$/, '');
     return value || '/';
   }
 
-  function current() {
-    const url = new URL(window.location.href);
+  function parseHash(hash) {
+    let value = hash || '';
+    if (value.charAt(0) === '#') value = value.slice(1);
+    const parts = value.split('?');
+    const path = cleanPath(parts[0] || '/');
     const query = {};
-    url.searchParams.forEach(function (value, key) {
-      query[key] = value;
-    });
-    return { path: cleanPath(url.pathname), query: query, search: url.search };
+    if (parts[1]) {
+      const params = new URLSearchParams(parts[1]);
+      params.forEach(function (v, k) { query[k] = v; });
+    }
+    return { path: path, query: query, search: parts[1] ? '?' + parts[1] : '' };
+  }
+
+  function current() {
+    return parseHash(window.location.hash);
   }
 
   function routeFor(path) {
     const wanted = cleanPath(path);
-    return routes.find(function (route) {
-      return route.path === wanted;
-    }) || routes.find(function (route) {
-      return route.path === '*';
-    }) || null;
+    return routes.find(function (route) { return route.path === wanted; })
+      || routes.find(function (route) { return route.path === '*'; })
+      || null;
   }
 
   function notify() {
-    try {
-      handler(current());
-    } catch (error) {
-      console.error('Route change failed.', error);
-    }
+    try { handler(current()); }
+    catch (error) { console.error('Route change failed.', error); }
+  }
+
+  function toHash(path) {
+    let value = String(path || '');
+    if (value.charAt(0) === '#') return value;
+    if (value.charAt(0) === '/') value = value.slice(1);
+    return '#' + value;
   }
 
   function navigate(path, options2 = {}) {
-    const target = new URL(path, window.location.origin);
-    const next = target.pathname + target.search + target.hash;
-    const here = window.location.pathname + window.location.search + window.location.hash;
-    if (next === here) {
+    const nextHash = toHash(path);
+    const hereHash = window.location.hash || '#/';
+    // Normalize for compare
+    const nextNorm = nextHash === '#' ? '#/' : nextHash;
+    const hereNorm = hereHash === '' ? '#/' : hereHash;
+    if (nextNorm === hereNorm) { notify(); return; }
+    if (options2.replace) {
+      window.history.replaceState({}, '', nextNorm);
       notify();
-      return;
+    } else {
+      window.location.hash = nextNorm;
+      // hashchange event will notify
     }
-    if (options2.replace) window.history.replaceState({}, '', next);
-    else window.history.pushState({}, '', next);
-    notify();
   }
 
   function replaceQuery(values, options2 = {}) {
-    const url = new URL(window.location.href);
+    const state = current();
+    const params = new URLSearchParams(state.search.replace(/^\?/, ''));
     Object.keys(values).forEach(function (key) {
       const value = values[key];
-      if (value === null || value === undefined || value === '') url.searchParams.delete(key);
-      else url.searchParams.set(key, value);
+      if (value === null || value === undefined || value === '') params.delete(key);
+      else params.set(key, value);
     });
-    const next = url.pathname + (url.search === '?' ? '' : url.search) + url.hash;
-    window.history.replaceState({}, '', next);
+    const search = params.toString();
+    const hash = '#' + state.path.replace(/^\//, '') + (search ? '?' + search : '');
+    window.history.replaceState({}, '', hash);
     if (options2.silent !== true) notify();
   }
 
@@ -70,7 +86,7 @@ export function createRouter(options = {}) {
     const link = event.target.closest ? event.target.closest('[data-route]') : null;
     if (!link) return;
     const href = link.getAttribute('href') || link.dataset.route || '';
-    if (!href || href.charAt(0) !== '/') return;
+    if (!href || href.charAt(0) !== '#') return;
     event.preventDefault();
     navigate(href);
   }
@@ -78,8 +94,9 @@ export function createRouter(options = {}) {
   function start() {
     if (started) return;
     started = true;
-    window.addEventListener('popstate', notify);
+    window.addEventListener('hashchange', notify);
     document.addEventListener('click', handleClick);
+    if (!window.location.hash) window.history.replaceState({}, '', '#/');
     notify();
   }
 
@@ -89,8 +106,6 @@ export function createRouter(options = {}) {
     replaceQuery: replaceQuery,
     current: current,
     routeFor: routeFor,
-    onChange: function (fn) {
-      handler = fn;
-    }
+    onChange: function (fn) { handler = fn; }
   };
 }
