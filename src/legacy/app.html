@@ -879,6 +879,30 @@
     </form>
   </dialog>
 
+  <dialog class="modal" id="rewardDialog" aria-labelledby="rewardDialogTitle">
+    <h2 id="rewardDialogTitle">New reward</h2>
+    <p>Create a reward members can request with points.</p>
+    <form id="rewardForm" novalidate>
+      <div class="field">
+        <label for="rewardName">Reward name</label>
+        <input type="text" id="rewardName" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="rewardDescription">Description <span class="optional">Optional</span></label>
+        <textarea id="rewardDescription" rows="2" maxlength="200" autocomplete="off" spellcheck="true"></textarea>
+      </div>
+      <div class="field">
+        <label for="rewardCost">Cost in points</label>
+        <input type="number" id="rewardCost" min="1" step="1" inputmode="numeric">
+      </div>
+      <p class="form-error" id="rewardError" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button class="btn btn-modal-cancel" id="rewardCancel" type="button">Cancel</button>
+        <button class="btn btn-primary" id="rewardSubmit" type="submit">Create reward</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog class="modal" id="classDialog" aria-labelledby="classDialogTitle">
     <h2 id="classDialogTitle">New class or quorum</h2>
     <p id="classDialogLede">Give this class or quorum a name, for example “Sunday School”.</p>

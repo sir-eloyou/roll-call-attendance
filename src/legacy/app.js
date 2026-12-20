@@ -300,6 +300,13 @@ import { createRouter } from './router.js';
     rewardRequestsSub: $('rewardRequestsSub'),
     rewardRequestsList: $('rewardRequestsList'),
     rewardRequestsRefreshBtn: $('rewardRequestsRefreshBtn'),
+    rewardDialog: $('rewardDialog'),
+    rewardForm: $('rewardForm'),
+    rewardName: $('rewardName'),
+    rewardDescription: $('rewardDescription'),
+    rewardCost: $('rewardCost'),
+    rewardError: $('rewardError'),
+    rewardCancel: $('rewardCancel'),
     settingsEmail: $('settingsEmail'),
     settingsSignOutBtn: $('settingsSignOutBtn'),
     memberNav: $('memberNav'),
@@ -2160,26 +2167,50 @@ import { createRouter } from './router.js';
     }
   }
 
-  async function createReward() {
+  function clearRewardError() {
+    if (!els.rewardError) return;
+    els.rewardError.hidden = true;
+    els.rewardError.textContent = '';
+  }
+
+  function openRewardDialog() {
     if (!isRemote) { showToast('Rewards need an online account.'); return; }
-    const name = window.prompt('Reward name:');
-    if (!name || !name.trim()) return;
-    const description = window.prompt('Description (optional):') || '';
-    const costText = window.prompt('Cost in points:');
-    const cost = Number(costText);
-    if (!Number.isFinite(cost) || cost <= 0) { showToast('Enter a positive number for the cost.'); return; }
+    if (!els.rewardDialog) return;
+    if (els.rewardName) els.rewardName.value = '';
+    if (els.rewardDescription) els.rewardDescription.value = '';
+    if (els.rewardCost) els.rewardCost.value = '';
+    clearRewardError();
+    if (typeof els.rewardDialog.showModal === 'function') els.rewardDialog.showModal();
+    if (els.rewardName) els.rewardName.focus();
+  }
+
+  async function submitReward(event) {
+    if (event) event.preventDefault();
+    if (!els.rewardName || !els.rewardCost) return;
+    const name = els.rewardName.value.trim();
+    const description = (els.rewardDescription ? els.rewardDescription.value : '').trim();
+    const cost = Number(els.rewardCost.value);
+    if (!name) { showRewardError('Enter a reward name.'); return; }
+    if (!Number.isFinite(cost) || cost <= 0) { showRewardError('Enter a positive number for the cost.'); return; }
     try {
       await apiRequest('rewards', {
         method: 'POST',
         headers: JSON_HEADERS,
-        body: JSON.stringify({ name: name.trim().slice(0, 80), description: description.trim().slice(0, 200), cost_points: Math.round(cost) })
+        body: JSON.stringify({ name: name.slice(0, 80), description: description.slice(0, 200), cost_points: Math.round(cost) })
       });
+      if (els.rewardDialog && typeof els.rewardDialog.close === 'function') els.rewardDialog.close();
       showToast('Reward created.');
       await renderRewardsPage();
     } catch (error) {
       if (error && error.isAuth) { handleAuthLost(); return; }
-      showToast((error && error.message) || 'Could not create the reward.');
+      showRewardError((error && error.message) || 'Could not create the reward.');
     }
+  }
+
+  function showRewardError(message) {
+    if (!els.rewardError) return;
+    els.rewardError.textContent = message;
+    els.rewardError.hidden = false;
   }
 
   async function deleteReward(id) {
@@ -6528,7 +6559,12 @@ import { createRouter } from './router.js';
     }
     if (els.codesPageCopyAllBtn) els.codesPageCopyAllBtn.addEventListener('click', copyAllMemberCodes);
 
-    if (els.rewardsPageNewBtn) els.rewardsPageNewBtn.addEventListener('click', createReward);
+    if (els.rewardsPageNewBtn) els.rewardsPageNewBtn.addEventListener('click', openRewardDialog);
+    if (els.rewardForm) els.rewardForm.addEventListener('submit', submitReward);
+    if (els.rewardCancel) els.rewardCancel.addEventListener('click', () => { if (els.rewardDialog) els.rewardDialog.close(); });
+    if (els.rewardDialog) els.rewardDialog.addEventListener('close', () => { document.body.classList.remove('modal-open'); clearRewardError(); });
+    if (els.rewardName) els.rewardName.addEventListener('input', clearRewardError);
+    if (els.rewardCost) els.rewardCost.addEventListener('input', clearRewardError);
     if (els.rewardRequestsRefreshBtn) els.rewardRequestsRefreshBtn.addEventListener('click', renderRewardsPage);
     if (els.rewardsPageList) {
       els.rewardsPageList.addEventListener('click', async (event) => {
