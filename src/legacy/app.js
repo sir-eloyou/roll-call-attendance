@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
 import calendarize from 'calendarize';
+import { createRouter } from './router.js';
 
 (() => {
   'use strict';
@@ -275,6 +276,38 @@ import calendarize from 'calendarize';
     toastMessage: $('toastMessage'),
     toastAction: $('toastAction'),
     footerClass: $('footerClass'),
+    teacherNav: $('teacherNav'),
+    pageAttendance: $('pageAttendance'),
+    pageHistory: $('pageHistory'),
+    pageMembers: $('pageMembers'),
+    pageClasses: $('pageClasses'),
+    pageCodes: $('pageCodes'),
+    pageSettings: $('pageSettings'),
+    membersPageSub: $('membersPageSub'),
+    membersPageList: $('membersPageList'),
+    membersAddBtn: $('membersAddBtn'),
+    classesPageNewBtn: $('classesPageNewBtn'),
+    classesPageRenameBtn: $('classesPageRenameBtn'),
+    classesPageDeleteBtn: $('classesPageDeleteBtn'),
+    classesPageSub: $('classesPageSub'),
+    classesPageList: $('classesPageList'),
+    codesPageCopyAllBtn: $('codesPageCopyAllBtn'),
+    codesPageList: $('codesPageList'),
+    settingsEmail: $('settingsEmail'),
+    settingsSignOutBtn: $('settingsSignOutBtn'),
+    memberNav: $('memberNav'),
+    pageMemberHome: $('pageMemberHome'),
+    pageMemberHistory: $('pageMemberHistory'),
+    pageMemberProfile: $('pageMemberProfile'),
+    memberProfileSummaryPhoto: $('memberProfileSummaryPhoto'),
+    memberProfileSummaryInitials: $('memberProfileSummaryInitials'),
+    memberProfileSummaryName: $('memberProfileSummaryName'),
+    memberProfileSummaryUsername: $('memberProfileSummaryUsername'),
+    memberProfileSummaryAddress: $('memberProfileSummaryAddress'),
+    memberProfileSummaryCode: $('memberProfileSummaryCode'),
+    memberProfileEditBtn: $('memberProfileEditBtn'),
+    memberProfilePasswordBtn: $('memberProfilePasswordBtn'),
+    memberProfileSignOutBtn: $('memberProfileSignOutBtn'),
     confirmDialog: $('confirmDialog'),
     confirmIcon: $('confirmIcon'),
     confirmTitle: $('confirmTitle'),
@@ -479,6 +512,23 @@ import calendarize from 'calendarize';
   let memberEditPhotoTouched = false;
   let memberProfileBusy = false;
   let memberPasswordBusy = false;
+
+  const router = createRouter({
+    routes: [
+      { path: '/login' },
+      { path: '/signup' },
+      { path: '/attendance' },
+      { path: '/history' },
+      { path: '/members' },
+      { path: '/classes' },
+      { path: '/codes' },
+      { path: '/settings' },
+      { path: '/me' },
+      { path: '/me/history' },
+      { path: '/me/profile' }
+    ],
+    onChange: handleRouteChange
+  });
 
   // Teacher scanner state.
   let scanStream = null;
@@ -1837,6 +1887,239 @@ import calendarize from 'calendarize';
     els.exportTop.disabled = !canExport;
     els.exportHistory.disabled = !canExport;
     renderBulkBar();
+  }
+
+  function handleRouteChange(route) {
+    if (!route) return;
+    const path = route.path;
+
+    if (path === '/login' || path === '/signup' || path === '/reset') {
+      if (authScreen.hidden) {
+        showAuth(path === '/signup' ? 'signup' : (path === '/reset' ? 'reset' : 'signin'));
+      } else {
+        applyAuthMode(path === '/signup' ? 'signup' : (path === '/reset' ? 'reset' : 'signin'));
+      }
+      return;
+    }
+
+    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/settings'];
+    if (teacherPaths.indexOf(path) !== -1) {
+      if (appPage.hidden) {
+        if (session) {
+          enterApp().then(function () {
+            handleRouteChange(route);
+          });
+        } else {
+          router.navigate('/login', { replace: true });
+        }
+        return;
+      }
+      showTeacherPage(path, route.query || {});
+      return;
+    }
+
+    if (path === '/me' || path === '/me/history' || path === '/me/profile') {
+      if (els.memberPortal.hidden) {
+        if (memberSession) {
+          enterMemberPortal().then(function () {
+            handleRouteChange(route);
+          });
+        } else {
+          router.navigate('/login', { replace: true });
+        }
+        return;
+      }
+      showMemberPage(path);
+      return;
+    }
+
+    if (session) router.navigate('/attendance', { replace: true });
+    else if (memberSession) router.navigate('/me', { replace: true });
+    else router.navigate('/login', { replace: true });
+  }
+
+  function showTeacherPage(path, query) {
+    const pageMap = {
+      '/attendance': 'pageAttendance',
+      '/history': 'pageHistory',
+      '/members': 'pageMembers',
+      '/classes': 'pageClasses',
+      '/codes': 'pageCodes',
+      '/settings': 'pageSettings'
+    };
+    ['pageAttendance', 'pageHistory', 'pageMembers', 'pageClasses', 'pageCodes', 'pageSettings'].forEach(function (id) {
+      if (els[id]) els[id].hidden = true;
+    });
+    const targetId = pageMap[path];
+    if (targetId && els[targetId]) els[targetId].hidden = false;
+
+    if (els.teacherNav) {
+      els.teacherNav.querySelectorAll('[data-route]').forEach(function (link) {
+        const active = link.getAttribute('href') === path;
+        link.classList.toggle('is-active', active);
+        link.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+    }
+
+    if (path === '/attendance') {
+      if (query && query.date && isDateStr(query.date)) {
+        selectedDate = query.date;
+      }
+      activeView = 'attendance';
+      if (els.tabAttendance) els.tabAttendance.classList.add('is-active');
+      if (els.tabHistory) els.tabHistory.classList.remove('is-active');
+      if (els.attendanceView) els.attendanceView.hidden = false;
+      if (els.historyView) els.historyView.hidden = true;
+      if (els.dateNav) els.dateNav.hidden = false;
+      renderAll();
+    } else if (path === '/history') {
+      activeView = 'history';
+      if (els.tabAttendance) els.tabAttendance.classList.remove('is-active');
+      if (els.tabHistory) els.tabHistory.classList.add('is-active');
+      if (els.attendanceView) els.attendanceView.hidden = true;
+      if (els.historyView) els.historyView.hidden = false;
+      if (els.dateNav) els.dateNav.hidden = true;
+      renderHistory();
+    } else if (path === '/members') {
+      renderMembersPage();
+    } else if (path === '/classes') {
+      renderClassesPage();
+    } else if (path === '/codes') {
+      renderCodesPage();
+    } else if (path === '/settings') {
+      renderSettingsPage();
+    }
+
+    try { document.title = 'Roll Call — ' + path.replace('/', '').replace('-', ' '); } catch (error) {}
+    window.scrollTo(0, 0);
+  }
+
+  function showMemberPage(path) {
+    ['pageMemberHome', 'pageMemberHistory', 'pageMemberProfile'].forEach(function (id) {
+      if (els[id]) els[id].hidden = true;
+    });
+    if (path === '/me' && els.pageMemberHome) els.pageMemberHome.hidden = false;
+    if (path === '/me/history' && els.pageMemberHistory) els.pageMemberHistory.hidden = false;
+    if (path === '/me/profile' && els.pageMemberProfile) els.pageMemberProfile.hidden = false;
+
+    if (els.memberNav) {
+      els.memberNav.querySelectorAll('[data-route]').forEach(function (link) {
+        const active = link.getAttribute('href') === path;
+        link.classList.toggle('is-active', active);
+      });
+    }
+
+    if (path === '/me/profile') renderMemberProfilePage();
+    window.scrollTo(0, 0);
+  }
+
+  function renderMembersPage() {
+    if (!els.membersPageList) return;
+    const students = classStudents().slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    if (els.membersPageSub) {
+      els.membersPageSub.textContent = students.length + ' member' + (students.length === 1 ? '' : 's') + ' in ' + (activeClass() ? activeClass().name : 'this class or quorum') + '.';
+    }
+    if (!students.length) {
+      els.membersPageList.innerHTML = '<p class="page-empty">No members yet. Add them from the attendance page.</p>';
+      return;
+    }
+    els.membersPageList.innerHTML = students.map(function (student) {
+      return '<div class="page-list-row">' +
+        '<div class="page-list-main"><strong>' + escapeHtml(student.name) + '</strong>' +
+        (student.note ? '<span class="page-list-note">' + escapeHtml(student.note) + '</span>' : '') +
+        (student.member_id ? '<span class="page-list-badge">Has code</span>' : '') +
+        '</div>' +
+        '<div class="page-list-actions">' +
+        '<button class="btn btn-soft btn-sm" type="button" data-member-edit="' + escapeHtml(student.id) + '">Edit</button>' +
+        (student.member_id ? '<button class="btn btn-ghost btn-sm" type="button" data-member-reset="' + escapeHtml(student.member_id) + '" data-member-name="' + escapeHtml(student.name) + '">Reset password</button>' : '') +
+        '<button class="btn btn-ghost btn-sm" type="button" data-member-remove="' + escapeHtml(student.id) + '">Remove</button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  function renderClassesPage() {
+    if (!els.classesPageList) return;
+    const classes = state.classes || [];
+    if (els.classesPageSub) {
+      els.classesPageSub.textContent = classes.length + ' class' + (classes.length === 1 ? '' : 'es') + ' or quorum.';
+    }
+    if (!classes.length) {
+      els.classesPageList.innerHTML = '<p class="page-empty">No classes or quorums yet.</p>';
+      return;
+    }
+    els.classesPageList.innerHTML = classes.map(function (item) {
+      const count = (state.students || []).filter(function (s) { return s.class_id === item.id; }).length;
+      const open = item.id === state.activeClassId;
+      return '<div class="page-list-row' + (open ? ' is-open' : '') + '">' +
+        '<div class="page-list-main"><strong>' + escapeHtml(item.name) + '</strong>' +
+        '<span class="page-list-note">' + count + ' member' + (count === 1 ? '' : 's') + (open ? ' · open now' : '') + '</span></div>' +
+        '<div class="page-list-actions">' +
+        (open ? '' : '<button class="btn btn-soft btn-sm" type="button" data-class-open="' + escapeHtml(item.id) + '">Open</button>') +
+        '</div></div>';
+    }).join('');
+  }
+
+  async function renderCodesPage() {
+    if (!els.codesPageList) return;
+    if (!activeClass()) {
+      els.codesPageList.innerHTML = '<p class="codes-empty">Create a class or quorum first.</p>';
+      if (els.codesPageCopyAllBtn) els.codesPageCopyAllBtn.disabled = true;
+      return;
+    }
+    renderCodesList(els.codesPageList);
+    if (isRemote) {
+      try {
+        const rows = await apiRequest('members?select=id,name,access_code&order=created_at.asc');
+        if (Array.isArray(rows)) {
+          state.members = rows.map(function (row) { return { id: row.id, name: row.name || '', access_code: row.access_code || '' }; });
+          cacheState();
+        }
+      } catch (error) {
+        if (error && error.isAuth) { handleAuthLost(); return; }
+      }
+      renderCodesList(els.codesPageList);
+    }
+  }
+
+  function renderSettingsPage() {
+    if (els.settingsEmail) {
+      els.settingsEmail.textContent = (currentUser && currentUser.email) ? currentUser.email : '—';
+    }
+  }
+
+  function renderMemberProfilePage() {
+    if (!els.memberProfileSummaryName || !memberProfileData) return;
+    const member = memberProfileData.member || {};
+    const name = member.name || 'Member';
+    const username = member.username || '';
+    const address = member.address || '';
+    const photo = isSafePhoto(member.photo) ? member.photo : '';
+    els.memberProfileSummaryName.textContent = name;
+    if (els.memberProfileSummaryUsername) {
+      if (username) { els.memberProfileSummaryUsername.textContent = '@' + username; els.memberProfileSummaryUsername.hidden = false; }
+      else { els.memberProfileSummaryUsername.textContent = ''; els.memberProfileSummaryUsername.hidden = true; }
+    }
+    if (els.memberProfileSummaryAddress) {
+      if (address) { els.memberProfileSummaryAddress.textContent = address; els.memberProfileSummaryAddress.hidden = false; }
+      else { els.memberProfileSummaryAddress.textContent = ''; els.memberProfileSummaryAddress.hidden = true; }
+    }
+    if (els.memberProfileSummaryPhoto && els.memberProfileSummaryInitials) {
+      if (photo) {
+        els.memberProfileSummaryPhoto.src = photo;
+        els.memberProfileSummaryPhoto.hidden = false;
+        els.memberProfileSummaryInitials.hidden = true;
+      } else {
+        els.memberProfileSummaryPhoto.removeAttribute('src');
+        els.memberProfileSummaryPhoto.hidden = true;
+        els.memberProfileSummaryInitials.hidden = false;
+        els.memberProfileSummaryInitials.textContent = getInitials(name);
+      }
+    }
+    if (els.memberProfileSummaryCode) {
+      const memberId = member.id || '';
+      const shortId = memberId ? memberId.replace(/-/g, '').slice(-10).toUpperCase() : '—';
+      els.memberProfileSummaryCode.textContent = 'ID: ' + shortId;
+    }
   }
 
   function renderAll() {
@@ -4332,6 +4615,8 @@ import calendarize from 'calendarize';
     const ok = await loadMemberProfile();
     if (!ok) return;
     seedMemberScanSeen();
+    const memberPaths = ['/me', '/me/history', '/me/profile'];
+    if (memberPaths.indexOf(router.current().path) === -1) router.navigate('/me', { replace: true });
     startMemberPortalPoll();
   }
 
@@ -4343,26 +4628,29 @@ import calendarize from 'calendarize';
     return member ? member.access_code : '';
   }
 
-  function renderCodesList() {
-    if (!els.codesList) return;
+  function renderCodesList(target) {
+    const container = target || els.codesList;
+    if (!container) return;
     const cls = activeClass();
-    if (els.codesDialogSub) {
-      els.codesDialogSub.textContent = cls
-        ? `Give each member their code for ${cls.name}. They use it to open their attendance record and QR ID card.`
-        : 'Give each member their code. They use it to open their attendance record and QR ID card.';
-    }
+    const subText = cls
+      ? `Give each member their code for ${cls.name}. They use it to open their attendance record and QR ID card.`
+      : 'Give each member their code. They use it to open their attendance record and QR ID card.';
+    if (els.codesDialogSub) els.codesDialogSub.textContent = subText;
+    if (els.codesPageSub) els.codesPageSub.textContent = subText;
     if (!isRemote) {
-      els.codesList.innerHTML = '<p class="codes-empty">Member codes need the online database connection.</p>';
+      container.innerHTML = '<p class="codes-empty">Member codes need the online database connection.</p>';
       if (els.codesCopyAllBtn) els.codesCopyAllBtn.disabled = true;
+      if (els.codesPageCopyAllBtn) els.codesPageCopyAllBtn.disabled = true;
       return;
     }
     const students = classStudents().slice().sort((a, b) => a.name.localeCompare(b.name));
     if (!students.length) {
-      els.codesList.innerHTML = '<p class="codes-empty">Add members to this class or quorum first. Their codes will show here.</p>';
+      container.innerHTML = '<p class="codes-empty">Add members to this class or quorum first. Their codes will show here.</p>';
       if (els.codesCopyAllBtn) els.codesCopyAllBtn.disabled = true;
+      if (els.codesPageCopyAllBtn) els.codesPageCopyAllBtn.disabled = true;
       return;
     }
-    els.codesList.innerHTML = students.map((student) => {
+    container.innerHTML = students.map((student) => {
       const code = memberCodeForStudent(student);
       return `<div class="code-row">
         <div class="code-member">
@@ -4379,6 +4667,7 @@ import calendarize from 'calendarize';
       </div>`;
     }).join('');
     if (els.codesCopyAllBtn) els.codesCopyAllBtn.disabled = !students.some((student) => memberCodeForStudent(student));
+    if (els.codesPageCopyAllBtn) els.codesPageCopyAllBtn.disabled = !students.some((student) => memberCodeForStudent(student));
   }
 
   function requestResetMemberPassword(memberId, memberName) {
@@ -4774,6 +5063,8 @@ import calendarize from 'calendarize';
     if (els.memberPortal) els.memberPortal.hidden = true;
     stopMemberPortalTimers();
     authScreen.hidden = false;
+    const authPath = (mode === 'signup') ? '/signup' : (mode === 'reset' ? '/reset' : '/login');
+    if (router.current().path !== authPath) router.navigate(authPath, { replace: true });
     applyAuthMode(mode || 'signin');
     setAuthMessage(message || '');
     els.authForm.reset();
@@ -5033,6 +5324,8 @@ import calendarize from 'calendarize';
       initialSyncDone = true;
     }
 
+    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/settings'];
+    if (teacherPaths.indexOf(router.current().path) === -1) router.navigate('/attendance', { replace: true });
     if (!authScreen.hidden) return;
     renderClassBar();
     renderAll();
@@ -6026,6 +6319,53 @@ import calendarize from 'calendarize';
       }
     }
 
+    if (els.membersPageList) {
+      els.membersPageList.addEventListener('click', (event) => {
+        const editBtn = event.target.closest('[data-member-edit]');
+        if (editBtn) { openEditDialog(editBtn.dataset.memberEdit); return; }
+        const resetBtn = event.target.closest('[data-member-reset]');
+        if (resetBtn) { requestResetMemberPassword(resetBtn.dataset.memberReset, resetBtn.dataset.memberName || 'This member'); return; }
+        const removeBtn = event.target.closest('[data-member-remove]');
+        if (removeBtn) { requestRemoveStudent(removeBtn.dataset.memberRemove); return; }
+      });
+    }
+    if (els.membersAddBtn) els.membersAddBtn.addEventListener('click', () => router.navigate('/attendance'));
+
+    if (els.classesPageList) {
+      els.classesPageList.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-class-open]');
+        if (!btn) return;
+        switchClass(btn.dataset.classOpen);
+        renderClassesPage();
+        router.navigate('/attendance');
+      });
+    }
+    if (els.classesPageNewBtn) els.classesPageNewBtn.addEventListener('click', () => { closeHeaderMenu(); openClassDialog(); });
+    if (els.classesPageRenameBtn) els.classesPageRenameBtn.addEventListener('click', () => { closeHeaderMenu(); openRenameDialog(); });
+    if (els.classesPageDeleteBtn) els.classesPageDeleteBtn.addEventListener('click', () => { closeHeaderMenu(); requestDeleteClass(); });
+
+    if (els.codesPageList) {
+      els.codesPageList.addEventListener('click', async (event) => {
+        const resetButton = event.target.closest('[data-reset-password]');
+        if (resetButton) { requestResetMemberPassword(resetButton.dataset.resetPassword, resetButton.dataset.resetName || 'This member'); return; }
+        const button = event.target.closest('[data-copy-code]');
+        if (!button) return;
+        try {
+          await copyText(formatMemberCode(button.dataset.copyCode));
+          showToast('Code copied for ' + (button.dataset.copyName || 'member') + '.');
+        } catch (error) {
+          showToast('Could not copy the code. Select it and copy it manually.');
+        }
+      });
+    }
+    if (els.codesPageCopyAllBtn) els.codesPageCopyAllBtn.addEventListener('click', copyAllMemberCodes);
+
+    if (els.settingsSignOutBtn) els.settingsSignOutBtn.addEventListener('click', signOut);
+
+    if (els.memberProfileEditBtn) els.memberProfileEditBtn.addEventListener('click', openMemberEditDialog);
+    if (els.memberProfilePasswordBtn) els.memberProfilePasswordBtn.addEventListener('click', openMemberPasswordDialog);
+    if (els.memberProfileSignOutBtn) els.memberProfileSignOutBtn.addEventListener('click', () => memberSignOut('You signed out.'));
+
     els.memberCodesBtn.addEventListener('click', () => {
       closeHeaderMenu();
       openCodesDialog();
@@ -6244,31 +6584,20 @@ import calendarize from 'calendarize';
       renderAll();
     });
 
-    els.tabAttendance.addEventListener('click', () => {
-      if (activeView === 'attendance') return;
-      hideToast();
-      setView('attendance');
-    });
-    els.tabHistory.addEventListener('click', () => {
-      if (activeView === 'history') return;
-      hideToast();
-      setView('history');
-    });
-
     els.historyList.addEventListener('click', (event) => {
       const row = event.target.closest('.history-row');
       if (!row || !isDateStr(row.dataset.date)) return;
 
       hideToast();
       selectedDate = row.dataset.date;
-      setView('attendance');
+      router.navigate('/attendance?date=' + encodeURIComponent(selectedDate));
       controlsEl.scrollIntoView({
         behavior: reduceMotionQuery.matches ? 'auto' : 'smooth',
         block: 'start'
       });
     });
 
-    els.historyBackBtn.addEventListener('click', () => setView('attendance'));
+    els.historyBackBtn.addEventListener('click', () => router.navigate('/attendance'));
     els.exportTop.addEventListener('click', openExportDialog);
     els.exportHistory.addEventListener('click', openExportDialog);
     exportScopeInputs.forEach((input) => input.addEventListener('change', () => {
@@ -6410,6 +6739,7 @@ import calendarize from 'calendarize';
       if (!storageOK) {
         showToast('This browser is blocking local storage. Records will not be kept after you close the page.');
       }
+      router.start();
       return;
     }
 
@@ -6429,6 +6759,7 @@ import calendarize from 'calendarize';
       } else {
         await completeOAuth(redirect.params);
       }
+      router.start();
       return;
     }
 
@@ -6446,6 +6777,7 @@ import calendarize from 'calendarize';
         showAuth('signin');
       }
     }
+    router.start();
   }
 
   init();
