@@ -2172,7 +2172,7 @@ import { createRouter } from './router.js';
       await apiRequest('rewards', {
         method: 'POST',
         headers: JSON_HEADERS,
-        body: JSON.stringify({ name: name.trim().slice(0, 80), description: description.trim().slice(0, 200), cost_points: Math.round(cost), active: true })
+        body: JSON.stringify({ name: name.trim().slice(0, 80), description: description.trim().slice(0, 200), cost_points: Math.round(cost) })
       });
       showToast('Reward created.');
       await renderRewardsPage();
