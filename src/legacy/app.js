@@ -282,7 +282,8 @@ import { createRouter } from './router.js';
     pageMembers: $('pageMembers'),
     pageClasses: $('pageClasses'),
     pageCodes: $('pageCodes'),
-    pageSettings: $('pageSettings'),
+         pageSettings: $('pageSettings'),
+     pageRewards: $('pageRewards'),
     membersPageSub: $('membersPageSub'),
     membersPageList: $('membersPageList'),
     membersAddBtn: $('membersAddBtn'),
@@ -293,6 +294,12 @@ import { createRouter } from './router.js';
     classesPageList: $('classesPageList'),
     codesPageCopyAllBtn: $('codesPageCopyAllBtn'),
     codesPageList: $('codesPageList'),
+    rewardsPageNewBtn: $('rewardsPageNewBtn'),
+    rewardsPageSub: $('rewardsPageSub'),
+    rewardsPageList: $('rewardsPageList'),
+    rewardRequestsSub: $('rewardRequestsSub'),
+    rewardRequestsList: $('rewardRequestsList'),
+    rewardRequestsRefreshBtn: $('rewardRequestsRefreshBtn'),
     settingsEmail: $('settingsEmail'),
     settingsSignOutBtn: $('settingsSignOutBtn'),
     memberNav: $('memberNav'),
@@ -304,7 +311,11 @@ import { createRouter } from './router.js';
     memberProfileSummaryName: $('memberProfileSummaryName'),
     memberProfileSummaryUsername: $('memberProfileSummaryUsername'),
     memberProfileSummaryAddress: $('memberProfileSummaryAddress'),
-    memberProfileSummaryCode: $('memberProfileSummaryCode'),
+         memberProfileSummaryCode: $('memberProfileSummaryCode'),
+     memberRewardsSub: $('memberRewardsSub'),
+     memberRewardPoints: $('memberRewardPoints'),
+     memberRewardsList: $('memberRewardsList'),
+     memberRewardRequestsList: $('memberRewardRequestsList'),
     memberProfileEditBtn: $('memberProfileEditBtn'),
     memberProfilePasswordBtn: $('memberProfilePasswordBtn'),
     memberProfileSignOutBtn: $('memberProfileSignOutBtn'),
@@ -521,8 +532,9 @@ import { createRouter } from './router.js';
       { path: '/history' },
       { path: '/members' },
       { path: '/classes' },
-      { path: '/codes' },
-      { path: '/settings' },
+             { path: '/codes' },
+       { path: '/rewards' },
+       { path: '/settings' },
       { path: '/me' },
       { path: '/me/history' },
       { path: '/me/profile' }
@@ -1902,7 +1914,7 @@ import { createRouter } from './router.js';
       return;
     }
 
-    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/settings'];
+    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/rewards', '/settings'];
     if (teacherPaths.indexOf(path) !== -1) {
       if (appPage.hidden) {
         if (session) {
@@ -1945,9 +1957,10 @@ import { createRouter } from './router.js';
       '/members': 'pageMembers',
       '/classes': 'pageClasses',
       '/codes': 'pageCodes',
-      '/settings': 'pageSettings'
+      '/settings': 'pageSettings',
+      '/rewards': 'pageRewards'
     };
-    ['pageAttendance', 'pageHistory', 'pageMembers', 'pageClasses', 'pageCodes', 'pageSettings'].forEach(function (id) {
+    ['pageAttendance', 'pageHistory', 'pageMembers', 'pageClasses', 'pageCodes', 'pageRewards', 'pageSettings'].forEach(function (id) {
       if (els[id]) els[id].hidden = true;
     });
     const targetId = pageMap[path];
@@ -1986,6 +1999,8 @@ import { createRouter } from './router.js';
       renderClassesPage();
     } else if (path === '/codes') {
       renderCodesPage();
+    } else if (path === '/rewards') {
+      renderRewardsPage();
     } else if (path === '/settings') {
       renderSettingsPage();
     }
@@ -2087,6 +2102,113 @@ import { createRouter } from './router.js';
     }
   }
 
+  async function renderRewardsPage() {
+    if (!els.rewardsPageList) return;
+    if (!isRemote) {
+      els.rewardsPageSub.textContent = 'Rewards need an online account.';
+      els.rewardsPageList.innerHTML = '';
+      if (els.rewardRequestsSub) els.rewardRequestsSub.textContent = '';
+      if (els.rewardRequestsList) els.rewardRequestsList.innerHTML = '';
+      return;
+    }
+    els.rewardsPageSub.textContent = 'Loading...';
+    els.rewardsPageList.innerHTML = '';
+    if (els.rewardRequestsSub) els.rewardRequestsSub.textContent = 'Loading...';
+    if (els.rewardRequestsList) els.rewardRequestsList.innerHTML = '';
+    try {
+      const rows = await apiRequest('rewards?select=id,name,description,cost_points,active&order=created_at.asc');
+      const rewards = Array.isArray(rows) ? rows : [];
+      els.rewardsPageSub.textContent = rewards.length ? `${rewards.length} reward${rewards.length === 1 ? '' : 's'}.` : 'No rewards yet.';
+      els.rewardsPageList.innerHTML = rewards.map(function (r) {
+        return `<div class="page-list-item">
+          <div class="page-list-main"><strong>${escapeHtml(r.name || '')}</strong><span>${escapeHtml(r.description || '')}</span></div>
+          <div class="page-list-meta"><span>${Number(r.cost_points) || 0} pts</span><span>${r.active ? 'Active' : 'Inactive'}</span><button class="btn btn-ghost" type="button" data-reward-delete="${r.id}">Delete</button></div>
+        </div>`;
+      }).join('') || '<p class="codes-empty">No rewards yet.</p>';
+    } catch (error) {
+      if (error && error.isAuth) { handleAuthLost(); return; }
+      els.rewardsPageSub.textContent = 'Could not load rewards.';
+    }
+    await renderRewardRequests();
+  }
+
+  async function renderRewardRequests() {
+    if (!els.rewardRequestsList) return;
+    if (!isRemote) return;
+    els.rewardRequestsSub.textContent = 'Loading...';
+    els.rewardRequestsList.innerHTML = '';
+    try {
+      const rows = await apiRequest('reward_requests?select=id,member_id,cost_points,status,requested_at,note,members(name),rewards(name)&order=requested_at.desc');
+      const requests = Array.isArray(rows) ? rows : [];
+      els.rewardRequestsSub.textContent = requests.length ? `${requests.length} request${requests.length === 1 ? '' : 's'}.` : 'No requests yet.';
+      els.rewardRequestsList.innerHTML = requests.map(function (r) {
+        const memberName = (r.members && r.members.name) ? r.members.name : 'Member';
+        const rewardName = (r.rewards && r.rewards.name) ? r.rewards.name : 'Reward';
+        const status = r.status || 'pending';
+        const actions = status === 'pending'
+          ? `<button class="btn btn-soft" type="button" data-reward-approve="${r.id}">Approve</button>
+             <button class="btn btn-ghost" type="button" data-reward-deny="${r.id}">Deny</button>`
+          : '';
+        return `<div class="page-list-item">
+          <div class="page-list-main"><strong>${escapeHtml(memberName)}</strong><span>${escapeHtml(rewardName)} · ${Number(r.cost_points) || 0} pts · ${escapeHtml(status)}</span></div>
+          <div class="page-list-meta"><span>${escapeHtml(String(r.requested_at || '').slice(0, 10))}</span>${actions}</div>
+        </div>`;
+      }).join('') || '<p class="codes-empty">No requests yet.</p>';
+    } catch (error) {
+      if (error && error.isAuth) { handleAuthLost(); return; }
+      els.rewardRequestsSub.textContent = 'Could not load requests.';
+    }
+  }
+
+  async function createReward() {
+    if (!isRemote) { showToast('Rewards need an online account.'); return; }
+    const name = window.prompt('Reward name:');
+    if (!name || !name.trim()) return;
+    const description = window.prompt('Description (optional):') || '';
+    const costText = window.prompt('Cost in points:');
+    const cost = Number(costText);
+    if (!Number.isFinite(cost) || cost <= 0) { showToast('Enter a positive number for the cost.'); return; }
+    try {
+      await apiRequest('rewards', {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ name: name.trim().slice(0, 80), description: description.trim().slice(0, 200), cost_points: Math.round(cost), active: true })
+      });
+      showToast('Reward created.');
+      await renderRewardsPage();
+    } catch (error) {
+      if (error && error.isAuth) { handleAuthLost(); return; }
+      showToast((error && error.message) || 'Could not create the reward.');
+    }
+  }
+
+  async function deleteReward(id) {
+    if (!id) return;
+    if (!window.confirm('Delete this reward?')) return;
+    try {
+      await apiRequest(`rewards?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      showToast('Reward deleted.');
+      await renderRewardsPage();
+    } catch (error) {
+      if (error && error.isAuth) { handleAuthLost(); return; }
+      showToast((error && error.message) || 'Could not delete the reward.');
+    }
+  }
+
+  async function decideRewardRequest(id, decision) {
+    if (!id) return;
+    const note = decision === 'deny' ? (window.prompt('Reason (optional):') || '') : '';
+    try {
+      const data = await rpcRequest('teacher_decide_reward_request', { p_request_id: id, p_decision: decision, p_note: note }, { auth: 'teacher' });
+      if (data && data.error) { showToast(data.error); return; }
+      showToast(decision === 'approve' ? 'Request approved.' : 'Request denied.');
+      await renderRewardRequests();
+    } catch (error) {
+      if (error && error.isAuth) { handleAuthLost(); return; }
+      showToast((error && error.message) || 'Could not decide the request.');
+    }
+  }
+
   function renderMemberProfilePage() {
     if (!els.memberProfileSummaryName || !memberProfileData) return;
     const member = memberProfileData.member || {};
@@ -2119,6 +2241,53 @@ import { createRouter } from './router.js';
       const memberId = member.id || '';
       const shortId = memberId ? memberId.replace(/-/g, '').slice(-10).toUpperCase() : '—';
       els.memberProfileSummaryCode.textContent = 'ID: ' + shortId;
+    }
+    loadMemberRewards();
+  }
+
+  async function loadMemberRewards() {
+    if (!isRemote || !memberSession || !els.memberRewardsList) return;
+    if (els.memberRewardsSub) els.memberRewardsSub.textContent = 'Loading...';
+    els.memberRewardsList.innerHTML = '';
+    if (els.memberRewardRequestsList) els.memberRewardRequestsList.innerHTML = '';
+    try {
+      const data = await rpcRequest('member_rewards', { p_token: memberSession.token });
+      if (data && data.error) {
+        if (els.memberRewardsSub) els.memberRewardsSub.textContent = data.error;
+        return;
+      }
+      if (els.memberRewardPoints) els.memberRewardPoints.textContent = String(Number(data.points) || 0);
+      const rewards = Array.isArray(data.rewards) ? data.rewards : [];
+      if (els.memberRewardsSub) els.memberRewardsSub.textContent = rewards.length ? `${rewards.length} reward${rewards.length === 1 ? '' : 's'} available.` : 'No rewards available yet.';
+      els.memberRewardsList.innerHTML = rewards.map(function (r) {
+        return `<div class="page-list-item">
+          <div class="page-list-main"><strong>${escapeHtml(r.name || '')}</strong><span>${escapeHtml(r.description || '')}</span></div>
+          <div class="page-list-meta"><span>${Number(r.cost_points) || 0} pts</span><button class="btn btn-soft" type="button" data-member-reward-request="${r.id}">Request</button></div>
+        </div>`;
+      }).join('') || '<p class="codes-empty">No rewards available yet.</p>';
+      const requests = Array.isArray(data.requests) ? data.requests : [];
+      if (els.memberRewardRequestsList) {
+        els.memberRewardRequestsList.innerHTML = requests.map(function (r) {
+          return `<div class="page-list-item">
+            <div class="page-list-main"><strong>${escapeHtml(r.reward_name || 'Reward')}</strong><span>${Number(r.cost_points) || 0} pts · ${escapeHtml(r.status || '')}</span></div>
+            <div class="page-list-meta"><span>${escapeHtml(String(r.requested_at || '').slice(0, 10))}</span></div>
+          </div>`;
+        }).join('') || '<p class="codes-empty">No requests yet.</p>';
+      }
+    } catch (error) {
+      if (els.memberRewardsSub) els.memberRewardsSub.textContent = 'Could not load rewards.';
+    }
+  }
+
+  async function requestMemberReward(rewardId) {
+    if (!rewardId || !memberSession) return;
+    try {
+      const data = await rpcRequest('member_request_reward', { p_token: memberSession.token, p_reward_id: rewardId });
+      if (data && data.error) { showToast(data.error); return; }
+      showToast('Reward requested.');
+      await loadMemberRewards();
+    } catch (error) {
+      showToast((error && error.message) || 'Could not request the reward.');
     }
   }
 
@@ -5324,7 +5493,7 @@ import { createRouter } from './router.js';
       initialSyncDone = true;
     }
 
-    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/settings'];
+    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/rewards', '/settings'];
     if (teacherPaths.indexOf(router.current().path) === -1) router.navigate('/attendance', { replace: true });
     if (!authScreen.hidden) return;
     renderClassBar();
@@ -6360,9 +6529,33 @@ import { createRouter } from './router.js';
     }
     if (els.codesPageCopyAllBtn) els.codesPageCopyAllBtn.addEventListener('click', copyAllMemberCodes);
 
+    if (els.rewardsPageNewBtn) els.rewardsPageNewBtn.addEventListener('click', createReward);
+    if (els.rewardRequestsRefreshBtn) els.rewardRequestsRefreshBtn.addEventListener('click', renderRewardsPage);
+    if (els.rewardsPageList) {
+      els.rewardsPageList.addEventListener('click', async (event) => {
+        const del = event.target.closest('[data-reward-delete]');
+        if (del) { await deleteReward(del.dataset.rewardDelete); return; }
+      });
+    }
+    if (els.rewardRequestsList) {
+      els.rewardRequestsList.addEventListener('click', async (event) => {
+        const approve = event.target.closest('[data-reward-approve]');
+        if (approve) { await decideRewardRequest(approve.dataset.rewardApprove, 'approve'); return; }
+        const deny = event.target.closest('[data-reward-deny]');
+        if (deny) { await decideRewardRequest(deny.dataset.rewardDeny, 'deny'); return; }
+      });
+    }
+
     if (els.settingsSignOutBtn) els.settingsSignOutBtn.addEventListener('click', signOut);
 
     if (els.memberProfileEditBtn) els.memberProfileEditBtn.addEventListener('click', openMemberEditDialog);
+    if (els.memberRewardsList) {
+      els.memberRewardsList.addEventListener('click', async (event) => {
+        const btn = event.target.closest('[data-member-reward-request]');
+        if (!btn) return;
+        await requestMemberReward(btn.dataset.memberRewardRequest);
+      });
+    }
     if (els.memberProfilePasswordBtn) els.memberProfilePasswordBtn.addEventListener('click', openMemberPasswordDialog);
     if (els.memberProfileSignOutBtn) els.memberProfileSignOutBtn.addEventListener('click', () => memberSignOut('You signed out.'));
 

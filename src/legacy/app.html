@@ -144,6 +144,7 @@
       <a class="tab" id="navMembers" href="#members" data-route>Members</a>
       <a class="tab" id="navClasses" href="#classes" data-route>Classes</a>
       <a class="tab" id="navCodes" href="#codes" data-route>Codes</a>
+      <a class="tab" id="navRewards" href="#rewards" data-route>Rewards</a>
       <a class="tab" id="navSettings" href="#settings" data-route>Settings</a>
     </nav>
 
@@ -437,6 +438,38 @@
             </div>
           </div>
           <div class="codes-list" id="codesPageList"></div>
+        </section>
+      </div>
+
+      <div class="route-page" id="pageRewards" hidden>
+        <section class="intro" aria-labelledby="rewardsPageTitle">
+          <div class="intro-copy">
+            <p class="eyebrow">Rewards</p>
+            <h1 id="rewardsPageTitle">Rewards <em>and requests</em></h1>
+            <p class="lede">Create prizes and approve member requests.</p>
+          </div>
+          <button class="btn btn-primary" id="rewardsPageNewBtn" type="button">New reward</button>
+        </section>
+        <section class="panel page-panel" aria-labelledby="rewardsListTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="rewardsListTitle">Your rewards</h2>
+              <p id="rewardsPageSub">No rewards yet.</p>
+            </div>
+          </div>
+          <div class="page-list" id="rewardsPageList"></div>
+        </section>
+        <section class="panel page-panel" aria-labelledby="rewardRequestsTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="rewardRequestsTitle">Member requests</h2>
+              <p id="rewardRequestsSub">No requests yet.</p>
+            </div>
+            <div class="panel-actions">
+              <button class="btn btn-soft" id="rewardRequestsRefreshBtn" type="button">Refresh</button>
+            </div>
+          </div>
+          <div class="page-list" id="rewardRequestsList"></div>
         </section>
       </div>
 
@@ -780,6 +813,17 @@
               <button class="btn btn-soft" id="memberProfilePasswordBtn" type="button">Change password</button>
               <button class="btn btn-ghost" id="memberProfileSignOutBtn" type="button">Sign out</button>
             </div>
+          </section>
+          <section class="panel member-profile-summary" aria-labelledby="memberRewardsTitle">
+            <div class="panel-head">
+              <div>
+                <h2 id="memberRewardsTitle">Rewards</h2>
+                <p id="memberRewardsSub">Your points and available rewards.</p>
+              </div>
+            </div>
+            <p class="member-rewards-balance">Points: <strong id="memberRewardPoints">0</strong></p>
+            <div class="page-list" id="memberRewardsList"></div>
+            <div class="page-list" id="memberRewardRequestsList"></div>
           </section>
         </div>
       </main>
