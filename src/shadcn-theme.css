@@ -3466,3 +3466,21 @@ textarea:focus-visible {
     mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
   }
 }
+
+/* Member portal: keep the footer at the bottom on tall portrait screens. */
+.member-portal {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.member-portal .member-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+.member-portal .member-inner > main {
+  flex: 1 1 auto;
+}
