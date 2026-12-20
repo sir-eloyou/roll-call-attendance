@@ -2116,13 +2116,13 @@ import { createRouter } from './router.js';
     if (els.rewardRequestsSub) els.rewardRequestsSub.textContent = 'Loading...';
     if (els.rewardRequestsList) els.rewardRequestsList.innerHTML = '';
     try {
-      const rows = await apiRequest('rewards?select=id,name,description,cost_points,active&order=created_at.asc');
+      const rows = await apiRequest('rewards?select=id,name,description,cost_points&order=created_at.asc');
       const rewards = Array.isArray(rows) ? rows : [];
       els.rewardsPageSub.textContent = rewards.length ? `${rewards.length} reward${rewards.length === 1 ? '' : 's'}.` : 'No rewards yet.';
       els.rewardsPageList.innerHTML = rewards.map(function (r) {
         return `<div class="page-list-item">
           <div class="page-list-main"><strong>${escapeHtml(r.name || '')}</strong><span>${escapeHtml(r.description || '')}</span></div>
-          <div class="page-list-meta"><span>${Number(r.cost_points) || 0} pts</span><span>${r.active ? 'Active' : 'Inactive'}</span><button class="btn btn-ghost" type="button" data-reward-delete="${r.id}">Delete</button></div>
+          <div class="page-list-meta"><span>${Number(r.cost_points) || 0} pts</span><button class="btn btn-ghost" type="button" data-reward-delete="${r.id}">Delete</button></div>
         </div>`;
       }).join('') || '<p class="codes-empty">No rewards yet.</p>';
     } catch (error) {
@@ -2138,7 +2138,7 @@ import { createRouter } from './router.js';
     els.rewardRequestsSub.textContent = 'Loading...';
     els.rewardRequestsList.innerHTML = '';
     try {
-      const rows = await apiRequest('reward_requests?select=id,member_id,cost_points,status,requested_at,note,members(name),rewards(name)&order=requested_at.desc');
+      const rows = await apiRequest('reward_requests?select=id,member_id,cost_points,status,requested_at,members(name),rewards(name)&order=requested_at.desc');
       const requests = Array.isArray(rows) ? rows : [];
       els.rewardRequestsSub.textContent = requests.length ? `${requests.length} request${requests.length === 1 ? '' : 's'}.` : 'No requests yet.';
       els.rewardRequestsList.innerHTML = requests.map(function (r) {
@@ -2197,9 +2197,8 @@ import { createRouter } from './router.js';
 
   async function decideRewardRequest(id, decision) {
     if (!id) return;
-    const note = decision === 'deny' ? (window.prompt('Reason (optional):') || '') : '';
     try {
-      const data = await rpcRequest('teacher_decide_reward_request', { p_request_id: id, p_decision: decision, p_note: note }, { auth: 'teacher' });
+      const data = await rpcRequest('teacher_decide_reward_request', { p_request_id: id, p_decision: decision }, { auth: 'teacher' });
       if (data && data.error) { showToast(data.error); return; }
       showToast(decision === 'approve' ? 'Request approved.' : 'Request denied.');
       await renderRewardRequests();
