@@ -289,6 +289,12 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     pageSettings: $('pageSettings'),
     membersPageSub: $('membersPageSub'),
     membersPageList: $('membersPageList'),
+    memberAccountsSub: $('memberAccountsSub'),
+    memberAccountsList: $('memberAccountsList'),
+    newMemberForm: $('newMemberForm'),
+    newMemberName: $('newMemberName'),
+    newMemberBtn: $('newMemberBtn'),
+    newMemberError: $('newMemberError'),
     membersAddBtn: $('membersAddBtn'),
     classesPageNewBtn: $('classesPageNewBtn'),
     classesPageRenameBtn: $('classesPageRenameBtn'),
@@ -499,6 +505,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   let classDialogMode = 'create';
   let editingStudentId = null;
   let editInFlight = false;
+  let memberCreateInFlight = false;
   let selectionMode = false;
   const selectedStudentIds = new Set();
 
@@ -2018,6 +2025,8 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   }
 
   function renderMembersPage() {
+    renderMemberAccounts();
+    refreshMemberAccounts();
     if (!els.membersPageList) return;
     const students = classStudents().slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
     if (els.membersPageSub) {
@@ -2039,6 +2048,244 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
         '<button class="btn btn-ghost btn-sm" type="button" data-member-remove="' + escapeHtml(student.id) + '">Remove</button>' +
         '</div></div>';
     }).join('');
+  }
+
+  // Names of the classes and quorums that use one member account.
+  function accountClassNames(memberId) {
+    if (!memberId) return [];
+    const used = new Set(
+      (state.students || [])
+        .filter(function (student) { return student.member_id === memberId; })
+        .map(function (student) { return student.class_id; })
+    );
+    return (state.classes || [])
+      .filter(function (item) { return used.has(item.id); })
+      .map(function (item) { return item.name; });
+  }
+
+  function renderMemberAccounts() {
+    if (!els.memberAccountsList) return;
+    if (!isRemote) {
+      els.memberAccountsList.innerHTML = '<p class="page-empty">Member accounts need the online database connection.</p>';
+      return;
+    }
+    const members = (state.members || []).slice().sort(function (a, b) {
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    });
+    if (els.memberAccountsSub) {
+      els.memberAccountsSub.textContent = members.length + ' member account' + (members.length === 1 ? '' : 's') + '. Create one here, or delete an account.';
+    }
+    if (!members.length) {
+      els.memberAccountsList.innerHTML = '<p class="page-empty">No member accounts yet. Create one above.</p>';
+      return;
+    }
+    els.memberAccountsList.innerHTML = members.map(function (member) {
+      const classes = accountClassNames(member.id);
+      const code = formatMemberCode(member.access_code);
+      return '<div class="page-list-row">' +
+        '<div class="page-list-main"><strong>' + escapeHtml(member.name || 'Member') + '</strong>' +
+        '<span class="page-list-note">' + (classes.length
+          ? 'In ' + classes.map(escapeHtml).join(', ')
+          : 'No class or quorum yet') + '</span>' +
+        '<span class="page-list-note">Sign-in code: ' + escapeHtml(code || 'not set') + '</span>' +
+        '</div>' +
+        '<div class="page-list-actions">' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-account-delete="' + escapeHtml(member.id) + '" data-account-name="' + escapeHtml(member.name || 'Member') + '">Delete account</button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  // Reads the member accounts again, so the admin list is current.
+  async function refreshMemberAccounts() {
+    if (!isRemote || !els.memberAccountsList) return;
+    try {
+      const rows = await apiRequest('members?select=id,name,access_code,username,address,photo_url&order=created_at.asc');
+      if (!Array.isArray(rows)) return;
+      state.members = rows.map(function (row) {
+        return {
+          id: row.id,
+          name: row.name || '',
+          access_code: row.access_code || '',
+          username: row.username || '',
+          address: row.address || '',
+          photo: row.photo_url || ''
+        };
+      });
+      cacheState();
+      renderMemberAccounts();
+    } catch (error) {
+      if (error && error.isAuth) handleAuthLost();
+    }
+  }
+
+  // Makes an 8-character sign-in code that no other member uses.
+  function makeAccessCode() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const bytes = new Uint8Array(8);
+      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
+      }
+      let code = '';
+      for (const byte of bytes) code += alphabet[byte % alphabet.length];
+      const taken = (state.members || []).some(function (member) {
+        return String(member.access_code || '').toUpperCase() === code;
+      });
+      if (!taken) return code;
+    }
+    return '';
+  }
+
+  function showMemberCreateError(message) {
+    if (!els.newMemberError) return;
+    els.newMemberError.textContent = message;
+    els.newMemberError.hidden = false;
+  }
+
+  async function createMemberAccount(event) {
+    if (event) event.preventDefault();
+    if (memberCreateInFlight) return;
+    if (els.newMemberError) {
+      els.newMemberError.textContent = '';
+      els.newMemberError.hidden = true;
+    }
+    const name = String(els.newMemberName ? els.newMemberName.value : '').trim().replace(/\s+/g, ' ');
+    if (!name) {
+      showMemberCreateError('Enter the member name.');
+      return;
+    }
+    const duplicate = (state.members || []).some(function (member) {
+      return String(member.name || '').trim().toLowerCase() === name.toLowerCase();
+    });
+    if (duplicate) {
+      showMemberCreateError('A member with this name already has an account.');
+      return;
+    }
+    if (!canWrite()) return;
+    const code = makeAccessCode();
+    if (!code) {
+      showMemberCreateError('Could not make a sign-in code. Try again.');
+      return;
+    }
+
+    const row = { id: makeId(), name: name, access_code: code };
+    memberCreateInFlight = true;
+    if (els.newMemberBtn) {
+      els.newMemberBtn.disabled = true;
+      els.newMemberBtn.textContent = 'Creating…';
+    }
+
+    try {
+      if (isRemote) {
+        const saved = await apiRequest('members', {
+          method: 'POST',
+          headers: REP_HEADERS,
+          body: JSON.stringify(row)
+        });
+        const savedRow = Array.isArray(saved) ? saved[0] : saved;
+        if (!savedRow || typeof savedRow.id !== 'string') {
+          throw new Error('The database did not return the new member.');
+        }
+        state.members.push({
+          id: savedRow.id,
+          name: savedRow.name || name,
+          access_code: savedRow.access_code || code,
+          username: savedRow.username || '',
+          address: savedRow.address || '',
+          photo: savedRow.photo_url || ''
+        });
+        markRemoteOnline();
+      } else {
+        state.members.push({ id: row.id, name: name, access_code: code, username: '', address: '', photo: '' });
+      }
+      cacheState();
+      if (els.newMemberName) els.newMemberName.value = '';
+      renderMemberAccounts();
+      showToast(name + ' created. Sign-in code: ' + formatMemberCode(code) + '.');
+    } catch (error) {
+      if (error && error.isAuth) {
+        handleAuthLost();
+        return;
+      }
+      showMemberCreateError('Could not create the member. The database may block new member rows from the app.');
+    } finally {
+      memberCreateInFlight = false;
+      if (els.newMemberBtn) {
+        els.newMemberBtn.disabled = false;
+        els.newMemberBtn.textContent = 'Create member';
+      }
+    }
+  }
+
+  function requestDeleteMemberAccount(memberId) {
+    if (isBusy()) {
+      showToast('Please wait for the current change to finish.');
+      return;
+    }
+    const member = (state.members || []).find(function (item) { return item.id === memberId; });
+    if (!member) return;
+    const name = member.name || 'This member';
+    const classes = accountClassNames(memberId);
+    const message = classes.length
+      ? 'This removes ' + name + ' from ' + classes.length + ' class or quorum (' + classes.join(', ') + ') and deletes the attendance marks, the sign-in code, and the photo. This cannot be undone.'
+      : 'This deletes the sign-in code and the photo for ' + name + '. This cannot be undone.';
+    openConfirm({
+      title: 'Delete ' + name + '?',
+      message: message,
+      confirmLabel: 'Delete account',
+      onConfirm: function () { deleteMemberAccount(memberId); }
+    });
+  }
+
+  async function deleteMemberAccount(memberId) {
+    if (!canWrite()) return;
+    const member = (state.members || []).find(function (item) { return item.id === memberId; });
+    const name = (member && member.name) || 'The member';
+    const studentIds = (state.students || [])
+      .filter(function (student) { return student.member_id === memberId; })
+      .map(function (student) { return student.id; });
+
+    if (isRemote) {
+      try {
+        if (studentIds.length) {
+          const deletedRows = await deleteRows('students?id=in.(' + studentIds.map(encodeURIComponent).join(',') + ')');
+          if (deletedRows && !deletedRows.length) {
+            showToast('The database did not delete this member. Check the delete rule for the students table in Supabase.');
+            return;
+          }
+        }
+        const deletedMember = await deleteRows('members?id=eq.' + encodeURIComponent(memberId));
+        if (deletedMember && !deletedMember.length) {
+          showToast('The database did not delete this account. Check the delete rule for the members table in Supabase.');
+          return;
+        }
+      } catch (error) {
+        if (error && error.isAuth) {
+          handleAuthLost();
+          return;
+        }
+        markRemoteOffline();
+        showToast('Could not delete the account. Check your connection and try again.');
+        return;
+      }
+    }
+
+    const removeIds = new Set(studentIds);
+    state.members = (state.members || []).filter(function (item) { return item.id !== memberId; });
+    state.students = (state.students || []).filter(function (student) { return !removeIds.has(student.id); });
+    for (const date of Object.keys(state.records)) {
+      for (const id of removeIds) delete state.records[date][id];
+      if (Object.keys(state.records[date]).length === 0) delete state.records[date];
+    }
+
+    if (isRemote) markRemoteOnline();
+    cacheState();
+    clearSelectionState();
+    renderAll();
+    renderMemberAccounts();
+    showToast(name + ' deleted.');
   }
 
   function renderClassesPage() {
@@ -6448,6 +6695,13 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
         if (resetBtn) { requestResetMemberPassword(resetBtn.dataset.memberReset, resetBtn.dataset.memberName || 'This member'); return; }
         const removeBtn = event.target.closest('[data-member-remove]');
         if (removeBtn) { requestRemoveStudent(removeBtn.dataset.memberRemove); return; }
+      });
+    }
+    if (els.newMemberForm) els.newMemberForm.addEventListener('submit', createMemberAccount);
+    if (els.memberAccountsList) {
+      els.memberAccountsList.addEventListener('click', (event) => {
+        const deleteBtn = event.target.closest('[data-account-delete]');
+        if (deleteBtn) { requestDeleteMemberAccount(deleteBtn.dataset.accountDelete); return; }
       });
     }
     if (els.membersAddBtn) els.membersAddBtn.addEventListener('click', () => router.navigate('/attendance'));

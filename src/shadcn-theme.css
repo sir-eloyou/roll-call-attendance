@@ -3058,6 +3058,18 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 .page-list-badge { font-size: 11px; font-weight: 700; color: var(--primary); }
 .page-list-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .page-empty { color: var(--muted-foreground); padding: 16px 4px; }
+.page-create { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+.page-create input {
+  flex: 1 1 200px;
+  min-width: 0;
+  font: inherit;
+  padding: 10px 12px;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.page-create input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
 
 .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 16px 0; }
 .settings-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }

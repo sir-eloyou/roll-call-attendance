@@ -385,10 +385,25 @@
           </div>
           <a class="btn btn-primary" href="#attendance" data-route>Add members</a>
         </section>
+        <section class="panel page-panel" aria-labelledby="memberAccountsTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="memberAccountsTitle">All member accounts</h2>
+              <p id="memberAccountsSub">Every member account, with or without a class.</p>
+            </div>
+          </div>
+          <form class="page-create" id="newMemberForm" novalidate>
+            <input id="newMemberName" type="text" placeholder="Member full name" maxlength="60" autocomplete="off" aria-label="Member full name" />
+            <button class="btn btn-primary" id="newMemberBtn" type="submit">Create member</button>
+          </form>
+          <p class="page-list-note" id="newMemberError" role="alert" hidden></p>
+          <p class="page-list-note">A new member gets a sign-in code at once. Add them to a class or quorum later from the attendance page.</p>
+          <div class="page-list" id="memberAccountsList"></div>
+        </section>
         <section class="panel page-panel" aria-labelledby="membersListTitle">
           <div class="panel-head">
             <div>
-              <h2 id="membersListTitle">Member list</h2>
+              <h2 id="membersListTitle">Members in this class or quorum</h2>
               <p id="membersPageSub">No class or quorum yet.</p>
             </div>
           </div>
