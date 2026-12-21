@@ -1,5 +1,9 @@
-import { redirect } from 'next/navigation';
+import AttendanceScreen from '../../components/AttendanceScreen.jsx';
+
+export const metadata = {
+  title: 'Take attendance — Roll Call'
+};
 
 export default function AttendancePage() {
-  redirect('/#attendance');
+  return <AttendanceScreen />;
 }

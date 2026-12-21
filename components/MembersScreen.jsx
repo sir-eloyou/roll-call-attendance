@@ -206,7 +206,7 @@ export default function MembersScreen() {
               <h1 id="membersPageTitle">Members <em>in this class or quorum</em></h1>
               <p className="lede">Edit a name, reset a password, or remove a member. Attendance marks stay with each member.</p>
             </div>
-            <a className="btn btn-primary" href="/#attendance">Add members</a>
+            <a className="btn btn-primary" href="/attendance">Add members</a>
           </section>
 
           {error ? <p className="small-note is-error" role="alert">{error}</p> : null}

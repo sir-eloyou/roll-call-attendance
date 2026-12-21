@@ -219,7 +219,7 @@ export default function AdminScreen() {
 
   function openClass(classId) {
     rememberActiveClass(classId);
-    window.location.href = '/#attendance';
+    window.location.href = '/attendance';
   }
 
   if (loading) {

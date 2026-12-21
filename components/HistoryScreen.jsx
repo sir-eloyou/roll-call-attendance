@@ -144,7 +144,7 @@ export default function HistoryScreen() {
                     className="history-row"
                     key={date}
                     style={{ textDecoration: 'none' }}
-                    href={'/#/attendance?date=' + encodeURIComponent(date)}
+                    href={'/attendance?date=' + encodeURIComponent(date)}
                   >
                     <span className="date-tile" aria-hidden="true">
                       <span className="dow">{dateObj.toLocaleDateString('en-US', { weekday: 'short' })}</span>

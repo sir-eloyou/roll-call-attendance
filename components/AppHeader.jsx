@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 const THEME_KEY = 'rollcall-theme-v1';
 const TABS = [
-  { href: '/', label: 'Take attendance' },
+  { href: '/attendance', label: 'Take attendance' },
   { href: '/history', label: 'History' },
   { href: '/members', label: 'Members' },
   { href: '/classes', label: 'Classes' },

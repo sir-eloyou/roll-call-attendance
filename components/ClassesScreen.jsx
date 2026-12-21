@@ -87,7 +87,7 @@ export default function ClassesScreen() {
   function openClass(classId) {
     setActiveClassId(classId);
     rememberActiveClass(classId);
-    window.location.href = '/#attendance';
+    window.location.href = '/attendance';
   }
 
   if (!session) return null;
