@@ -147,16 +147,6 @@ export default function LoginScreen() {
     return () => { cancelled = true; };
   }, [router]);
 
-  function toggleTheme() {
-    const root = document.documentElement;
-    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    root.dataset.theme = next;
-    root.style.colorScheme = next;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', next === 'dark' ? '#1a1625' : '#f7f2e8');
-    try { window.localStorage.setItem('rollcall-theme-v1', next); } catch (e) {}
-  }
-
   // --- Teacher signin ---
   async function onSignIn(e) {
     e.preventDefault();
@@ -320,14 +310,8 @@ export default function LoginScreen() {
     : (busy ? 'Opening your record…' : 'Open my record');
 
   return (
-    <main className="auth-screen">
-      <button className="btn btn-outline theme-toggle theme-toggle-auth" type="button" onClick={toggleTheme} aria-label="Switch theme" title="Switch theme">
-        <span className="theme-toggle-label">
-          {typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode'}
-        </span>
-      </button>
-      <div className="auth-shell">
-        <section className="auth-card panel" aria-labelledby="authTitle">
+    <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px 16px' }}>
+      <section className="panel" aria-labelledby="authTitle" style={{ width: '100%', maxWidth: 420, padding: 24 }}>
           <div className="brand auth-brand">
             <img className="brand-mark" src="/icon.png" alt="" aria-hidden="true" />
             <div className="brand-copy">
@@ -509,19 +493,6 @@ export default function LoginScreen() {
             </>
           ) : null}
         </section>
-
-        <section className="quote-band" aria-label="Thoughts on counting and accounting">
-          <div className="quote-head">
-            <span className="quote-kicker">Thoughts on counting and accounting</span>
-          </div>
-          <div className="quote-carousel">
-            <figure className="quote-slide is-active">
-              <blockquote>“In my case, counting sheep doesn’t make me sleepy. I worry about missing or losing one, and that keeps me awake.”</blockquote>
-              <figcaption>Elder Gerrit W. Gong · April 2019 general conference</figcaption>
-            </figure>
-          </div>
-        </section>
-      </div>
     </main>
   );
 }
