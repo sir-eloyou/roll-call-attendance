@@ -2163,6 +2163,8 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       if (els.adminClassName) els.adminClassName.value = '';
       renderAdminClasses();
       renderAdminMembers();
+      // Open the new class at once, so the class tabs show.
+      router.navigate('/attendance');
     } else {
       showAdminClassError('Could not create the class or quorum. Try again.');
     }
