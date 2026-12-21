@@ -225,6 +225,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     headerMenu: $('headerMenu'),
     headerMenuEmail: $('headerMenuEmail'),
     headerMenuClass: $('headerMenuClass'),
+    headerMenuAdmin: $('headerMenuAdmin'),
     headerMenuSignOut: $('headerMenuSignOut'),
     signOutBtn: $('signOutBtn'),
     saveStatus: $('saveStatus'),
@@ -6543,6 +6544,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }
     if (els.headerMenuBtn) els.headerMenuBtn.addEventListener('click', toggleHeaderMenu);
     if (els.accountMenuBtn) els.accountMenuBtn.addEventListener('click', toggleHeaderMenu);
+    if (els.headerMenuAdmin) els.headerMenuAdmin.addEventListener('click', () => { closeHeaderMenu(); router.navigate('/admin'); });
     if (els.headerMenuSignOut) els.headerMenuSignOut.addEventListener('click', signOut);
     const headerAccountEl = els.accountMenuBtn ? els.accountMenuBtn.closest('.header-account') : null;
     const headerStripEl = headerAccountEl ? headerAccountEl.closest('.top-strip') : null;
