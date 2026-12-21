@@ -9,7 +9,7 @@ import {
   rememberActiveClass,
   readActiveClassId
 } from '../lib/supabase-client.js';
-import { loadClassesData, createClass, renameClass, deleteClass } from '../lib/classes.js';
+import { loadClassesData, renameClass, deleteClass } from '../lib/classes.js';
 import AppHeader from './AppHeader.jsx';
 
 export default function ClassesScreen() {
@@ -20,8 +20,6 @@ export default function ClassesScreen() {
   const [activeClassId, setActiveClassId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [newName, setNewName] = useState('');
-  const [creating, setCreating] = useState(false);
   const [renameId, setRenameId] = useState('');
   const [renameName, setRenameName] = useState('');
 
@@ -60,25 +58,6 @@ export default function ClassesScreen() {
 
   function memberCount(classId) {
     return students.filter((student) => student.class_id === classId).length;
-  }
-
-  async function handleCreate(event) {
-    event.preventDefault();
-    const name = newName.trim();
-    if (!name) return;
-    setCreating(true);
-    try {
-      const saved = await createClass(name);
-      if (saved.id) {
-        setNewName('');
-        setActiveClassId(saved.id);
-        await load();
-      }
-    } catch (createError) {
-      setError('Could not create the class. ' + (createError && createError.message ? createError.message : ''));
-    } finally {
-      setCreating(false);
-    }
   }
 
   async function handleRename(event) {
@@ -134,17 +113,6 @@ export default function ClassesScreen() {
               <h1 id="classesPageTitle">Your classes and quorums</h1>
               <p className="lede">Open a class or quorum to take attendance.</p>
             </div>
-            <form className="classes-new-form" onSubmit={handleCreate}>
-              <input
-                type="text"
-                value={newName}
-                onChange={(event) => setNewName(event.target.value)}
-                placeholder="New class or quorum name"
-              />
-              <button className="btn btn-primary" type="submit" disabled={creating}>
-                {creating ? 'Creating...' : 'New class or quorum'}
-              </button>
-            </form>
           </section>
 
           {error ? <p className="small-note is-error">{error}</p> : null}

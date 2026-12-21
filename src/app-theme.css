@@ -1134,6 +1134,12 @@ select:not([multiple]) {
   flex-wrap: wrap;
 }
 
+/* Keep lists and form actions clear of the create form. */
+.page-create,
+.classes-new-form {
+  margin: 14px 0;
+}
+
 .page-create input,
 .classes-new-form input {
   flex: 1 1 220px;
