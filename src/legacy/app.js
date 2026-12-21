@@ -222,7 +222,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     renameClassBtn: $('renameClassBtn'),
     deleteClassBtn: $('deleteClassBtn'),
     accountEmail: $('accountEmail'),
-    accountMenuBtn: $('accountMenuBtn'),
     headerMenuBtn: $('headerMenuBtn'),
     headerMenu: $('headerMenu'),
     headerMenuEmail: $('headerMenuEmail'),
@@ -1801,7 +1800,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     const email = currentUser ? currentUser.email : '';
     els.accountEmail.textContent = email;
     els.accountEmail.title = email;
-    if (els.accountMenuBtn) els.accountMenuBtn.title = email || 'Account';
     if (els.headerMenuEmail) els.headerMenuEmail.textContent = email;
   }
 
@@ -6509,9 +6507,8 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       if (els.memberMenuBtn) els.memberMenuBtn.setAttribute('aria-expanded', 'false');
     }
     if (els.headerMenuBtn) els.headerMenuBtn.addEventListener('click', toggleHeaderMenu);
-    if (els.accountMenuBtn) els.accountMenuBtn.addEventListener('click', toggleHeaderMenu);
     if (els.headerMenuSignOut) els.headerMenuSignOut.addEventListener('click', signOut);
-    const headerAccountEl = els.accountMenuBtn ? els.accountMenuBtn.closest('.header-account') : null;
+    const headerAccountEl = document.querySelector('.top-strip .header-account');
     const headerStripEl = headerAccountEl ? headerAccountEl.closest('.top-strip') : null;
     const mobileClassQuery = window.matchMedia('(max-width: 720px)');
     function placeClassBar() {
@@ -6538,7 +6535,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       const target = event.target;
       if (els.headerMenu.contains(target)) return;
       if (els.headerMenuBtn && els.headerMenuBtn.contains(target)) return;
-      if (els.accountMenuBtn && els.accountMenuBtn.contains(target)) return;
       closeHeaderMenu();
     });
     if (els.memberSignOutBtn) els.memberSignOutBtn.addEventListener('click', () => memberSignOut('You signed out.'));

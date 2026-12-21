@@ -50,7 +50,6 @@
     const email = currentUser ? currentUser.email : '';
     els.accountEmail.textContent = email;
     els.accountEmail.title = email;
-    if (els.accountMenuBtn) els.accountMenuBtn.title = email || 'Account';
     if (els.headerMenuEmail) els.headerMenuEmail.textContent = email;
   }
 

@@ -220,7 +220,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     renameClassBtn: $('renameClassBtn'),
     deleteClassBtn: $('deleteClassBtn'),
     accountEmail: $('accountEmail'),
-    accountMenuBtn: $('accountMenuBtn'),
     headerMenuBtn: $('headerMenuBtn'),
     headerMenu: $('headerMenu'),
     headerMenuEmail: $('headerMenuEmail'),

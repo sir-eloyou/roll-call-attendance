@@ -88,9 +88,8 @@
       if (els.memberMenuBtn) els.memberMenuBtn.setAttribute('aria-expanded', 'false');
     }
     if (els.headerMenuBtn) els.headerMenuBtn.addEventListener('click', toggleHeaderMenu);
-    if (els.accountMenuBtn) els.accountMenuBtn.addEventListener('click', toggleHeaderMenu);
     if (els.headerMenuSignOut) els.headerMenuSignOut.addEventListener('click', signOut);
-    const headerAccountEl = els.accountMenuBtn ? els.accountMenuBtn.closest('.header-account') : null;
+    const headerAccountEl = document.querySelector('.top-strip .header-account');
     const headerStripEl = headerAccountEl ? headerAccountEl.closest('.top-strip') : null;
     const mobileClassQuery = window.matchMedia('(max-width: 720px)');
     function placeClassBar() {
@@ -117,7 +116,6 @@
       const target = event.target;
       if (els.headerMenu.contains(target)) return;
       if (els.headerMenuBtn && els.headerMenuBtn.contains(target)) return;
-      if (els.accountMenuBtn && els.accountMenuBtn.contains(target)) return;
       closeHeaderMenu();
     });
     if (els.memberSignOutBtn) els.memberSignOutBtn.addEventListener('click', () => memberSignOut('You signed out.'));
