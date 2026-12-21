@@ -152,6 +152,10 @@
     </nav>
 
     <div class="page-inner">
+    <div class="no-class-notice" id="noClassNotice" hidden>
+      <p>No classes or quorums yet.</p>
+      <a class="btn btn-primary btn-sm" href="#admin" data-route>Create your first class in Admin</a>
+    </div>
     <main id="main">
       <div class="route-page" id="pageAttendance">
       <section class="intro" aria-labelledby="pageTitle">
@@ -432,10 +436,6 @@
             <p class="lede">Create or delete classes and quorums. Create or delete member accounts. All in this page.</p>
           </div>
         </section>
-        <nav class="page-nav admin-nav" id="adminNav" aria-label="Admin pages">
-          <button class="tab is-active" type="button" data-admin-tab="classes">Classes</button>
-          <button class="tab" type="button" data-admin-tab="accounts">Accounts</button>
-        </nav>
         <section class="panel page-panel" id="adminClassesPanel" aria-labelledby="adminClassesTitle">
           <div class="panel-head">
             <div>
@@ -450,7 +450,7 @@
           <p class="page-list-note" id="adminClassError" role="alert" hidden></p>
           <div class="page-list" id="adminClassList"></div>
         </section>
-        <section class="panel page-panel" id="adminAccountsPanel" aria-labelledby="adminMembersTitle" hidden>
+        <section class="panel page-panel" id="adminAccountsPanel" aria-labelledby="adminMembersTitle">
           <div class="panel-head">
             <div>
               <h2 id="adminMembersTitle">Member accounts</h2>

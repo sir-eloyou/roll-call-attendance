@@ -3037,7 +3037,19 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 .page-nav .tab.is-active { background: var(--primary); color: var(--primary-foreground); }
 .page-nav .tab-count { font-size: 11px; opacity: 0.85; }
 
-.admin-nav .tab { border: 0; font: inherit; cursor: pointer; }
+.no-class-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+.no-class-notice p { margin: 0; font-weight: 600; }
 
 .route-page[hidden] { display: none; }
 

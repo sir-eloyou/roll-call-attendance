@@ -289,9 +289,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     pageSettings: $('pageSettings'),
     pageAdmin: $('pageAdmin'),
     headerMenuAdmin: $('headerMenuAdmin'),
-    adminNav: $('adminNav'),
-    adminClassesPanel: $('adminClassesPanel'),
-    adminAccountsPanel: $('adminAccountsPanel'),
+    noClassNotice: $('noClassNotice'),
     adminClassesSub: $('adminClassesSub'),
     adminClassList: $('adminClassList'),
     adminClassForm: $('adminClassForm'),
@@ -516,7 +514,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   let classDialogMode = 'create';
   let classRenameId = '';
   let memberCreateInFlight = false;
-  let adminTab = 'classes';
   let editingStudentId = null;
   let editInFlight = false;
   let selectionMode = false;
@@ -1803,6 +1800,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     ).join('');
     if (state.activeClassId) els.classSelect.value = state.activeClassId;
 
+    if (els.classBar) els.classBar.hidden = state.classes.length === 0;
     const busy = isBusy() || classInFlight;
     els.classSelect.disabled = state.classes.length === 0 || busy;
     els.deleteClassBtn.disabled = state.classes.length <= 1 || busy;
@@ -1985,7 +1983,11 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     const targetId = pageMap[path];
     if (targetId && els[targetId]) els[targetId].hidden = false;
 
+    if (els.noClassNotice) {
+      els.noClassNotice.hidden = path === '/admin' || (state.classes || []).length > 0;
+    }
     if (els.teacherNav) {
+      els.teacherNav.hidden = path === '/admin' || !(state.classes || []).length;
       els.teacherNav.querySelectorAll('[data-route]').forEach(function (link) {
         const active = link.getAttribute('href') === path;
         link.classList.toggle('is-active', active);
@@ -2095,19 +2097,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
 
   /* ---------- Admin page ---------- */
 
-  function setAdminTab(tab) {
-    adminTab = tab === 'accounts' ? 'accounts' : 'classes';
-    if (els.adminNav) {
-      els.adminNav.querySelectorAll('[data-admin-tab]').forEach(function (button) {
-        button.classList.toggle('is-active', button.dataset.adminTab === adminTab);
-      });
-    }
-    if (els.adminClassesPanel) els.adminClassesPanel.hidden = adminTab !== 'classes';
-    if (els.adminAccountsPanel) els.adminAccountsPanel.hidden = adminTab !== 'accounts';
-  }
-
   function renderAdminPage() {
-    setAdminTab(adminTab);
     renderAdminClasses();
     renderAdminMembers();
     if (isRemote) refreshMemberAccounts();
@@ -6750,12 +6740,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       els.headerMenuAdmin.addEventListener('click', () => {
         closeHeaderMenu();
         router.navigate('/admin');
-      });
-    }
-    if (els.adminNav) {
-      els.adminNav.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-admin-tab]');
-        if (button) setAdminTab(button.dataset.adminTab);
       });
     }
     if (els.adminClassForm) els.adminClassForm.addEventListener('submit', createClassFromAdmin);
