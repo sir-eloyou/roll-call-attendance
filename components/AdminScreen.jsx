@@ -256,11 +256,6 @@ export default function AdminScreen() {
               {classes.length} class{classes.length === 1 ? '' : 'es'} or quorum{classes.length === 1 ? '' : 's'}.
             </p>
           </div>
-          {classes.length ? (
-            <button className="btn btn-primary btn-sm" type="button" onClick={() => openClass(classes[0].id)}>
-              Take attendance
-            </button>
-          ) : null}
         </div>
         <form className="page-create" onSubmit={createClass} noValidate>
           <input name="className" type="text" placeholder="Class or quorum name" maxLength={60} autoComplete="off" aria-label="Class or quorum name" />
