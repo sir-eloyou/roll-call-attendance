@@ -11,6 +11,7 @@ import {
   rememberActiveClass
 } from '../lib/supabase-client.js';
 import { loadClassesData } from '../lib/classes.js';
+import { buildAttendancePdf, formatLong } from '../lib/pdf-report.js';
 import AppHeader from './AppHeader.jsx';
 
 const STATUSES = ['present', 'late', 'absent'];
@@ -92,6 +93,15 @@ export default function AttendanceScreen() {
   const [noteValue, setNoteValue] = useState('');
   const [noteReady, setNoteReady] = useState(false);
   const noteTimer = useRef(null);
+  const exportDialogRef = useRef(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportScope, setExportScope] = useState('all');
+  const [exportDay, setExportDay] = useState('');
+  const [exportFrom, setExportFrom] = useState('');
+  const [exportTo, setExportTo] = useState('');
+  const [exportMember, setExportMember] = useState('');
+  const [exportError, setExportError] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -151,6 +161,23 @@ export default function AttendanceScreen() {
   useEffect(() => {
     if (activeClassId) rememberActiveClass(activeClassId);
   }, [activeClassId]);
+
+  useEffect(() => {
+    const dialog = exportDialogRef.current;
+    if (!dialog) return;
+    if (exportOpen && !dialog.open) {
+      try { dialog.showModal(); } catch (e) {}
+      document.body.classList.add('modal-open');
+    } else if (!exportOpen && dialog.open) {
+      try { dialog.close(); } catch (e) {}
+      document.body.classList.remove('modal-open');
+    }
+  }, [exportOpen]);
+
+  useEffect(() => {
+    if (exportOpen) document.body.classList.add('modal-open');
+    else document.body.classList.remove('modal-open');
+  }, [exportOpen]);
 
   useEffect(() => {
     setNoteValue((dayNotes[activeClassId] && dayNotes[activeClassId][selectedDate]) || '');
@@ -376,6 +403,167 @@ export default function AttendanceScreen() {
     }
   }
 
+  const classStudentIds = new Set(classStudents.map((s) => s.id));
+  const markedDates = Object.keys(records)
+    .filter((date) => {
+      const record = records[date];
+      return record && Object.keys(record).some((id) => classStudentIds.has(id));
+    })
+    .sort();
+
+  function openExportDialog() {
+    if (!classStudents.length || !markedDates.length) {
+      setNotice('No attendance to download yet.');
+      return;
+    }
+    const first = markedDates[0];
+    const last = markedDates[markedDates.length - 1];
+    const today = todayStr();
+    setExportDay(markedDates.includes(selectedDate) ? selectedDate : last);
+    setExportFrom(first);
+    setExportTo(last);
+    setExportScope('all');
+    setExportMember(classStudents[0] ? classStudents[0].id : '');
+    setExportError('');
+    setExportOpen(true);
+  }
+
+  function closeExportDialog() {
+    setExportOpen(false);
+  }
+
+  function exportHintText() {
+    if (exportScope === 'member') {
+      const student = classStudents.find((s) => s.id === exportMember);
+      return student
+        ? `The report shows ${student.name} for the marked days in this date range.`
+        : 'The report shows one member for the marked days in this date range.';
+    }
+    if (exportScope === 'all') return 'The report shows every member for each marked day.';
+    if (exportScope === 'one') return 'The report shows every member for the chosen day.';
+    return 'The report shows every member for each marked day in this range.';
+  }
+
+  function slugify(value) {
+    return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
+  }
+
+  function exportAttendance(dates, stamp, studentIds) {
+    const allStudents = classStudents;
+    const students = studentIds && studentIds.length
+      ? allStudents.filter((student) => studentIds.includes(student.id))
+      : allStudents;
+    if (!dates || !dates.length || !students.length) {
+      setNotice('No attendance to download yet.');
+      return;
+    }
+    const cls = activeClass;
+    const className = cls ? cls.name : 'Class';
+    const classSlug = slugify(className) || 'class';
+    const memberSlug = students.length === 1 ? slugify(students[0].name) : '';
+    const slug = memberSlug ? `${classSlug}-${memberSlug}` : classSlug;
+
+    if (window.AndroidApp && typeof window.AndroidApp.saveCsv === 'function') {
+      const rows = [['Date', 'Class or Quorum', 'Member', 'Status']];
+      for (const date of dates) {
+        const record = records[date] || {};
+        for (const student of students) {
+          const status = record[student.id];
+          if (!STATUSES.includes(status)) continue;
+          rows.push([date, className, student.name, STATUS_LABELS[status]]);
+        }
+      }
+      if (rows.length === 1) {
+        setNotice('No attendance to download yet.');
+        return;
+      }
+      const csvCell = (value) => {
+        let text = String(value ?? '');
+        if (/^[=+\-@]/.test(text)) text = `'${text}`;
+        return `"${text.replace(/"/g, '""')}"`;
+      };
+      const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+      window.AndroidApp.saveCsv(`attendance-${slug}-${stamp}.csv`, csv);
+      return;
+    }
+
+    setExporting(true);
+    let bytes;
+    try {
+      bytes = buildAttendancePdf({ className, students, dates, records });
+    } catch (error) {
+      setExporting(false);
+      setNotice('Could not make the PDF. Try again.');
+      return;
+    }
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `attendance-${slug}-${stamp}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setExporting(false);
+    setNotice(`Downloaded ${className} attendance PDF for ${dates.length} ${dates.length === 1 ? 'day' : 'days'}.`);
+  }
+
+  function submitExport(event) {
+    event.preventDefault();
+    if (!classStudents.length || !markedDates.length) {
+      setExportOpen(false);
+      setNotice('No attendance to download yet.');
+      return;
+    }
+    const scope = exportScope;
+    const today = todayStr();
+    let dates;
+    let stamp = today;
+
+    if (scope === 'one') {
+      const day = exportDay;
+      if (!isDateStr(day)) { setExportError('Choose a day for the report.'); return; }
+      if (day > today) { setExportError('You cannot pick a future day.'); return; }
+      dates = markedDates.filter((d) => d === day);
+      if (!dates.length) { setExportError(`There is no attendance on ${formatLong(day)}.`); return; }
+      stamp = day;
+    } else if (scope === 'range') {
+      const from = exportFrom;
+      const to = exportTo;
+      if (!isDateStr(from) || !isDateStr(to)) { setExportError('Choose a From date and a To date.'); return; }
+      if (from > to) { setExportError('The From date must be on or before the To date.'); return; }
+      if (to > today) { setExportError('You cannot pick a future day.'); return; }
+      dates = markedDates.filter((d) => d >= from && d <= to);
+      if (!dates.length) { setExportError('There is no attendance in this date range.'); return; }
+      stamp = dates.length === 1 ? dates[0] : `${dates[0]}-to-${dates[dates.length - 1]}`;
+    } else if (scope === 'all') {
+      dates = markedDates;
+      stamp = today;
+    } else if (scope === 'member') {
+      const studentId = exportMember;
+      const student = classStudents.find((s) => s.id === studentId);
+      if (!student) { setExportError('Choose a member for the report.'); return; }
+      const memberDates = markedDates.filter((d) => {
+        const r = records[d] || {};
+        return STATUSES.includes(r[studentId]);
+      });
+      if (!memberDates.length) { setExportError(`There is no attendance for ${student.name} yet.`); return; }
+      const from = exportFrom;
+      const to = exportTo;
+      if (!isDateStr(from) || !isDateStr(to)) { setExportError('Choose a From date and a To date.'); return; }
+      if (from > to) { setExportError('The From date must be on or before the To date.'); return; }
+      if (to > today) { setExportError('You cannot pick a future day.'); return; }
+      dates = memberDates.filter((d) => d >= from && d <= to);
+      if (!dates.length) { setExportError(`There is no attendance for ${student.name} in this date range.`); return; }
+      stamp = dates.length === 1 ? dates[0] : `${dates[0]}-to-${dates[dates.length - 1]}`;
+    }
+
+    const exportStudentIds = scope === 'member' ? [exportMember] : null;
+    setExportOpen(false);
+    exportAttendance(dates, stamp, exportStudentIds);
+  }
+
   if (!session) return null;
 
   return (
@@ -398,13 +586,14 @@ export default function AttendanceScreen() {
               </h1>
               <p className="lede">Tap a name to mark present, late, or absent. Your changes save as you go.</p>
             </div>
-            <a
+            <button
               className="btn export-cta"
-              href={'/#/attendance?date=' + encodeURIComponent(selectedDate)}
-              title="Open the PDF export on the old attendance screen"
+              type="button"
+              onClick={openExportDialog}
+              disabled={exporting}
             >
               <span>Download PDF</span>
-            </a>
+            </button>
           </section>
 
           <section className="stats" aria-label="Attendance summary for the selected day">
@@ -542,6 +731,87 @@ export default function AttendanceScreen() {
             </div>
           )}
         </main>
+
+        <dialog
+          ref={exportDialogRef}
+          className="modal export-modal"
+          aria-labelledby="exportDialogTitle"
+          onClose={() => setExportOpen(false)}
+        >
+          <div className="export-head">
+            <span className="export-eyebrow">PDF report</span>
+            <h2 id="exportDialogTitle">Download attendance report</h2>
+            <p>Pick the days and members you want. The PDF saves to your device.</p>
+          </div>
+          <form onSubmit={submitExport} noValidate>
+            <fieldset className="export-scope">
+              <legend>What should the report show?</legend>
+              <div className="export-scope-grid">
+                {[
+                  { value: 'all', label: 'All marked days', small: 'Every day with attendance' },
+                  { value: 'one', label: 'One day', small: 'Only the day you pick' },
+                  { value: 'range', label: 'Date range', small: 'From one date to another' },
+                  { value: 'member', label: 'One member', small: 'Pick a member and dates' }
+                ].map((opt) => (
+                  <label className="scope-option" key={opt.value}>
+                    <input
+                      type="radio"
+                      name="exportScope"
+                      value={opt.value}
+                      checked={exportScope === opt.value}
+                      onChange={() => setExportScope(opt.value)}
+                    />
+                    <span className="scope-copy">
+                      <strong>{opt.label}</strong>
+                      <small>{opt.value === 'all' ? (markedDates.length === 1 ? '1 day with attendance' : `${markedDates.length} days with attendance`) : opt.small}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="export-condition" hidden={exportScope === 'all'}>
+              <div className="export-one" hidden={exportScope !== 'one'}>
+                <div className="field">
+                  <label htmlFor="exportDay">Day</label>
+                  <input type="date" id="exportDay" value={exportDay} min={markedDates.length ? markedDates[0] : undefined} max={todayStr()} onChange={(e) => setExportDay(e.target.value)} />
+                </div>
+              </div>
+              <div className="export-member" hidden={exportScope !== 'member'}>
+                <div className="field">
+                  <label htmlFor="exportMember">Member</label>
+                  <select id="exportMember" value={exportMember} onChange={(e) => setExportMember(e.target.value)}>
+                    {classStudents.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="export-range" hidden={exportScope !== 'range' && exportScope !== 'member'}>
+                <p className="export-subhead" id="exportRangeTitle">{exportScope === 'member' ? 'Attendance dates' : 'Dates to include'}</p>
+                <div className="export-dates">
+                  <div className="field">
+                    <label htmlFor="exportFrom">From</label>
+                    <input type="date" id="exportFrom" value={exportFrom} min={markedDates.length ? markedDates[0] : undefined} max={todayStr()} onChange={(e) => setExportFrom(e.target.value)} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="exportTo">To</label>
+                    <input type="date" id="exportTo" value={exportTo} min={markedDates.length ? markedDates[0] : undefined} max={todayStr()} onChange={(e) => setExportTo(e.target.value)} />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="export-info">
+              <p className="export-hint" id="exportHint">{exportHintText()}</p>
+            </div>
+            {exportError ? <p className="form-error" role="alert">{exportError}</p> : null}
+            <div className="modal-actions">
+              <button className="btn btn-modal-cancel" type="button" onClick={closeExportDialog}>Cancel</button>
+              <button className="btn btn-primary" type="submit" disabled={exporting}>
+                <span>Download PDF</span>
+              </button>
+            </div>
+          </form>
+        </dialog>
       </div>
     </div>
   );
