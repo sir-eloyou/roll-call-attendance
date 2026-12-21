@@ -1,5 +1,9 @@
-import { redirect } from 'next/navigation';
+import SettingsScreen from '../../components/SettingsScreen.jsx';
+
+export const metadata = {
+  title: 'Settings — Roll Call'
+};
 
 export default function SettingsPage() {
-  redirect('/#settings');
+  return <SettingsScreen />;
 }
