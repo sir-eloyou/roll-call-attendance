@@ -34,6 +34,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   const REP_HEADERS = { 'Content-Type': 'application/json', Prefer: 'return=representation' };
   const UPSERT_HEADERS = { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' };
   const DELETE_HEADERS = { Prefer: 'return=minimal' };
+  const DELETE_REP_HEADERS = { Prefer: 'return=representation' };
 
   const SAVE_STATES = {
     connecting: {
@@ -2718,6 +2719,26 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }
   }
 
+  // Deletes rows and asks the database to return them, so a refused delete is visible.
+  // Returns the deleted rows, or null when the server did not send a body.
+  async function deleteRows(path) {
+    const rows = await apiRequest(path, { method: 'DELETE', headers: DELETE_REP_HEADERS });
+    return Array.isArray(rows) ? rows : null;
+  }
+
+  // Removes the member sign-in account when no class still uses it.
+  async function deleteMemberAccountIfUnused(memberId) {
+    if (!memberId) return true;
+    const remaining = await apiRequest(
+      `students?select=id&member_id=eq.${encodeURIComponent(memberId)}&limit=1`
+    );
+    if (Array.isArray(remaining) && remaining.length) return true;
+    const rows = await deleteRows(`members?id=eq.${encodeURIComponent(memberId)}`);
+    if (rows && !rows.length) return false;
+    state.members = state.members.filter((item) => item.id !== memberId);
+    return true;
+  }
+
   function requestBulkRemove() {
     if (isBusy() || classInFlight) {
       showToast('Please wait for the current change to finish.');
@@ -2744,12 +2765,15 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }
     if (!canWrite()) return;
 
+    const memberIds = state.students
+      .filter((student) => ids.indexOf(student.id) !== -1 && student.member_id)
+      .map((student) => student.member_id);
+    let accountWarning = false;
+
     if (isRemote) {
+      let deleted = null;
       try {
-        await apiRequest(`students?id=in.(${ids.map(encodeURIComponent).join(',')})`, {
-          method: 'DELETE',
-          headers: DELETE_HEADERS
-        });
+        deleted = await deleteRows(`students?id=in.(${ids.map(encodeURIComponent).join(',')})`);
       } catch (error) {
         if (error && error.isAuth) {
           handleAuthLost();
@@ -2758,6 +2782,18 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
         markRemoteOffline();
         showToast('Could not remove the members. Check your connection and try again.');
         return;
+      }
+      if (deleted && !deleted.length) {
+        showToast('The database did not delete the members. Check the delete rule for the students table in Supabase.');
+        return;
+      }
+      for (const memberId of memberIds) {
+        try {
+          const done = await deleteMemberAccountIfUnused(memberId);
+          if (!done) accountWarning = true;
+        } catch (error) {
+          accountWarning = true;
+        }
       }
     }
 
@@ -2778,7 +2814,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       markRemoteOnline();
       cacheState();
       renderAll();
-      showToast(message);
+      showToast(accountWarning ? `${message} The member sign-in account could not be deleted.` : message);
       return;
     }
 
@@ -2811,12 +2847,12 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     const student = state.students.find((item) => item.id === studentId);
     if (!student) return;
 
+    let accountWarning = false;
+
     if (isRemote) {
+      let deleted = null;
       try {
-        await apiRequest(`students?id=eq.${encodeURIComponent(studentId)}`, {
-          method: 'DELETE',
-          headers: DELETE_HEADERS
-        });
+        deleted = await deleteRows(`students?id=eq.${encodeURIComponent(studentId)}`);
       } catch (error) {
         if (error && error.isAuth) {
           handleAuthLost();
@@ -2825,6 +2861,18 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
         markRemoteOffline();
         showToast('Could not remove the member. Check your connection and try again.');
         return;
+      }
+      if (deleted && !deleted.length) {
+        showToast('The database did not delete this member. Check the delete rule for the students table in Supabase.');
+        return;
+      }
+      if (student.member_id) {
+        try {
+          const done = await deleteMemberAccountIfUnused(student.member_id);
+          if (!done) accountWarning = true;
+        } catch (error) {
+          accountWarning = true;
+        }
       }
     }
 
@@ -2840,7 +2888,9 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       markRemoteOnline();
       cacheState();
       renderAll();
-      showToast(`${student.name} removed from the class or quorum.`);
+      showToast(accountWarning
+        ? `${student.name} removed, but their sign-in account could not be deleted.`
+        : `${student.name} removed from the class or quorum.`);
       return;
     }
 
@@ -3822,12 +3872,26 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     switchingClass = true;
     renderClassBar();
 
+    const memberIds = state.students
+      .filter((student) => student.class_id === classId && student.member_id)
+      .map((student) => student.member_id);
+
     if (isRemote) {
       try {
-        await apiRequest(`classes?id=eq.${encodeURIComponent(classId)}`, {
-          method: 'DELETE',
-          headers: DELETE_HEADERS
-        });
+        const deleted = await deleteRows(`classes?id=eq.${encodeURIComponent(classId)}`);
+        if (deleted && !deleted.length) {
+          switchingClass = false;
+          renderClassBar();
+          showToast('The database did not delete this class or quorum. Check the delete rule for the classes table in Supabase.');
+          return;
+        }
+        for (const memberId of memberIds) {
+          try {
+            await deleteMemberAccountIfUnused(memberId);
+          } catch (error) {
+            // The class is already gone. Keep going so the rest of the clean-up runs.
+          }
+        }
       } catch (error) {
         switchingClass = false;
         if (error && error.isAuth) {
