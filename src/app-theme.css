@@ -1123,3 +1123,60 @@ select:not([multiple]) {
 .copy-member-row input {
   accent-color: var(--primary);
 }
+
+/* Keep inline create forms and form actions on one spacing grid. */
+.page-create,
+.classes-new-form,
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.page-create input,
+.classes-new-form input {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.page-create input:focus,
+.classes-new-form input:focus {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent);
+}
+
+.page-create .btn,
+.classes-new-form .btn,
+.form-actions .btn {
+  min-height: 40px;
+  padding: 9px 16px;
+  font-size: 14px;
+}
+
+/* Stack the inline form on narrow screens with equal widths. */
+@media (max-width: 640px) {
+  .page-create,
+  .classes-new-form,
+  .form-actions {
+    align-items: stretch;
+  }
+
+  .page-create input,
+  .classes-new-form input,
+  .page-create .btn,
+  .classes-new-form .btn,
+  .form-actions .btn {
+    flex: 1 1 100%;
+  }
+}
