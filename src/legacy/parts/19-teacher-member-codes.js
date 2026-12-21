@@ -36,7 +36,7 @@
         </div>
         <div class="code-value">
           ${code
-            ? `<code>${escapeHtml(formatMemberCode(code))}</code><button class="btn btn-soft btn-copy-code" type="button" data-copy-code="${escapeHtml(code)}" data-copy-name="${escapeHtml(student.name)}">Copy</button>`
+            ? `<code>${escapeHtml(formatMemberCode(code))}</code><button class="btn btn-soft btn-copy-code" type="button" data-copy-code="${escapeHtml(code)}" data-copy-name="${escapeHtml(student.name)}" aria-label="Copy code for ${escapeHtml(student.name)}" title="Copy code">${ICONS.copy}</button>`
             : '<span class="code-pending">Code not loaded yet. Close and reopen.</span>'}
           ${student.member_id
             ? `<button class="btn btn-ghost btn-reset-password" type="button" data-reset-password="${escapeHtml(student.member_id)}" data-reset-name="${escapeHtml(student.name)}">Reset password</button>`

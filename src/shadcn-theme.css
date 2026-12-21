@@ -1737,6 +1737,20 @@ textarea:focus-visible {
   letter-spacing: 0.06em;
 }
 
+.code-value .btn-copy-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.code-value .btn-copy-code svg {
+  width: 16px;
+  height: 16px;
+}
+
 .scan-video-wrap {
   border-radius: var(--radius-lg);
   background: #09090b;

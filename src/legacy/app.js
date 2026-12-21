@@ -109,6 +109,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     absent: svg('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>'),
     trash: svg('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>', 2),
     chevronRight: svg('<path d="m9 18 6-6-6-6"/>', 2.2),
+    copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', 2),
     edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 2),
     history: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M16.5 16.5 19 19"/>', 2)
   };
@@ -5117,7 +5118,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
         </div>
         <div class="code-value">
           ${code
-            ? `<code>${escapeHtml(formatMemberCode(code))}</code><button class="btn btn-soft btn-copy-code" type="button" data-copy-code="${escapeHtml(code)}" data-copy-name="${escapeHtml(student.name)}">Copy</button>`
+            ? `<code>${escapeHtml(formatMemberCode(code))}</code><button class="btn btn-soft btn-copy-code" type="button" data-copy-code="${escapeHtml(code)}" data-copy-name="${escapeHtml(student.name)}" aria-label="Copy code for ${escapeHtml(student.name)}" title="Copy code">${ICONS.copy}</button>`
             : '<span class="code-pending">Code not loaded yet. Close and reopen.</span>'}
           ${student.member_id
             ? `<button class="btn btn-ghost btn-reset-password" type="button" data-reset-password="${escapeHtml(student.member_id)}" data-reset-name="${escapeHtml(student.name)}">Reset password</button>`
