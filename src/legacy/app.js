@@ -1343,17 +1343,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       name: row.name
     }));
 
-    // A new account starts with one class, so the roll book is ready to use.
-    if (!classes.length) {
-      const id = makeId();
-      await apiRequest('classes', {
-        method: 'POST',
-        headers: JSON_HEADERS,
-        body: JSON.stringify({ id, name: DEFAULT_CLASS_NAME })
-      });
-      classes = [{ id, name: DEFAULT_CLASS_NAME }];
-    }
-
     const classIds = new Set(classes.map((item) => item.id));
     const students = (Array.isArray(studentRows) ? studentRows : [])
       .filter((row) => classIds.has(row.class_id))
@@ -1397,7 +1386,9 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }
 
     const previousActive = state.activeClassId;
-    const activeClassId = classIds.has(previousActive) ? previousActive : classes[0].id;
+    const activeClassId = classIds.has(previousActive)
+      ? previousActive
+      : (classes[0] ? classes[0].id : '');
 
     return { classes, activeClassId, students, members, records, dayNotes };
   }
@@ -1806,11 +1797,12 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
 
     const busy = isBusy() || classInFlight;
     els.classSelect.disabled = state.classes.length === 0 || busy;
-    els.deleteClassBtn.disabled = state.classes.length <= 1 || busy;
+    els.deleteClassBtn.disabled = state.classes.length === 0 || busy;
     els.renameClassBtn.disabled = state.classes.length === 0 || busy;
     els.newClassBtn.disabled = busy;
     if (els.scanOpenBtn) els.scanOpenBtn.disabled = state.classes.length === 0 || busy;
     if (els.memberCodesBtn) els.memberCodesBtn.disabled = state.classes.length === 0 || busy;
+    if (els.classBar) els.classBar.hidden = !isRemote || !state.classes.length;
     const email = currentUser ? currentUser.email : '';
     els.accountEmail.textContent = email;
     els.accountEmail.title = email;
@@ -2372,7 +2364,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
         '<div class="page-list-actions">' +
         (open ? '' : '<button class="btn btn-soft btn-sm" type="button" data-admin-class-open="' + escapeHtml(item.id) + '">Open</button>') +
         '<button class="btn btn-soft btn-sm" type="button" data-admin-class-rename="' + escapeHtml(item.id) + '">Rename</button>' +
-        (classes.length > 1 ? '<button class="btn btn-ghost btn-sm" type="button" data-admin-class-delete="' + escapeHtml(item.id) + '">Delete</button>' : '') +
+        '<button class="btn btn-ghost btn-sm" type="button" data-admin-class-delete="' + escapeHtml(item.id) + '">Delete</button>' +
         '</div></div>';
     }).join('');
   }
@@ -2400,6 +2392,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }
     if (classInFlight) return;
     const before = (state.classes || []).length;
+    const keepActive = state.activeClassId;
     if (els.adminClassBtn) els.adminClassBtn.disabled = true;
     try {
       await createClass(name);
@@ -2407,6 +2400,13 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       if (els.adminClassBtn) els.adminClassBtn.disabled = false;
     }
     if ((state.classes || []).length > before) {
+      // The admin page does not change the class that is open on other pages.
+      if (keepActive && state.classes.some(function (item) { return item.id === keepActive; })) {
+        state.activeClassId = keepActive;
+        if (isRemote) cacheState();
+        renderClassBar();
+        renderAll();
+      }
       if (els.adminClassName) els.adminClassName.value = '';
       renderAdminClasses();
     } else {
@@ -4204,12 +4204,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }
     const target = (classId && state.classes.find(function (item) { return item.id === classId; })) || activeClass();
     if (!target) return;
-    if (state.classes.length <= 1) {
-      showToast('Keep at least one class or quorum.');
-      return;
-    }
-
-    const count = classStudents().length;
+    const count = (state.students || []).filter(function (student) { return student.class_id === target.id; }).length;
     openConfirm({
       title: `Delete ${target.name}?`,
       message: `This removes the class or quorum, its ${count} ${count === 1 ? 'member' : 'members'}, and all attendance marks for this class or quorum. This cannot be undone.`,
@@ -4221,7 +4216,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   async function deleteClass(classId) {
     if (isBusy() || classInFlight) return;
     const target = state.classes.find((item) => item.id === classId);
-    if (!target || state.classes.length <= 1) return;
+    if (!target) return;
     if (isRemote && !canWrite()) return;
 
     switchingClass = true;
@@ -4270,7 +4265,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       if (Object.keys(state.records[date]).length === 0) delete state.records[date];
     }
     if (!state.classes.some(function (item) { return item.id === state.activeClassId; })) {
-      state.activeClassId = state.classes[0].id;
+      state.activeClassId = state.classes[0] ? state.classes[0].id : '';
     }
     switchingClass = false;
     hideToast();
