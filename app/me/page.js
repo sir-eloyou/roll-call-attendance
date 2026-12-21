@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import MemberPortal from '../../components/MemberPortal.jsx';
 
 export default function MemberHomePage() {
-  redirect('/#me');
+  return <MemberPortal view="home" />;
 }

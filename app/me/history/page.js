@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import MemberPortal from '../../../components/MemberPortal.jsx';
 
 export default function MemberHistoryPage() {
-  redirect('/#me/history');
+  return <MemberPortal view="history" />;
 }
