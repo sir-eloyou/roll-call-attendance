@@ -1,3 +1,9 @@
+/* Small labels and the headline accent need real contrast on every surface. */
+.eyebrow,
+.intro h1 em {
+  color: var(--text-muted);
+}
+
 /* Roll Call — shadcn/ui surface theme.
    Loaded last. One neutral palette, one sans family, hairline borders,
    and a single dark action color. Status colors are the only accents. */
