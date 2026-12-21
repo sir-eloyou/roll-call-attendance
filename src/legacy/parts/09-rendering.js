@@ -195,7 +195,7 @@
       return;
     }
 
-    if (session) router.navigate('/admin', { replace: true });
+    if (session) window.location.replace('/admin');
     else if (memberSession) router.navigate('/me', { replace: true });
     else router.navigate('/login', { replace: true });
   }
@@ -203,8 +203,8 @@
   function showTeacherPage(path, query) {
     // A class page needs an open class. Send the teacher to Admin to pick one.
     if (['/attendance', '/history', '/members', '/codes'].indexOf(path) !== -1 && !activeClass()) {
-      router.navigate('/admin', { replace: true });
       showToast('Pick a class in Admin first.');
+      window.location.replace('/admin');
       return;
     }
     const pageMap = {

@@ -363,7 +363,7 @@
     }
 
     const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/admin', '/settings'];
-    if (teacherPaths.indexOf(router.current().path) === -1) router.navigate('/admin', { replace: true });
+    if (teacherPaths.indexOf(router.current().path) === -1) window.location.replace('/admin');
     if (!authScreen.hidden) return;
     renderClassBar();
     renderAll();

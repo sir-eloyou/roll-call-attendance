@@ -302,7 +302,7 @@
     if (els.headerMenuAdmin) {
       els.headerMenuAdmin.addEventListener('click', () => {
         closeHeaderMenu();
-        router.navigate('/admin');
+        window.location.assign('/admin');
       });
     }
     if (els.adminClassForm) els.adminClassForm.addEventListener('submit', createClassFromAdmin);

@@ -85,6 +85,34 @@ export default function AdminScreen() {
     }
   }
 
+  async function renameClass(item) {
+    const answer = window.prompt('Class or quorum name', item.name);
+    if (answer === null) return;
+    const name = String(answer).trim().replace(/\s+/g, ' ').slice(0, 60);
+    if (!name || name === item.name) return;
+    if (classes.some((row) => row.id !== item.id && row.name.toLowerCase() === name.toLowerCase())) {
+      setClassError('You already have a class or quorum with this name.');
+      return;
+    }
+    setClassError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      const saved = await api.update('classes?id=eq.' + encodeURIComponent(item.id), { name });
+      if (Array.isArray(saved) && !saved.length) {
+        setClassError('The database did not rename this class. Check the update rule in Supabase.');
+        return;
+      }
+      setNotice('Renamed to “' + name + '”.');
+      await load();
+    } catch (error) {
+      if (error.message === 'SESSION_ENDED') return goLogin();
+      setClassError('Could not rename the class. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function deleteClass(item) {
     const count = students.filter((student) => student.class_id === item.id).length;
     const ok = window.confirm(
@@ -211,7 +239,7 @@ export default function AdminScreen() {
           <p className="page-list-note" style={{ margin: '4px 0 0' }}>{email}</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <a className="btn btn-soft btn-sm" href="/">Class pages</a>
+          <a className="btn btn-soft btn-sm" href="/#classes">Class pages</a>
           <button className="btn btn-ghost btn-sm" type="button" onClick={goLogin}>Sign out</button>
         </div>
       </div>
@@ -254,6 +282,9 @@ export default function AdminScreen() {
                   <div className="page-list-actions">
                     <button className="btn btn-soft btn-sm" type="button" onClick={() => openClass(item.id)}>
                       Take attendance
+                    </button>
+                    <button className="btn btn-ghost btn-sm" type="button" disabled={busy} onClick={() => renameClass(item)}>
+                      Rename
                     </button>
                     <button className="btn btn-ghost btn-sm" type="button" disabled={busy} onClick={() => deleteClass(item)}>
                       Delete
