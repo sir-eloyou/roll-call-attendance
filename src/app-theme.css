@@ -1,119 +1,9 @@
-/* Roll Call — shadcn/ui surface theme.
-   Loaded last. One neutral palette, one sans family, hairline borders,
-   and a single dark action color. Status colors are the only accents. */
-
-:root {
-  --background: #fafafa;
-  --foreground: #18181b;
-  --card: #ffffff;
-  --card-foreground: #18181b;
-  --popover: #ffffff;
-  --popover-foreground: #18181b;
-  --primary: #18181b;
-  --primary-foreground: #fafafa;
-  --primary-hover: #27272a;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  /* Small helper text. These need to stay darker than the surface. */
-  --text-muted: #52525b;
-  --text-muted-light: #6b7280;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
-  --destructive: #dc2626;
-  --destructive-foreground: #fafafa;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --ring: #a1a1aa;
-
-  --paper: #fafafa;
-  --surface: #ffffff;
-  --surface-soft: #f4f4f5;
-  --ink: #18181b;
-  --ink-soft: #27272a;
-  --line: #e4e4e7;
-  --line-strong: #d4d4d8;
-  --gold: #52525b;
-  --gold-soft: #f4f4f5;
-  --muted-light: #a1a1aa;
-  --red: #dc2626;
-  --red-dark: #b91c1c;
-  --red-strong: #b91c1c;
-  --red-soft: #fef2f2;
-  --red-tint: #fef2f2;
-  --green: #15803d;
-  --green-strong: #166534;
-  --green-soft: #f0fdf4;
-  --amber: #b45309;
-  --amber-soft: #fffbeb;
-  --blue: #1d4ed8;
-
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-serif: var(--font-sans);
-  --radius: 0.625rem;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-
-  --shadow-soft: 0 1px 2px rgba(24, 24, 27, 0.04);
-  --shadow-panel: 0 1px 2px rgba(24, 24, 27, 0.04);
-  --shadow-lg: 0 16px 40px -12px rgba(24, 24, 27, 0.25), 0 4px 8px -4px rgba(24, 24, 27, 0.1);
-}
-
-:root[data-theme="dark"] {
-  --background: #09090b;
-  --foreground: #fafafa;
-  --card: #111113;
-  --card-foreground: #fafafa;
-  --popover: #18181b;
-  --popover-foreground: #fafafa;
-  --primary: #fafafa;
-  --primary-foreground: #18181b;
-  --primary-hover: #e4e4e7;
-  --secondary: #1f1f23;
-  --secondary-foreground: #fafafa;
-  --muted: #1f1f23;
-  --muted-foreground: #a1a1aa;
-  /* Small helper text. These need to stay lighter than the surface. */
-  --text-muted: #a1a1aa;
-  --text-muted-light: #a1a1aa;
-  --accent: #27272a;
-  --accent-foreground: #fafafa;
-  --destructive: #ef4444;
-  --destructive-foreground: #fafafa;
-  --border: #27272a;
-  --input: #3f3f46;
-  --ring: #52525b;
-
-  --paper: #09090b;
-  --surface: #111113;
-  --surface-soft: #1f1f23;
-  --ink: #fafafa;
-  --ink-soft: #e4e4e7;
-  --line: #27272a;
-  --line-strong: #3f3f46;
-  --gold: #a1a1aa;
-  --gold-soft: #27272a;
-  --muted-light: #71717a;
-  --red: #ef4444;
-  --red-dark: #f87171;
-  --red-strong: #f87171;
-  --red-soft: #2a1517;
-  --red-tint: #18181b;
-  --green: #4ade80;
-  --green-strong: #86efac;
-  --green-soft: #11261a;
-  --amber: #f59e0b;
-  --amber-soft: #2a2110;
-  --blue: #60a5fa;
-  --shadow-lg: 0 16px 40px -12px rgba(0, 0, 0, 0.7), 0 4px 8px -4px rgba(0, 0, 0, 0.4);
-}
+/* Roll Call — component styles.
+   Tokens come from src/shadcn-theme.css (church palette). */
 
 /* ---------- Base ---------- */
 
 body {
-  background: var(--background) !important;
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: 15px;
@@ -140,18 +30,18 @@ h4,
 .member-profile-copy h2,
 .empty-state h3,
 .auth-card h1 {
-  font-family: var(--font-sans) !important;
+  font-family: var(--font-serif);
   letter-spacing: -0.02em;
 }
 
 ::selection {
-  background: #18181b;
-  color: #fafafa;
+  background: var(--ink);
+  color: var(--paper);
 }
 
 :root[data-theme="dark"] ::selection {
-  background: #fafafa;
-  color: #18181b;
+  background: var(--paper);
+  color: var(--ink);
 }
 
 button:focus-visible,

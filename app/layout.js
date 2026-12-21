@@ -13,7 +13,7 @@ export const metadata = {
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#fafafa'
+  themeColor: '#f7f2e8'
 };
 
 const themeInit = `(function () {
@@ -25,7 +25,7 @@ const themeInit = `(function () {
     document.documentElement.dataset.theme = stored;
     document.documentElement.style.colorScheme = stored;
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', stored === 'dark' ? '#09090b' : '#fafafa');
+    if (meta) meta.setAttribute('content', stored === 'dark' ? '#1a1625' : '#f7f2e8');
   } catch (error) {}
 })();`;
 

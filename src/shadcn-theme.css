@@ -9,6 +9,9 @@
   --primary-foreground: #fffdf8;
   --secondary: #efe7d6;
   --muted-foreground: #6b6380;
+  --text-muted: #6b6380;
+  --text-muted-light: #9a92a8;
+  --muted-light: #9a92a8;
   --accent: #efe7d6;
   --destructive: #d50032;
   --destructive-foreground: #fffdf8;
@@ -3519,4 +3522,59 @@ textarea:focus-visible {
 
 .member-portal .member-inner > main {
   flex: 1 1 auto;
+}
+
+:root[data-theme="dark"] {
+  --background: #1a1625;
+  --foreground: #f3efe6;
+  --card: #231f33;
+  --card-foreground: #f3efe6;
+  --popover: #231f33;
+  --popover-foreground: #f3efe6;
+  --primary: #f3efe6;
+  --primary-foreground: #1a1625;
+  --secondary: #2e2940;
+  --muted: #2e2940;
+  --muted-foreground: #b8b0c8;
+  --text-muted: #b8b0c8;
+  --text-muted-light: #9a92a8;
+  --muted-light: #9a92a8;
+  --accent: #2e2940;
+  --destructive: #e85a6f;
+  --destructive-foreground: #f3efe6;
+  --border: #3a3450;
+  --input: #3a3450;
+  --ring: #b08d3f;
+
+  --paper: #1a1625;
+  --surface: #231f33;
+  --surface-soft: #2e2940;
+  --ink: #f3efe6;
+  --ink-soft: #d4cee0;
+  --line: #3a3450;
+  --line-strong: #4a4460;
+  --red: #e85a6f;
+  --red-dark: #d44a5f;
+  --red-strong: #d44a5f;
+  --red-soft: #3a1f25;
+  --red-tint: #2a1820;
+  --green: #5fbf8a;
+  --green-strong: #7dd4a4;
+  --green-soft: #1a2e24;
+  --amber: #d4a04a;
+  --amber-soft: #2e2515;
+  --gold: #d4a85a;
+  --gold-soft: #3a3018;
+  --font-sans: 'DM Sans', 'Ensign Sans', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: 'Fraunces', Georgia, serif;
+  --shadow-soft: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-panel: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.5);
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(176, 141, 63, 0.10), transparent 30%),
+    radial-gradient(circle at 88% 4%, rgba(180, 30, 60, 0.08), transparent 34%),
+    var(--paper);
 }
