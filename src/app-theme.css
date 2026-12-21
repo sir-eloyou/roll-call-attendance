@@ -23,7 +23,6 @@ h4,
 .export-modal h2,
 .codes-head h2,
 .scan-head h2,
-.quote-slide blockquote,
 .panel-head h2,
 .side-heading h2,
 .modal h2,
@@ -658,7 +657,7 @@ textarea:focus-visible {
   color: var(--red-dark);
 }
 
-/* ---------- Empty, quote, toast ---------- */
+/* ---------- Empty, toast ---------- */
 
 .empty-state h3 {
   font-size: 17px;
@@ -668,47 +667,6 @@ textarea:focus-visible {
 .empty-state p {
   color: var(--muted-foreground);
   font-size: 14px;
-}
-
-.quote-band {
-  margin-top: 28px;
-  padding: 18px 22px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  box-shadow: none;
-}
-
-.quote-band::before {
-  display: none;
-}
-
-.quote-kicker {
-  color: var(--muted-foreground);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-
-.quote-slide blockquote {
-  color: var(--foreground);
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-
-.quote-slide figcaption {
-  color: var(--muted-foreground);
-  font-size: 12.5px;
-  font-weight: 400;
-}
-
-.quote-dot::after {
-  background: var(--border);
-}
-
-.quote-dot.is-active::after {
-  background: var(--foreground);
 }
 
 .toast {
@@ -1077,10 +1035,6 @@ select:not([multiple]) {
   justify-content: space-between;
   gap: 8px 16px;
   text-align: left;
-}
-
-.quote-kicker {
-  text-transform: none;
 }
 
 .footer-bottom {

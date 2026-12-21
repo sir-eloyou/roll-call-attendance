@@ -1416,66 +1416,6 @@ textarea:focus-visible {
   background: rgba(255, 255, 255, 0.2);
 }
 
-/* ---------- Quote band ---------- */
-
-.quote-band {
-  margin-top: 24px;
-  padding: 20px 24px;
-  border: 1px solid var(--border);
-  border-left: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  box-shadow: var(--shadow-soft);
-}
-
-.quote-band::before {
-  color: rgba(0, 0, 0, 0.06);
-}
-
-.quote-kicker {
-  color: var(--muted-foreground);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-}
-
-.quote-dot::after {
-  background: var(--line-strong);
-}
-
-.quote-dot:hover::after {
-  background: var(--muted-light);
-}
-
-.quote-dot.is-active::after {
-  background: var(--primary);
-}
-
-.quote-dot:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-  border-radius: 999px;
-}
-
-.quote-slide blockquote {
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  font-size: clamp(1rem, 1.6vw, 1.2rem);
-  font-style: normal;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-
-.quote-slide figcaption {
-  color: var(--muted-foreground);
-  font-weight: 500;
-  letter-spacing: 0;
-}
-
-.quote-slide figcaption::before {
-  color: var(--muted-light);
-}
-
 /* ---------- Dialogs ---------- */
 
 .modal {
@@ -2419,10 +2359,6 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 :root[data-theme="dark"] .scan-result[data-state="checking"] {
   border-left-color: var(--blue);
   background: #172554;
-}
-
-:root[data-theme="dark"] .quote-band::before {
-  color: rgba(255, 255, 255, 0.08);
 }
 
 :root[data-theme="dark"] .avatar-sage { color: #86efac; background: #14311f; }
@@ -3457,10 +3393,6 @@ textarea:focus-visible {
 
 .settings-row strong {
   font-weight: 600;
-}
-
-.quote-band {
-  border-radius: 14px;
 }
 
 @media (max-width: 640px) {

@@ -7095,63 +7095,8 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
 
   /* ---------- Start ---------- */
 
-  /* ---------- Animated quote band ---------- */
-
-  function initQuotes() {
-    const bands = Array.from(document.querySelectorAll('.quote-band'));
-
-    bands.forEach((band) => {
-      const slides = Array.from(band.querySelectorAll('.quote-slide'));
-      const dots = Array.from(band.querySelectorAll('.quote-dot'));
-      if (slides.length < 2) return;
-
-      let index = 0;
-      let timer = null;
-      let paused = false;
-
-      function show(next) {
-        index = (next + slides.length) % slides.length;
-        slides.forEach((slide, i) => {
-          const active = i === index;
-          slide.classList.toggle('is-active', active);
-          slide.setAttribute('aria-hidden', active ? 'false' : 'true');
-        });
-        dots.forEach((dot, i) => {
-          const active = i === index;
-          dot.classList.toggle('is-active', active);
-          dot.setAttribute('aria-current', active ? 'true' : 'false');
-        });
-      }
-
-      function start() {
-        if (reduceMotionQuery.matches || timer) return;
-        timer = window.setInterval(() => {
-          if (!paused && !document.hidden) show(index + 1);
-        }, 6500);
-      }
-
-      dots.forEach((dot, i) => {
-        dot.addEventListener('click', () => {
-          show(i);
-          if (timer) {
-            window.clearInterval(timer);
-            timer = null;
-            start();
-          }
-        });
-      });
-
-      band.addEventListener('mouseenter', () => { paused = true; });
-      band.addEventListener('mouseleave', () => { paused = false; });
-
-      show(0);
-      start();
-    });
-  }
-
-  async   function init() {
+  async function init() {
     bindEvents();
-    initQuotes();
     if (window.matchMedia) {
       const scheme = window.matchMedia('(prefers-color-scheme: dark)');
       const onSchemeChange = (event) => {
