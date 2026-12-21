@@ -143,11 +143,6 @@
     </div>
 
     <nav class="page-nav" id="teacherNav" aria-label="Pages">
-      <a class="tab is-active" id="tabAttendance" href="#attendance" data-route>Take attendance</a>
-      <a class="tab" id="tabHistory" href="#history" data-route>History <span class="tab-count" id="historyCount">0</span></a>
-      <a class="tab" id="navMembers" href="#members" data-route>Members</a>
-      <a class="tab" id="navClasses" href="#classes" data-route>Classes</a>
-      <a class="tab" id="navCodes" href="#codes" data-route>Codes</a>
       <a class="tab" id="navSettings" href="#settings" data-route>Settings</a>
     </nav>
 
@@ -445,6 +440,20 @@
             <p class="eyebrow">Admin</p>
             <h1 id="adminPageTitle">Manage <em>classes and members</em></h1>
             <p class="lede">Create or delete classes and quorums. Create or delete member accounts. All in this page.</p>
+          </div>
+        </section>
+        <section class="panel page-panel" id="adminSelectedPanel" aria-labelledby="adminSelectedTitle" hidden>
+          <div class="panel-head">
+            <div>
+              <h2 id="adminSelectedTitle">Selected class</h2>
+              <p id="adminSelectedSub">Pick a class below.</p>
+            </div>
+          </div>
+          <div class="page-list-actions admin-quick-actions">
+            <a class="btn btn-primary btn-sm" href="#attendance" data-route>Take attendance</a>
+            <a class="btn btn-soft btn-sm" href="#history" data-route>History</a>
+            <a class="btn btn-soft btn-sm" href="#codes" data-route>Codes</a>
+            <a class="btn btn-soft btn-sm" href="#members" data-route>Members</a>
           </div>
         </section>
         <section class="panel page-panel" aria-labelledby="adminClassesTitle">

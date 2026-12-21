@@ -3059,6 +3059,7 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 .page-list-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .page-empty { color: var(--muted-foreground); padding: 16px 4px; }
 .page-create { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+.admin-quick-actions { margin-top: 4px; }
 .page-create input {
   flex: 1 1 200px;
   min-width: 0;

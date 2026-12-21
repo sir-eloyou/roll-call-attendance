@@ -309,6 +309,9 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     adminClassError: $('adminClassError'),
     adminClassesSub: $('adminClassesSub'),
     adminClassList: $('adminClassList'),
+    adminSelectedPanel: $('adminSelectedPanel'),
+    adminSelectedTitle: $('adminSelectedTitle'),
+    adminSelectedSub: $('adminSelectedSub'),
     adminMemberForm: $('adminMemberForm'),
     adminMemberName: $('adminMemberName'),
     adminMemberBtn: $('adminMemberBtn'),
@@ -1900,7 +1903,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     els.markAllBtn.disabled = busy || counts.total === 0 || counts.present === counts.total;
     els.clearBtn.disabled = busy || counts.marked === 0;
 
-    els.historyCount.textContent = dates.length;
+    if (els.historyCount) els.historyCount.textContent = dates.length;
     const canExport = dates.length > 0;
     els.exportTop.disabled = !canExport;
     els.exportHistory.disabled = !canExport;
@@ -1957,6 +1960,13 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   }
 
   function showTeacherPage(path, query) {
+    // These pages need an open class. Send the teacher to Admin first.
+    const classPages = ['/attendance', '/history', '/members', '/codes'];
+    if (classPages.indexOf(path) !== -1 && !activeClass()) {
+      showToast('Select a class on the Admin page first.');
+      router.navigate('/admin', { replace: true });
+      return;
+    }
     const pageMap = {
       '/attendance': 'pageAttendance',
       '/history': 'pageHistory',
@@ -2348,6 +2358,14 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   function renderAdminClasses() {
     if (!els.adminClassList) return;
     const classes = state.classes || [];
+    const selected = activeClass();
+    if (els.adminSelectedPanel) els.adminSelectedPanel.hidden = !selected;
+    if (selected) {
+      if (els.adminSelectedTitle) els.adminSelectedTitle.textContent = selected.name;
+      if (els.adminSelectedSub) {
+        els.adminSelectedSub.textContent = 'Pick what to do with ' + selected.name + '.';
+      }
+    }
     if (els.adminClassesSub) {
       els.adminClassesSub.textContent = classes.length + ' class' + (classes.length === 1 ? '' : 'es') + ' or quorum.';
     }
@@ -2550,10 +2568,14 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     if (activeView === 'history') clearSelectionState();
     const isAttendance = activeView === 'attendance';
 
-    els.tabAttendance.classList.toggle('is-active', isAttendance);
-    els.tabAttendance.setAttribute('aria-selected', String(isAttendance));
-    els.tabHistory.classList.toggle('is-active', !isAttendance);
-    els.tabHistory.setAttribute('aria-selected', String(!isAttendance));
+    if (els.tabAttendance) {
+      els.tabAttendance.classList.toggle('is-active', isAttendance);
+      els.tabAttendance.setAttribute('aria-selected', String(isAttendance));
+    }
+    if (els.tabHistory) {
+      els.tabHistory.classList.toggle('is-active', !isAttendance);
+      els.tabHistory.setAttribute('aria-selected', String(!isAttendance));
+    }
 
     els.attendanceView.hidden = !isAttendance;
     els.historyView.hidden = isAttendance;
@@ -5791,7 +5813,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }
 
     const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/admin', '/settings'];
-    if (teacherPaths.indexOf(router.current().path) === -1) router.navigate('/attendance', { replace: true });
+    if (teacherPaths.indexOf(router.current().path) === -1) router.navigate('/admin', { replace: true });
     if (!authScreen.hidden) return;
     renderClassBar();
     renderAll();
