@@ -306,6 +306,14 @@
       });
     }
     if (els.adminClassForm) els.adminClassForm.addEventListener('submit', createClassFromAdmin);
+    if (els.adminTakeAttendanceBtn) {
+      els.adminTakeAttendanceBtn.addEventListener('click', () => {
+        const classes = state.classes || [];
+        if (!classes.length) return;
+        if (!activeClass()) switchClass(classes[0].id);
+        router.navigate('/attendance');
+      });
+    }
     if (els.adminClassList) {
       els.adminClassList.addEventListener('click', (event) => {
         const openBtn = event.target.closest('[data-admin-class-open]');

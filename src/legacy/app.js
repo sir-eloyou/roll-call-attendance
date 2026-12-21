@@ -293,6 +293,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     headerMenuAdmin: $('headerMenuAdmin'),
     noClassNotice: $('noClassNotice'),
     adminClassesSub: $('adminClassesSub'),
+    adminTakeAttendanceBtn: $('adminTakeAttendanceBtn'),
     adminClassList: $('adminClassList'),
     adminClassForm: $('adminClassForm'),
     adminClassName: $('adminClassName'),
@@ -2111,6 +2112,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     if (els.adminClassesSub) {
       els.adminClassesSub.textContent = classes.length + ' class' + (classes.length === 1 ? '' : 'es') + ' or quorum.';
     }
+    if (els.adminTakeAttendanceBtn) els.adminTakeAttendanceBtn.hidden = classes.length === 0;
     if (!classes.length) {
       els.adminClassList.innerHTML = '<p class="page-empty">No classes or quorums yet. Create one above.</p>';
       return;
@@ -6747,6 +6749,14 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       });
     }
     if (els.adminClassForm) els.adminClassForm.addEventListener('submit', createClassFromAdmin);
+    if (els.adminTakeAttendanceBtn) {
+      els.adminTakeAttendanceBtn.addEventListener('click', () => {
+        const classes = state.classes || [];
+        if (!classes.length) return;
+        if (!activeClass()) switchClass(classes[0].id);
+        router.navigate('/attendance');
+      });
+    }
     if (els.adminClassList) {
       els.adminClassList.addEventListener('click', (event) => {
         const openBtn = event.target.closest('[data-admin-class-open]');

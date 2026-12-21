@@ -3037,6 +3037,14 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 .page-nav .tab.is-active { background: var(--primary); color: var(--primary-foreground); }
 .page-nav .tab-count { font-size: 11px; opacity: 0.85; }
 
+.panel-head-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .no-class-notice {
   display: flex;
   flex-wrap: wrap;

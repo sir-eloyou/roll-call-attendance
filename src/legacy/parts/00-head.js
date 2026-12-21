@@ -291,6 +291,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     headerMenuAdmin: $('headerMenuAdmin'),
     noClassNotice: $('noClassNotice'),
     adminClassesSub: $('adminClassesSub'),
+    adminTakeAttendanceBtn: $('adminTakeAttendanceBtn'),
     adminClassList: $('adminClassList'),
     adminClassForm: $('adminClassForm'),
     adminClassName: $('adminClassName'),

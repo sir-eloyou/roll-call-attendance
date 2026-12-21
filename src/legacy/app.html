@@ -437,11 +437,12 @@
           </div>
         </section>
         <section class="panel page-panel" id="adminClassesPanel" aria-labelledby="adminClassesTitle">
-          <div class="panel-head">
+          <div class="panel-head panel-head-action">
             <div>
               <h2 id="adminClassesTitle">Classes and quorums</h2>
               <p id="adminClassesSub">0 classes or quorums.</p>
             </div>
+            <button class="btn btn-primary btn-sm" id="adminTakeAttendanceBtn" type="button" hidden>Take attendance</button>
           </div>
           <form class="page-create" id="adminClassForm" novalidate>
             <input id="adminClassName" type="text" placeholder="Class or quorum name" maxlength="60" autocomplete="off" aria-label="Class or quorum name" />

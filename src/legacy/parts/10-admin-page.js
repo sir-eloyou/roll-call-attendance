@@ -12,6 +12,7 @@
     if (els.adminClassesSub) {
       els.adminClassesSub.textContent = classes.length + ' class' + (classes.length === 1 ? '' : 'es') + ' or quorum.';
     }
+    if (els.adminTakeAttendanceBtn) els.adminTakeAttendanceBtn.hidden = classes.length === 0;
     if (!classes.length) {
       els.adminClassList.innerHTML = '<p class="page-empty">No classes or quorums yet. Create one above.</p>';
       return;
