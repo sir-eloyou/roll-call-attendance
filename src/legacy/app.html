@@ -144,6 +144,7 @@
       <a class="tab" id="navMembers" href="#members" data-route>Members</a>
       <a class="tab" id="navClasses" href="#classes" data-route>Classes</a>
       <a class="tab" id="navCodes" href="#codes" data-route>Codes</a>
+      <a class="tab" id="navAdmin" href="#admin" data-route>Admin</a>
       <a class="tab" id="navSettings" href="#settings" data-route>Settings</a>
     </nav>
 
@@ -432,6 +433,45 @@
             </div>
           </div>
           <div class="page-list" id="classesPageList"></div>
+        </section>
+      </div>
+
+      <div class="route-page" id="pageAdmin" hidden>
+        <section class="intro" aria-labelledby="adminPageTitle">
+          <div class="intro-copy">
+            <p class="eyebrow">Admin</p>
+            <h1 id="adminPageTitle">Manage <em>classes and members</em></h1>
+            <p class="lede">Create or delete classes and quorums. Create or delete member accounts. All in this page.</p>
+          </div>
+        </section>
+        <section class="panel page-panel" aria-labelledby="adminClassesTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="adminClassesTitle">Classes and quorums</h2>
+              <p id="adminClassesSub">0 classes or quorums.</p>
+            </div>
+          </div>
+          <form class="page-create" id="adminClassForm" novalidate>
+            <input id="adminClassName" type="text" placeholder="Class or quorum name" maxlength="60" autocomplete="off" aria-label="Class or quorum name" />
+            <button class="btn btn-primary" id="adminClassBtn" type="submit">Create class</button>
+          </form>
+          <p class="page-list-note" id="adminClassError" role="alert" hidden></p>
+          <div class="page-list" id="adminClassList"></div>
+        </section>
+        <section class="panel page-panel" aria-labelledby="adminMembersTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="adminMembersTitle">Member accounts</h2>
+              <p id="adminMembersSub">Every member account, with or without a class.</p>
+            </div>
+          </div>
+          <form class="page-create" id="adminMemberForm" novalidate>
+            <input id="adminMemberName" type="text" placeholder="Member full name" maxlength="60" autocomplete="off" aria-label="Member full name" />
+            <button class="btn btn-primary" id="adminMemberBtn" type="submit">Create member</button>
+          </form>
+          <p class="page-list-note" id="adminMemberError" role="alert" hidden></p>
+          <p class="page-list-note">Delete an account to remove the member from every class or quorum.</p>
+          <div class="page-list" id="adminMemberList"></div>
         </section>
       </div>
 
