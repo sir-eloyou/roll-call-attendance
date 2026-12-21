@@ -77,6 +77,7 @@ export default function AttendanceScreen() {
   const [session, setSession] = useState(null);
   const [classes, setClasses] = useState([]);
   const [students, setStudents] = useState([]);
+  const [members, setMembers] = useState([]);
   const [records, setRecords] = useState({});
   const [dayNotes, setDayNotes] = useState({});
   const [activeClassId, setActiveClassId] = useState('');
@@ -103,13 +104,24 @@ export default function AttendanceScreen() {
   const [exportError, setExportError] = useState('');
   const [exporting, setExporting] = useState(false);
 
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const bulkDialogRef = useRef(null);
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
+  const [bulkMode, setBulkMode] = useState('new');
+  const [bulkText, setBulkText] = useState('');
+  const [bulkSavedSelected, setBulkSavedSelected] = useState(() => new Set());
+  const [bulkError, setBulkError] = useState('');
+  const [bulkAdding, setBulkAdding] = useState(false);
+
   const load = useCallback(async () => {
     try {
       setError('');
       const data = await loadClassesData();
-      const [attendanceRows, noteRows] = await Promise.all([
+      const [attendanceRows, noteRows, memberRows] = await Promise.all([
         api.get('attendance?select=attendance_date,student_id,status'),
-        api.get('day_notes?select=class_id,note_date,note')
+        api.get('day_notes?select=class_id,note_date,note'),
+        api.get('members?select=id,name&order=created_at.asc')
       ]);
       const map = {};
       for (const row of Array.isArray(attendanceRows) ? attendanceRows : []) {
@@ -125,6 +137,7 @@ export default function AttendanceScreen() {
       }
       setClasses(data.classes);
       setStudents(data.students);
+      setMembers(Array.isArray(memberRows) ? memberRows : []);
       setRecords(map);
       setDayNotes(notes);
       setActiveClassId((current) => {
@@ -173,6 +186,18 @@ export default function AttendanceScreen() {
       document.body.classList.remove('modal-open');
     }
   }, [exportOpen]);
+
+  useEffect(() => {
+    const dialog = bulkDialogRef.current;
+    if (!dialog) return;
+    if (bulkDialogOpen && !dialog.open) {
+      try { dialog.showModal(); } catch (e) {}
+      document.body.classList.add('modal-open');
+    } else if (!bulkDialogOpen && dialog.open) {
+      try { dialog.close(); } catch (e) {}
+      document.body.classList.remove('modal-open');
+    }
+  }, [bulkDialogOpen]);
 
   useEffect(() => {
     if (exportOpen) document.body.classList.add('modal-open');
@@ -386,7 +411,8 @@ export default function AttendanceScreen() {
     }
     setAdding(true);
     try {
-      await api.insert('students', { id: makeId(), name, class_id: activeClassId });
+      const savedRows = await api.insert('students', { id: makeId(), name, class_id: activeClassId });
+      const savedRow = Array.isArray(savedRows) ? savedRows[0] : savedRows;
       setAddName('');
       setNotice(name + ' added to the class or quorum.');
       await load();
@@ -400,6 +426,346 @@ export default function AttendanceScreen() {
       setAddError('Could not add the member. Check your connection and try again.');
     } finally {
       setAdding(false);
+    }
+  }
+
+  // ---------- Bulk selection ----------
+  function enterSelectionMode() {
+    if (!classStudents.length) return;
+    setSelectionMode(true);
+    setSelectedIds(new Set());
+  }
+
+  function exitSelectionMode() {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  }
+
+  function toggleSelect(studentId) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(studentId)) next.delete(studentId);
+      else next.add(studentId);
+      return next;
+    });
+  }
+
+  function selectAllStudents() {
+    setSelectedIds(new Set(classStudents.map((s) => s.id)));
+  }
+
+  function clearSelectedStudents() {
+    setSelectedIds(new Set());
+  }
+
+  async function markSelectedStudents(targetStatus) {
+    const selected = classStudents.filter((s) => selectedIds.has(s.id));
+    if (!selected.length) return;
+    const date = selectedDate;
+    const record = records[date] || {};
+    const changes = selected.filter((s) => (record[s.id] || null) !== targetStatus);
+    if (!changes.length) {
+      setNotice(
+        targetStatus
+          ? `Selected members are already marked ${STATUS_LABELS[targetStatus].toLowerCase()}.`
+          : 'Selected members are already not marked.'
+      );
+      return;
+    }
+    const before = { ...record };
+    const nextRecord = { ...record };
+    for (const s of changes) {
+      if (targetStatus) nextRecord[s.id] = targetStatus;
+      else delete nextRecord[s.id];
+    }
+    setRecords((current) => {
+      const next = { ...current };
+      if (Object.keys(nextRecord).length) next[date] = nextRecord;
+      else delete next[date];
+      return next;
+    });
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+
+    const count = changes.length;
+    const message = targetStatus
+      ? `${count} ${count === 1 ? 'member' : 'members'} marked ${STATUS_LABELS[targetStatus].toLowerCase()}.`
+      : `Marks cleared for ${count} ${count === 1 ? 'member' : 'members'}.`;
+
+    try {
+      if (targetStatus) {
+        await api.upsert(
+          'attendance?on_conflict=attendance_date,student_id',
+          changes.map((s) => ({
+            attendance_date: date,
+            student_id: s.id,
+            status: targetStatus,
+            updated_at: new Date().toISOString()
+          }))
+        );
+      } else {
+        const ids = changes.map((s) => s.id);
+        await api.remove(
+          'attendance?attendance_date=eq.' + encodeURIComponent(date) +
+          '&student_id=in.(' + ids.map(encodeURIComponent).join(',') + ')'
+        );
+      }
+      setNotice(message);
+    } catch (saveError) {
+      if (saveError && saveError.message === 'SESSION_ENDED') {
+        clearSession();
+        router.replace('/login');
+        return;
+      }
+      setRecords((current) => ({ ...current, [date]: before }));
+      setNotice('Could not update the selected members. Check your connection and try again.');
+    }
+  }
+
+  async function removeSelectedStudents() {
+    const selected = classStudents.filter((s) => selectedIds.has(s.id));
+    if (!selected.length) return;
+    const count = selected.length;
+    const msg = count === 1
+      ? `Remove ${selected[0].name}?\nTheir attendance records will also be removed. This cannot be undone.`
+      : `Remove ${count} members?\nTheir attendance records will also be removed. This cannot be undone.`;
+    if (!window.confirm(msg)) return;
+    const ids = selected.map((s) => s.id);
+    const memberIds = students
+      .filter((s) => ids.includes(s.id) && s.member_id)
+      .map((s) => s.member_id);
+    try {
+      const deleted = await api.remove('students?id=in.(' + ids.map(encodeURIComponent).join(',') + ')');
+      if (Array.isArray(deleted) && deleted.length === 0) {
+        setNotice('The database did not delete the members. Check the delete rule for the students table in Supabase.');
+        return;
+      }
+      for (const memberId of memberIds) {
+        try {
+          const remaining = await api.get('students?select=id&member_id=eq.' + encodeURIComponent(memberId) + '&limit=1');
+          if (Array.isArray(remaining) && remaining.length) continue;
+          await api.remove('members?id=eq.' + encodeURIComponent(memberId));
+        } catch (e) {}
+      }
+    } catch (saveError) {
+      if (saveError && saveError.message === 'SESSION_ENDED') {
+        clearSession();
+        router.replace('/login');
+        return;
+      }
+      setNotice('Could not remove the members. Check your connection and try again.');
+      return;
+    }
+    const removeSet = new Set(ids);
+    setStudents((prev) => prev.filter((s) => !removeSet.has(s.id)));
+    setRecords((current) => {
+      const next = { ...current };
+      for (const date of Object.keys(next)) {
+        for (const id of removeSet) delete next[date][id];
+        if (Object.keys(next[date]).length === 0) delete next[date];
+      }
+      return next;
+    });
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+    const message = removeSet.size === 1
+      ? '1 member removed from the class or quorum.'
+      : `${removeSet.size} members removed from the class or quorum.`;
+    setNotice(message);
+  }
+
+  async function removeStudent(studentId) {
+    const student = students.find((s) => s.id === studentId);
+    if (!student) return;
+    if (!window.confirm(`Remove ${student.name}?\nTheir attendance records will also be removed. This cannot be undone.`)) return;
+    try {
+      const deleted = await api.remove('students?id=eq.' + encodeURIComponent(studentId));
+      if (Array.isArray(deleted) && deleted.length === 0) {
+        setNotice('The database did not delete this member. Check the delete rule for the students table in Supabase.');
+        return;
+      }
+      if (student.member_id) {
+        try {
+          const remaining = await api.get('students?select=id&member_id=eq.' + encodeURIComponent(student.member_id) + '&limit=1');
+          if (!(Array.isArray(remaining) && remaining.length)) {
+            await api.remove('members?id=eq.' + encodeURIComponent(student.member_id));
+          }
+        } catch (e) {}
+      }
+    } catch (saveError) {
+      if (saveError && saveError.message === 'SESSION_ENDED') {
+        clearSession();
+        router.replace('/login');
+        return;
+      }
+      setNotice('Could not remove the member. Check your connection and try again.');
+      return;
+    }
+    setStudents((prev) => prev.filter((s) => s.id !== studentId));
+    setRecords((current) => {
+      const next = { ...current };
+      for (const date of Object.keys(next)) {
+        delete next[date][studentId];
+        if (Object.keys(next[date]).length === 0) delete next[date];
+      }
+      return next;
+    });
+    setNotice(`${student.name} removed from the class or quorum.`);
+  }
+
+  // ---------- Bulk add members ----------
+  function savedMembersForClass() {
+    const inClass = new Set(classStudents.map((s) => s.member_id).filter(Boolean));
+    const namesInClass = new Set(classStudents.map((s) => s.name.toLowerCase()));
+    return (members || [])
+      .filter((m) => {
+        if (!m || !m.id) return false;
+        if (inClass.has(m.id)) return false;
+        const name = String(m.name || '').trim();
+        if (!name) return false;
+        return !namesInClass.has(name.toLowerCase());
+      })
+      .slice()
+      .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  }
+
+  function parseBulkStudents(raw) {
+    const lines = String(raw || '').split(/\r?\n/);
+    const seen = new Set(classStudents.map((s) => s.name.toLowerCase()));
+    const out = [];
+    let skipped = 0;
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      const name = line.replace(/\s+/g, ' ');
+      if (!name) return { error: `Line ${i + 1}: add a member name.` };
+      if (name.length > 60) return { error: `Line ${i + 1}: the name has more than 60 characters.` };
+      const key = name.toLowerCase();
+      if (seen.has(key)) {
+        skipped += 1;
+        continue;
+      }
+      seen.add(key);
+      out.push({ name });
+      if (out.length > 200) return { error: 'Add 200 members or fewer at one time.' };
+    }
+    if (!out.length && !skipped) return { error: 'Type at least one member, one on each line.' };
+    return { students: out, skipped };
+  }
+
+  function openBulkDialog() {
+    if (!activeClassId) {
+      setNotice('Create a class or quorum first, then add members to it.');
+      return;
+    }
+    setBulkText('');
+    setBulkError('');
+    setBulkMode('new');
+    setBulkSavedSelected(new Set());
+    setBulkDialogOpen(true);
+  }
+
+  function closeBulkDialog() {
+    setBulkDialogOpen(false);
+  }
+
+  function changeBulkMode(mode) {
+    const saved = mode === 'saved';
+    setBulkMode(saved ? 'saved' : 'new');
+    setBulkError('');
+    if (saved) {
+      setBulkSavedSelected(new Set(savedMembersForClass().map((m) => m.id)));
+    }
+  }
+
+  async function submitBulk(event) {
+    event.preventDefault();
+    if (bulkAdding) return;
+    setBulkError('');
+    if (!activeClassId) {
+      setBulkError('Create a class or quorum first, then add members to it.');
+      return;
+    }
+    const savedMode = bulkMode === 'saved';
+    let newStudents = [];
+    let parsedSkipped = 0;
+    if (savedMode) {
+      const byId = new Map(savedMembersForClass().map((m) => [m.id, m]));
+      newStudents = Array.from(bulkSavedSelected)
+        .map((id) => byId.get(id))
+        .filter(Boolean)
+        .map((m) => ({
+          id: makeId(),
+          name: String(m.name || '').trim(),
+          class_id: activeClassId,
+          member_id: m.id
+        }));
+      if (!newStudents.length) {
+        setBulkError('Select at least one saved member, or choose New members.');
+        return;
+      }
+    } else {
+      const parsed = parseBulkStudents(bulkText);
+      if (parsed.error) {
+        setBulkError(parsed.error);
+        return;
+      }
+      if (!parsed.students.length) {
+        const count = parsed.skipped;
+        closeBulkDialog();
+        setNotice(
+          count === 1
+            ? 'That member is already in this class or quorum.'
+            : `All ${count} members are already in this class or quorum.`
+        );
+        return;
+      }
+      parsedSkipped = parsed.skipped;
+      newStudents = parsed.students.map((s) => ({
+        id: makeId(),
+        name: s.name,
+        class_id: activeClassId,
+        member_id: ''
+      }));
+    }
+
+    setBulkAdding(true);
+    try {
+      const savedRows = await api.insert(
+        'students',
+        newStudents.map((s) => ({
+          id: s.id,
+          name: s.name,
+          class_id: s.class_id,
+          ...(s.member_id ? { member_id: s.member_id } : {})
+        }))
+      );
+      if (Array.isArray(savedRows)) {
+        const byId = new Map(savedRows.map((r) => [r.id, r.member_id]));
+        newStudents.forEach((s) => {
+          if (typeof byId.get(s.id) === 'string') s.member_id = byId.get(s.id);
+        });
+      }
+      setStudents((prev) => [...prev, ...newStudents]);
+      setBulkText('');
+      closeBulkDialog();
+      const added = newStudents.length;
+      if (savedMode) {
+        setNotice(`${added} ${added === 1 ? 'member' : 'members'} copied to the class or quorum.`);
+      } else {
+        const addedText = `${added} ${added === 1 ? 'member' : 'members'} added`;
+        if (!parsedSkipped) setNotice(`${addedText} to the class or quorum.`);
+        else setNotice(`${addedText}. ${parsedSkipped} ${parsedSkipped === 1 ? 'duplicate was' : 'duplicates were'} skipped.`);
+      }
+    } catch (saveError) {
+      if (saveError && saveError.message === 'SESSION_ENDED') {
+        clearSession();
+        router.replace('/login');
+        return;
+      }
+      setBulkError('Could not add the members. Check your connection and try again.');
+    } finally {
+      setBulkAdding(false);
     }
   }
 
@@ -632,8 +998,36 @@ export default function AttendanceScreen() {
                   <div className="panel-actions">
                     <button className="btn btn-soft" type="button" onClick={markAllPresent} disabled={!total}>All present</button>
                     <button className="btn btn-ghost" type="button" onClick={clearDay} disabled={!counts.marked}>Clear</button>
+                    {!selectionMode ? (
+                      <button className="btn btn-ghost" type="button" onClick={enterSelectionMode} disabled={!classStudents.length}>Select members</button>
+                    ) : null}
                   </div>
                 </div>
+
+                {selectionMode ? (
+                  <div className="bulk-bar">
+                    <div className="bulk-bar-top">
+                      <strong className="bulk-count">
+                        {selectedIds.size === 0
+                          ? 'No members selected'
+                          : `${selectedIds.size} ${selectedIds.size === 1 ? 'member' : 'members'} selected`}
+                      </strong>
+                      <div className="bulk-links">
+                        <button className="link-btn" type="button" onClick={selectAllStudents} disabled={selectedIds.size === classStudents.length}>Select all</button>
+                        <button className="link-btn" type="button" onClick={clearSelectedStudents} disabled={selectedIds.size === 0}>Clear selection</button>
+                        <button className="link-btn" type="button" onClick={exitSelectionMode}>Done</button>
+                      </div>
+                    </div>
+                    <div className="bulk-actions" role="group" aria-label="Actions for selected members">
+                      <button className="bulk-status-btn" type="button" data-bulk-status="present" onClick={() => markSelectedStudents('present')} disabled={selectedIds.size === 0}>Present</button>
+                      <button className="bulk-status-btn" type="button" data-bulk-status="late" onClick={() => markSelectedStudents('late')} disabled={selectedIds.size === 0}>Late</button>
+                      <button className="bulk-status-btn" type="button" data-bulk-status="absent" onClick={() => markSelectedStudents('absent')} disabled={selectedIds.size === 0}>Absent</button>
+                      <button className="bulk-status-btn bulk-unmark" type="button" onClick={() => markSelectedStudents(null)} disabled={selectedIds.size === 0}>Unmark</button>
+                      <button className="bulk-status-btn bulk-remove" type="button" onClick={removeSelectedStudents} disabled={selectedIds.size === 0}>Remove</button>
+                    </div>
+                    <p className="bulk-note">Tap a member to select or clear them. Mark buttons use the selected day.</p>
+                  </div>
+                ) : null}
 
                 <div className="roll-tools">
                   <input type="search" placeholder="Search members by name" aria-label="Search members" value={search} onChange={(event) => setSearch(event.target.value)} />
@@ -662,17 +1056,47 @@ export default function AttendanceScreen() {
                   />
                 </div>
 
-                <ul className="student-list" aria-label="Members">
+                <ul className={'student-list' + (selectionMode ? ' is-selecting' : '')} aria-label="Members">
                   {visibleStudents.map((student) => {
                     const status = STATUSES.includes(record[student.id]) ? record[student.id] : 'unmarked';
+                    const isSelected = selectionMode && selectedIds.has(student.id);
                     return (
-                      <li className={'student-row' + (pending[student.id] ? ' is-pending' : '')} key={student.id} data-status={status}>
+                      <li
+                        className={'student-row' + (isSelected ? ' is-selected' : '') + (pending[student.id] ? ' is-pending' : '')}
+                        key={student.id}
+                        data-status={status}
+                        onClick={(event) => {
+                          if (!selectionMode) return;
+                          if (event.target.closest('button,input')) return;
+                          toggleSelect(student.id);
+                        }}
+                      >
                         <div className="student-top">
+                          <input
+                            type="checkbox"
+                            className="row-check"
+                            aria-label={'Select ' + student.name}
+                            checked={selectedIds.has(student.id)}
+                            onChange={() => toggleSelect(student.id)}
+                          />
                           <span className="avatar" aria-hidden="true">{initials(student.name)}</span>
                           <div className="student-text">
                             <p className="student-name">{student.name}</p>
                             <p className="student-meta"><span className="meta-status">{STATUS_LABELS[status]}</span></p>
                             {student.note ? <p className="student-note">{student.note}</p> : null}
+                          </div>
+                          <div className="row-actions">
+                            <button
+                              type="button"
+                              className="remove-btn"
+                              aria-label={'Remove ' + student.name}
+                              title="Remove member"
+                              onClick={() => removeStudent(student.id)}
+                            >
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                              </svg>
+                            </button>
                           </div>
                         </div>
                         <div className="status-group" role="group" aria-label={'Attendance for ' + student.name}>
@@ -726,6 +1150,9 @@ export default function AttendanceScreen() {
                       {adding ? 'Adding…' : 'Add to class or quorum'}
                     </button>
                   </form>
+                  <button className="btn btn-soft btn-block bulk-open-btn" type="button" onClick={openBulkDialog}>
+                    Add many members
+                  </button>
                 </section>
               </aside>
             </div>
@@ -808,6 +1235,107 @@ export default function AttendanceScreen() {
               <button className="btn btn-modal-cancel" type="button" onClick={closeExportDialog}>Cancel</button>
               <button className="btn btn-primary" type="submit" disabled={exporting}>
                 <span>Download PDF</span>
+              </button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog
+          ref={bulkDialogRef}
+          className="modal"
+          aria-labelledby="bulkDialogTitle"
+          onClose={() => setBulkDialogOpen(false)}
+        >
+          <h2 id="bulkDialogTitle">Add many members</h2>
+          <p>Add new names, or copy members already saved in your database.</p>
+          <form onSubmit={submitBulk} noValidate>
+            <div className="copy-members-box bulk-mode-box">
+              <label className="choice-row">
+                <input
+                  type="radio"
+                  name="bulkMode"
+                  value="new"
+                  checked={bulkMode === 'new'}
+                  onChange={() => changeBulkMode('new')}
+                />
+                <span><strong>New members</strong><small>Type names to create new member records with a pass code.</small></span>
+              </label>
+              <label className="choice-row">
+                <input
+                  type="radio"
+                  name="bulkMode"
+                  value="saved"
+                  checked={bulkMode === 'saved'}
+                  onChange={() => changeBulkMode('saved')}
+                />
+                <span><strong>Copy saved members</strong><small>Pick members already saved in your database.</small></span>
+              </label>
+            </div>
+            <div className="field" hidden={bulkMode === 'saved'}>
+              <label htmlFor="bulkInput">Members</label>
+              <textarea
+                id="bulkInput"
+                rows={8}
+                maxLength={12000}
+                placeholder={'Maya Chen\nLeo Santos\nAna Cruz'}
+                autoComplete="off"
+                value={bulkText}
+                onChange={(event) => setBulkText(event.target.value)}
+              />
+            </div>
+            <div hidden={bulkMode !== 'saved'}>
+              <div className="copy-tools">
+                <button
+                  className="link-btn"
+                  type="button"
+                  onClick={() => setBulkSavedSelected(new Set(savedMembersForClass().map((m) => m.id)))}
+                >
+                  Select all
+                </button>
+                <button
+                  className="link-btn"
+                  type="button"
+                  onClick={() => setBulkSavedSelected(new Set())}
+                >
+                  Clear selection
+                </button>
+                <span className="copy-count">{bulkSavedSelected.size} selected</span>
+              </div>
+              <div className="copy-member-list">
+                {savedMembersForClass().length === 0 ? (
+                  <p className="copy-empty">Every saved member is already in this class or quorum.</p>
+                ) : (
+                  savedMembersForClass().map((m) => (
+                    <label className="copy-member-row" key={m.id}>
+                      <input
+                        type="checkbox"
+                        checked={bulkSavedSelected.has(m.id)}
+                        onChange={() => {
+                          setBulkSavedSelected((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(m.id)) next.delete(m.id);
+                            else next.add(m.id);
+                            return next;
+                          });
+                        }}
+                      />
+                      <span className="copy-member-name">{m.name}</span>
+                    </label>
+                  ))
+                )}
+              </div>
+              <p className="bulk-hint">
+                {savedMembersForClass().length === 0
+                  ? 'No saved members can be copied into this class or quorum.'
+                  : `${bulkSavedSelected.size} ${bulkSavedSelected.size === 1 ? 'member' : 'members'} selected. Members keep their pass code and QR card.`}
+              </p>
+            </div>
+            <p className="form-error" role="alert" hidden={!bulkError}>{bulkError}</p>
+            <p className="bulk-hint" hidden={bulkMode === 'saved'}>One line for each member. Duplicate names are skipped.</p>
+            <div className="modal-actions">
+              <button className="btn btn-modal-cancel" type="button" onClick={closeBulkDialog}>Cancel</button>
+              <button className="btn btn-primary" type="submit" disabled={bulkAdding}>
+                {bulkAdding ? 'Adding…' : 'Add members'}
               </button>
             </div>
           </form>
