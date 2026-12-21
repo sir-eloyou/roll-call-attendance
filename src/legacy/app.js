@@ -15,7 +15,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   const THEME_KEY = 'rollcall-theme-v1';
   const OAUTH_KEY = 'rollcall-oauth-v1';
   const OAUTH_REDIRECT = 'rollcall://auth-callback';
-  const DEFAULT_CLASS_NAME = 'My Class or Quorum';
   const STATUSES = ['present', 'late', 'absent'];
   const STATUS_LABELS = {
     present: 'Present',
@@ -1342,17 +1341,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       id: row.id,
       name: row.name
     }));
-
-    // A new account starts with one class, so the roll book is ready to use.
-    if (!classes.length) {
-      const id = makeId();
-      await apiRequest('classes', {
-        method: 'POST',
-        headers: JSON_HEADERS,
-        body: JSON.stringify({ id, name: DEFAULT_CLASS_NAME })
-      });
-      classes = [{ id, name: DEFAULT_CLASS_NAME }];
-    }
 
     const classIds = new Set(classes.map((item) => item.id));
     const students = (Array.isArray(studentRows) ? studentRows : [])

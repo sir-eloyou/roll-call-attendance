@@ -100,17 +100,6 @@
       name: row.name
     }));
 
-    // A new account starts with one class, so the roll book is ready to use.
-    if (!classes.length) {
-      const id = makeId();
-      await apiRequest('classes', {
-        method: 'POST',
-        headers: JSON_HEADERS,
-        body: JSON.stringify({ id, name: DEFAULT_CLASS_NAME })
-      });
-      classes = [{ id, name: DEFAULT_CLASS_NAME }];
-    }
-
     const classIds = new Set(classes.map((item) => item.id));
     const students = (Array.isArray(studentRows) ? studentRows : [])
       .filter((row) => classIds.has(row.class_id))

@@ -13,7 +13,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   const THEME_KEY = 'rollcall-theme-v1';
   const OAUTH_KEY = 'rollcall-oauth-v1';
   const OAUTH_REDIRECT = 'rollcall://auth-callback';
-  const DEFAULT_CLASS_NAME = 'My Class or Quorum';
   const STATUSES = ['present', 'late', 'absent'];
   const STATUS_LABELS = {
     present: 'Present',
