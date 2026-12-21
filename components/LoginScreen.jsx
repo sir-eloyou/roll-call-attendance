@@ -78,7 +78,10 @@ export default function LoginScreen() {
                 setView('reset');
                 setEmail(user.email || '');
                 setMessage('Choose a new password for your account.');
+                setReady(true);
               }
+              try { window.history.replaceState({}, '', window.location.pathname); } catch (e) {}
+              return;
             } else {
               if (!cancelled) {
                 setMessage('Email confirmed. Welcome to Roll Call.');
@@ -90,7 +93,7 @@ export default function LoginScreen() {
             }
           }
         } catch (e) {
-          if (!cancelled) setError('That link is old or already used. Request a new one.');
+          if (!cancelled) { setError('That link is old or already used. Request a new one.'); setReady(true); }
         }
         try { window.history.replaceState({}, '', window.location.pathname); } catch (e) {}
       } else if (redirect && redirect.params) {
@@ -105,6 +108,7 @@ export default function LoginScreen() {
             if (linkProblem) setError('That link is old or already used. Sign in, or sign up again for a new link.');
             else if (cancelledO) setError('Sign in was cancelled. Try again.');
             else setError('Could not finish Google sign in. Try again or use your email.');
+            setReady(true);
           }
         } else if (pending && p.code) {
           try {
@@ -120,12 +124,12 @@ export default function LoginScreen() {
               router.replace('/admin');
               return;
             }
-            if (!cancelled) setError('Could not finish Google sign in. Try again or use your email.');
+            if (!cancelled) { setError('Could not finish Google sign in. Try again or use your email.'); setReady(true); }
           } catch (e) {
-            if (!cancelled) setError('Could not finish Google sign in. Try again or use your email.');
+            if (!cancelled) { setError('Could not finish Google sign in. Try again or use your email.'); setReady(true); }
           }
         } else {
-          if (!cancelled) setError('That sign in link expired. Click the button again.');
+          if (!cancelled) { setError('That sign in link expired. Click the button again.'); setReady(true); }
         }
         try { window.history.replaceState({}, '', window.location.pathname); } catch (e) {}
       }
