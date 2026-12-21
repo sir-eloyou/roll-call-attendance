@@ -239,7 +239,7 @@ export default function AdminScreen() {
           <p className="page-list-note" style={{ margin: '4px 0 0' }}>{email}</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <a className="btn btn-soft btn-sm" href="/#classes">Class pages</a>
+          <a className="btn btn-soft btn-sm" href="/classes">Class pages</a>
           <button className="btn btn-ghost btn-sm" type="button" onClick={goLogin}>Sign out</button>
         </div>
       </div>

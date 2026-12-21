@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react';
 
 const THEME_KEY = 'rollcall-theme-v1';
 const TABS = [
-  { href: '/#attendance', label: 'Take attendance' },
-  { href: '/#history', label: 'History' },
-  { href: '/#members', label: 'Members' },
+  { href: '/', label: 'Take attendance' },
+  { href: '/history', label: 'History' },
+  { href: '/members', label: 'Members' },
   { href: '/classes', label: 'Classes' },
-  { href: '/#codes', label: 'Codes' },
-  { href: '/#settings', label: 'Settings' }
+  { href: '/codes', label: 'Codes' },
+  { href: '/settings', label: 'Settings' }
 ];
 
 export default function AppHeader({ classes, activeClassId, onPickClass, activeTab, email, onSignOut }) {
