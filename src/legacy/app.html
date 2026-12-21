@@ -133,24 +133,18 @@
             <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
             <span class="theme-toggle-label">Dark mode</span>
           </button>
-          <button class="header-menu-item" id="headerMenuAdmin" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
-            Admin page
-          </button>
           <button class="header-menu-item" id="headerMenuSignOut" type="button">Sign out</button>
         </div>
       </div>
     </div>
 
-    <nav class="page-nav" id="teacherNav" aria-label="Class pages" hidden>
-      <a class="tab" href="#attendance" data-route>Take attendance</a>
-      <a class="tab" href="#history" data-route>History</a>
-      <a class="tab" href="#codes" data-route>Codes</a>
-      <a class="tab" href="#members" data-route>Members</a>
-    </nav>
-    <nav class="page-nav" id="adminNav" aria-label="Admin pages">
-      <a class="tab" id="navAdmin" href="#admin" data-route>Admin</a>
+    <nav class="page-nav" id="teacherNav" aria-label="Pages">
+      <a class="tab is-active" id="tabAttendance" href="#attendance" data-route>Take attendance</a>
+      <a class="tab" id="tabHistory" href="#history" data-route>History <span class="tab-count" id="historyCount">0</span></a>
+      <a class="tab" id="navMembers" href="#members" data-route>Members</a>
       <a class="tab" id="navClasses" href="#classes" data-route>Classes</a>
+      <a class="tab" id="navCodes" href="#codes" data-route>Codes</a>
+      <a class="tab" id="navSettings" href="#settings" data-route>Settings</a>
     </nav>
 
     <div class="page-inner">
@@ -394,7 +388,7 @@
         <section class="panel page-panel" aria-labelledby="membersListTitle">
           <div class="panel-head">
             <div>
-              <h2 id="membersListTitle">Members in this class or quorum</h2>
+              <h2 id="membersListTitle">Member list</h2>
               <p id="membersPageSub">No class or quorum yet.</p>
             </div>
           </div>
@@ -423,45 +417,6 @@
             </div>
           </div>
           <div class="page-list" id="classesPageList"></div>
-        </section>
-      </div>
-
-      <div class="route-page" id="pageAdmin" hidden>
-        <section class="intro" aria-labelledby="adminPageTitle">
-          <div class="intro-copy">
-            <p class="eyebrow">Admin</p>
-            <h1 id="adminPageTitle">Manage <em>classes and members</em></h1>
-            <p class="lede">Create or delete classes and quorums. Create or delete member accounts. All in this page.</p>
-          </div>
-        </section>
-        <section class="panel page-panel" aria-labelledby="adminClassesTitle">
-          <div class="panel-head">
-            <div>
-              <h2 id="adminClassesTitle">Classes and quorums</h2>
-              <p id="adminClassesSub">0 classes or quorums.</p>
-            </div>
-          </div>
-          <form class="page-create" id="adminClassForm" novalidate>
-            <input id="adminClassName" type="text" placeholder="Class or quorum name" maxlength="60" autocomplete="off" aria-label="Class or quorum name" />
-            <button class="btn btn-primary" id="adminClassBtn" type="submit">Create class</button>
-          </form>
-          <p class="page-list-note" id="adminClassError" role="alert" hidden></p>
-          <div class="page-list" id="adminClassList"></div>
-        </section>
-        <section class="panel page-panel" aria-labelledby="adminMembersTitle">
-          <div class="panel-head">
-            <div>
-              <h2 id="adminMembersTitle">Member accounts</h2>
-              <p id="adminMembersSub">Every member account, with or without a class.</p>
-            </div>
-          </div>
-          <form class="page-create" id="adminMemberForm" novalidate>
-            <input id="adminMemberName" type="text" placeholder="Member full name" maxlength="60" autocomplete="off" aria-label="Member full name" />
-            <button class="btn btn-primary" id="adminMemberBtn" type="submit">Create member</button>
-          </form>
-          <p class="page-list-note" id="adminMemberError" role="alert" hidden></p>
-          <p class="page-list-note">Delete an account to remove the member from every class or quorum.</p>
-          <div class="page-list" id="adminMemberList"></div>
         </section>
       </div>
 

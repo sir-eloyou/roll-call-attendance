@@ -225,7 +225,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     headerMenu: $('headerMenu'),
     headerMenuEmail: $('headerMenuEmail'),
     headerMenuClass: $('headerMenuClass'),
-    headerMenuAdmin: $('headerMenuAdmin'),
     headerMenuSignOut: $('headerMenuSignOut'),
     signOutBtn: $('signOutBtn'),
     saveStatus: $('saveStatus'),
@@ -296,20 +295,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     classesPageDeleteBtn: $('classesPageDeleteBtn'),
     classesPageSub: $('classesPageSub'),
     classesPageList: $('classesPageList'),
-    pageAdmin: $('pageAdmin'),
-    adminClassForm: $('adminClassForm'),
-    adminClassName: $('adminClassName'),
-    adminClassBtn: $('adminClassBtn'),
-    adminClassError: $('adminClassError'),
-    adminClassesSub: $('adminClassesSub'),
-    adminClassList: $('adminClassList'),
-    adminNav: $('adminNav'),
-    adminMemberForm: $('adminMemberForm'),
-    adminMemberName: $('adminMemberName'),
-    adminMemberBtn: $('adminMemberBtn'),
-    adminMemberError: $('adminMemberError'),
-    adminMembersSub: $('adminMembersSub'),
-    adminMemberList: $('adminMemberList'),
     codesPageCopyAllBtn: $('codesPageCopyAllBtn'),
     codesPageList: $('codesPageList'),
     settingsEmail: $('settingsEmail'),
@@ -512,10 +497,8 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   let switchingClass = false;
   let syncingQueue = false;
   let classDialogMode = 'create';
-  let classRenameId = '';
   let editingStudentId = null;
   let editInFlight = false;
-  let memberCreateInFlight = false;
   let selectionMode = false;
   const selectedStudentIds = new Set();
 
@@ -1338,6 +1321,17 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       name: row.name
     }));
 
+    // A new account starts with one class, so the roll book is ready to use.
+    if (!classes.length) {
+      const id = makeId();
+      await apiRequest('classes', {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ id, name: DEFAULT_CLASS_NAME })
+      });
+      classes = [{ id, name: DEFAULT_CLASS_NAME }];
+    }
+
     const classIds = new Set(classes.map((item) => item.id));
     const students = (Array.isArray(studentRows) ? studentRows : [])
       .filter((row) => classIds.has(row.class_id))
@@ -1381,9 +1375,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }
 
     const previousActive = state.activeClassId;
-    const activeClassId = classIds.has(previousActive)
-      ? previousActive
-      : (classes[0] ? classes[0].id : '');
+    const activeClassId = classIds.has(previousActive) ? previousActive : classes[0].id;
 
     return { classes, activeClassId, students, members, records, dayNotes };
   }
@@ -1792,12 +1784,11 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
 
     const busy = isBusy() || classInFlight;
     els.classSelect.disabled = state.classes.length === 0 || busy;
-    els.deleteClassBtn.disabled = state.classes.length === 0 || busy;
+    els.deleteClassBtn.disabled = state.classes.length <= 1 || busy;
     els.renameClassBtn.disabled = state.classes.length === 0 || busy;
     els.newClassBtn.disabled = busy;
     if (els.scanOpenBtn) els.scanOpenBtn.disabled = state.classes.length === 0 || busy;
     if (els.memberCodesBtn) els.memberCodesBtn.disabled = state.classes.length === 0 || busy;
-    if (els.classBar) els.classBar.hidden = !isRemote || !state.classes.length;
     const email = currentUser ? currentUser.email : '';
     els.accountEmail.textContent = email;
     els.accountEmail.title = email;
@@ -1895,7 +1886,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     els.markAllBtn.disabled = busy || counts.total === 0 || counts.present === counts.total;
     els.clearBtn.disabled = busy || counts.marked === 0;
 
-    if (els.historyCount) els.historyCount.textContent = dates.length;
+    els.historyCount.textContent = dates.length;
     const canExport = dates.length > 0;
     els.exportTop.disabled = !canExport;
     els.exportHistory.disabled = !canExport;
@@ -1915,7 +1906,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       return;
     }
 
-    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/admin', '/settings'];
+    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/settings'];
     if (teacherPaths.indexOf(path) !== -1) {
       if (appPage.hidden) {
         if (session) {
@@ -1952,41 +1943,22 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   }
 
   function showTeacherPage(path, query) {
-    // These pages need an open class. Send the teacher to Admin first.
-    const classPages = ['/attendance', '/history', '/members', '/codes'];
-    if (classPages.indexOf(path) !== -1 && !activeClass()) {
-      showToast('Select a class on the Admin page first.');
-      router.navigate('/admin', { replace: true });
-      return;
-    }
     const pageMap = {
       '/attendance': 'pageAttendance',
       '/history': 'pageHistory',
       '/members': 'pageMembers',
       '/classes': 'pageClasses',
       '/codes': 'pageCodes',
-      '/admin': 'pageAdmin',
       '/settings': 'pageSettings'
     };
-    ['pageAttendance', 'pageHistory', 'pageMembers', 'pageClasses', 'pageCodes', 'pageAdmin', 'pageSettings'].forEach(function (id) {
+    ['pageAttendance', 'pageHistory', 'pageMembers', 'pageClasses', 'pageCodes', 'pageSettings'].forEach(function (id) {
       if (els[id]) els[id].hidden = true;
     });
     const targetId = pageMap[path];
     if (targetId && els[targetId]) els[targetId].hidden = false;
 
-    // Admin has its own tabs. The class tabs show only for an open class.
-    const onAdminPage = path === '/admin' || path === '/classes';
     if (els.teacherNav) {
-      els.teacherNav.hidden = onAdminPage || !activeClass();
       els.teacherNav.querySelectorAll('[data-route]').forEach(function (link) {
-        const active = link.getAttribute('href') === path;
-        link.classList.toggle('is-active', active);
-        link.setAttribute('aria-current', active ? 'page' : 'false');
-      });
-    }
-    if (els.adminNav) {
-      els.adminNav.hidden = !onAdminPage;
-      els.adminNav.querySelectorAll('[data-route]').forEach(function (link) {
         const active = link.getAttribute('href') === path;
         link.classList.toggle('is-active', active);
         link.setAttribute('aria-current', active ? 'page' : 'false');
@@ -2018,8 +1990,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       renderClassesPage();
     } else if (path === '/codes') {
       renderCodesPage();
-    } else if (path === '/admin') {
-      renderAdminPage();
     } else if (path === '/settings') {
       renderSettingsPage();
     }
@@ -2071,255 +2041,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }).join('');
   }
 
-  // Names of the classes and quorums that use one member account.
-  function accountClassNames(memberId) {
-    if (!memberId) return [];
-    const used = new Set(
-      (state.students || [])
-        .filter(function (student) { return student.member_id === memberId; })
-        .map(function (student) { return student.class_id; })
-    );
-    return (state.classes || [])
-      .filter(function (item) { return used.has(item.id); })
-      .map(function (item) { return item.name; });
-  }
-
-  // Draws the admin list of member accounts.
-  function renderAdminMembers() {
-    renderAccountList(els.adminMemberList, els.adminMembersSub, 'No member accounts yet. Create one below.');
-  }
-
-  // Draws member accounts into one list element.
-  function renderAccountList(listEl, subEl, emptyText) {
-    if (!listEl) return;
-    if (!isRemote) {
-      listEl.innerHTML = '<p class="page-empty">Member accounts need the online database connection.</p>';
-      return;
-    }
-    const members = (state.members || []).slice().sort(function (a, b) {
-      return String(a.name || '').localeCompare(String(b.name || ''));
-    });
-    if (subEl) {
-      subEl.textContent = members.length + ' member account' + (members.length === 1 ? '' : 's') + '. Create one here, or delete an account.';
-    }
-    if (!members.length) {
-      listEl.innerHTML = '<p class="page-empty">' + emptyText + '</p>';
-      return;
-    }
-    listEl.innerHTML = members.map(function (member) {
-      const classes = accountClassNames(member.id);
-      const code = formatMemberCode(member.access_code);
-      return '<div class="page-list-row">' +
-        '<div class="page-list-main"><strong>' + escapeHtml(member.name || 'Member') + '</strong>' +
-        '<span class="page-list-note">' + (classes.length
-          ? 'In ' + classes.map(escapeHtml).join(', ')
-          : 'No class or quorum yet') + '</span>' +
-        '<span class="page-list-note">Sign-in code: ' + escapeHtml(code || 'not set') + '</span>' +
-        '</div>' +
-        '<div class="page-list-actions">' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-account-delete="' + escapeHtml(member.id) + '" data-account-name="' + escapeHtml(member.name || 'Member') + '">Delete account</button>' +
-        '</div></div>';
-    }).join('');
-  }
-
-  // Reads the member accounts again, so the admin list is current.
-  async function refreshMemberAccounts() {
-    if (!isRemote || !els.adminMemberList) return;
-    try {
-      const rows = await apiRequest('members?select=id,name,access_code,username,address,photo_url&order=created_at.asc');
-      if (!Array.isArray(rows)) return;
-      state.members = rows.map(function (row) {
-        return {
-          id: row.id,
-          name: row.name || '',
-          access_code: row.access_code || '',
-          username: row.username || '',
-          address: row.address || '',
-          photo: row.photo_url || ''
-        };
-      });
-      cacheState();
-      renderAdminMembers();
-    } catch (error) {
-      if (error && error.isAuth) handleAuthLost();
-    }
-  }
-
-  // Makes an 8-character sign-in code that no other member uses.
-  function makeAccessCode() {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    for (let attempt = 0; attempt < 20; attempt += 1) {
-      const bytes = new Uint8Array(8);
-      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
-        window.crypto.getRandomValues(bytes);
-      } else {
-        for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
-      }
-      let code = '';
-      for (const byte of bytes) code += alphabet[byte % alphabet.length];
-      const taken = (state.members || []).some(function (member) {
-        return String(member.access_code || '').toUpperCase() === code;
-      });
-      if (!taken) return code;
-    }
-    return '';
-  }
-
-  function showMemberCreateError(message, errorEl) {
-    const target = errorEl;
-    if (!target) return;
-    target.textContent = message;
-    target.hidden = false;
-  }
-
-  // Creates a member account. Pass box to use another form, like the admin page.
-  async function createMemberAccount(event, box) {
-    if (event) event.preventDefault();
-    const nameInput = box ? box.nameInput : null;
-    const button = box ? box.button : null;
-    const errorEl = box ? box.error : null;
-    if (memberCreateInFlight) return;
-    if (errorEl) {
-      errorEl.textContent = '';
-      errorEl.hidden = true;
-    }
-    const name = String(nameInput ? nameInput.value : '').trim().replace(/\s+/g, ' ');
-    if (!name) {
-      showMemberCreateError('Enter the member name.', errorEl);
-      return;
-    }
-    const duplicate = (state.members || []).some(function (member) {
-      return String(member.name || '').trim().toLowerCase() === name.toLowerCase();
-    });
-    if (duplicate) {
-      showMemberCreateError('A member with this name already has an account.', errorEl);
-      return;
-    }
-    if (!canWrite()) return;
-    const code = makeAccessCode();
-    if (!code) {
-      showMemberCreateError('Could not make a sign-in code. Try again.', errorEl);
-      return;
-    }
-
-    const row = { id: makeId(), name: name, access_code: code };
-    memberCreateInFlight = true;
-    if (button) {
-      button.disabled = true;
-      button.textContent = 'Creating…';
-    }
-
-    try {
-      if (isRemote) {
-        const saved = await apiRequest('members', {
-          method: 'POST',
-          headers: REP_HEADERS,
-          body: JSON.stringify(row)
-        });
-        const savedRow = Array.isArray(saved) ? saved[0] : saved;
-        if (!savedRow || typeof savedRow.id !== 'string') {
-          throw new Error('The database did not return the new member.');
-        }
-        state.members.push({
-          id: savedRow.id,
-          name: savedRow.name || name,
-          access_code: savedRow.access_code || code,
-          username: savedRow.username || '',
-          address: savedRow.address || '',
-          photo: savedRow.photo_url || ''
-        });
-        markRemoteOnline();
-      } else {
-        state.members.push({ id: row.id, name: name, access_code: code, username: '', address: '', photo: '' });
-      }
-      cacheState();
-      if (nameInput) nameInput.value = '';
-      renderAdminMembers();
-      showToast(name + ' created. Sign-in code: ' + formatMemberCode(code) + '.');
-    } catch (error) {
-      if (error && error.isAuth) {
-        handleAuthLost();
-        return;
-      }
-      showMemberCreateError('Could not create the member. The database may block new member rows from the app.', errorEl);
-    } finally {
-      memberCreateInFlight = false;
-      if (button) {
-        button.disabled = false;
-        button.textContent = 'Create member';
-      }
-    }
-  }
-
-  function requestDeleteMemberAccount(memberId) {
-    if (isBusy()) {
-      showToast('Please wait for the current change to finish.');
-      return;
-    }
-    const member = (state.members || []).find(function (item) { return item.id === memberId; });
-    if (!member) return;
-    const name = member.name || 'This member';
-    const classes = accountClassNames(memberId);
-    const message = classes.length
-      ? 'This removes ' + name + ' from ' + classes.length + ' class or quorum (' + classes.join(', ') + ') and deletes the attendance marks, the sign-in code, and the photo. This cannot be undone.'
-      : 'This deletes the sign-in code and the photo for ' + name + '. This cannot be undone.';
-    openConfirm({
-      title: 'Delete ' + name + '?',
-      message: message,
-      confirmLabel: 'Delete account',
-      onConfirm: function () { deleteMemberAccount(memberId); }
-    });
-  }
-
-  async function deleteMemberAccount(memberId) {
-    if (!canWrite()) return;
-    const member = (state.members || []).find(function (item) { return item.id === memberId; });
-    const name = (member && member.name) || 'The member';
-    const studentIds = (state.students || [])
-      .filter(function (student) { return student.member_id === memberId; })
-      .map(function (student) { return student.id; });
-
-    if (isRemote) {
-      try {
-        if (studentIds.length) {
-          const deletedRows = await deleteRows('students?id=in.(' + studentIds.map(encodeURIComponent).join(',') + ')');
-          if (deletedRows && !deletedRows.length) {
-            showToast('The database did not delete this member. Check the delete rule for the students table in Supabase.');
-            return;
-          }
-        }
-        const deletedMember = await deleteRows('members?id=eq.' + encodeURIComponent(memberId));
-        if (deletedMember && !deletedMember.length) {
-          showToast('The database did not delete this account. Check the delete rule for the members table in Supabase.');
-          return;
-        }
-      } catch (error) {
-        if (error && error.isAuth) {
-          handleAuthLost();
-          return;
-        }
-        markRemoteOffline();
-        showToast('Could not delete the account. Check your connection and try again.');
-        return;
-      }
-    }
-
-    const removeIds = new Set(studentIds);
-    state.members = (state.members || []).filter(function (item) { return item.id !== memberId; });
-    state.students = (state.students || []).filter(function (student) { return !removeIds.has(student.id); });
-    for (const date of Object.keys(state.records)) {
-      for (const id of removeIds) delete state.records[date][id];
-      if (Object.keys(state.records[date]).length === 0) delete state.records[date];
-    }
-
-    if (isRemote) markRemoteOnline();
-    cacheState();
-    clearSelectionState();
-    renderAll();
-    renderAdminMembers();
-    showToast(name + ' deleted.');
-  }
-
   function renderClassesPage() {
     if (!els.classesPageList) return;
     const classes = state.classes || [];
@@ -2340,82 +2061,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
         (open ? '' : '<button class="btn btn-soft btn-sm" type="button" data-class-open="' + escapeHtml(item.id) + '">Open</button>') +
         '</div></div>';
     }).join('');
-  }
-
-  // Admin page: classes and member accounts in one place.
-  function renderAdminPage() {
-    renderAdminClasses();
-    renderAdminMembers();
-    if (isRemote) refreshMemberAccounts();
-  }
-
-  function renderAdminClasses() {
-    if (!els.adminClassList) return;
-    const classes = state.classes || [];
-    if (els.adminClassesSub) {
-      els.adminClassesSub.textContent = classes.length + ' class' + (classes.length === 1 ? '' : 'es') + ' or quorum.';
-    }
-    if (!classes.length) {
-      els.adminClassList.innerHTML = '<p class="page-empty">No classes or quorums yet. Create one above.</p>';
-      return;
-    }
-    els.adminClassList.innerHTML = classes.map(function (item) {
-      const count = (state.students || []).filter(function (s) { return s.class_id === item.id; }).length;
-      const open = item.id === state.activeClassId;
-      return '<div class="page-list-row' + (open ? ' is-open' : '') + '">' +
-        '<div class="page-list-main"><strong>' + escapeHtml(item.name) + '</strong>' +
-        '<span class="page-list-note">' + count + ' member' + (count === 1 ? '' : 's') + (open ? ' · open now' : '') + '</span></div>' +
-        '<div class="page-list-actions">' +
-        (open ? '' : '<button class="btn btn-soft btn-sm" type="button" data-admin-class-open="' + escapeHtml(item.id) + '">Open</button>') +
-        '<button class="btn btn-soft btn-sm" type="button" data-admin-class-rename="' + escapeHtml(item.id) + '">Rename</button>' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-admin-class-delete="' + escapeHtml(item.id) + '">Delete</button>' +
-        '</div></div>';
-    }).join('');
-  }
-
-  function showAdminClassError(message) {
-    if (!els.adminClassError) return;
-    els.adminClassError.textContent = message;
-    els.adminClassError.hidden = false;
-  }
-
-  async function createClassFromAdmin(event) {
-    if (event) event.preventDefault();
-    if (els.adminClassError) {
-      els.adminClassError.textContent = '';
-      els.adminClassError.hidden = true;
-    }
-    const name = String(els.adminClassName ? els.adminClassName.value : '').trim().replace(/\s+/g, ' ').slice(0, 60);
-    if (!name) {
-      showAdminClassError('Enter the class or quorum name.');
-      return;
-    }
-    if ((state.classes || []).some(function (item) { return String(item.name).toLowerCase() === name.toLowerCase(); })) {
-      showAdminClassError('You already have a class or quorum with this name.');
-      return;
-    }
-    if (classInFlight) return;
-    const before = (state.classes || []).length;
-    const keepActive = state.activeClassId;
-    if (els.adminClassBtn) els.adminClassBtn.disabled = true;
-    try {
-      await createClass(name);
-    } finally {
-      if (els.adminClassBtn) els.adminClassBtn.disabled = false;
-    }
-    if ((state.classes || []).length > before) {
-      // The admin page does not change the class that is open on other pages.
-      if (keepActive && state.classes.some(function (item) { return item.id === keepActive; })) {
-        state.activeClassId = keepActive;
-        if (isRemote) cacheState();
-        renderClassBar();
-        renderAll();
-      }
-      if (els.adminClassName) els.adminClassName.value = '';
-      renderAdminClasses();
-    } else {
-      showAdminClassError('Could not create the class or quorum. Try again.');
-    }
   }
 
   async function renderCodesPage() {
@@ -2554,14 +2199,10 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     if (activeView === 'history') clearSelectionState();
     const isAttendance = activeView === 'attendance';
 
-    if (els.tabAttendance) {
-      els.tabAttendance.classList.toggle('is-active', isAttendance);
-      els.tabAttendance.setAttribute('aria-selected', String(isAttendance));
-    }
-    if (els.tabHistory) {
-      els.tabHistory.classList.toggle('is-active', !isAttendance);
-      els.tabHistory.setAttribute('aria-selected', String(!isAttendance));
-    }
+    els.tabAttendance.classList.toggle('is-active', isAttendance);
+    els.tabAttendance.setAttribute('aria-selected', String(isAttendance));
+    els.tabHistory.classList.toggle('is-active', !isAttendance);
+    els.tabHistory.setAttribute('aria-selected', String(!isAttendance));
 
     els.attendanceView.hidden = !isAttendance;
     els.historyView.hidden = isAttendance;
@@ -3920,7 +3561,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       return;
     }
     classDialogMode = 'create';
-    classRenameId = '';
     els.classDialogTitle.textContent = 'New class or quorum';
     els.classDialogLede.textContent = 'Give this class or quorum a name, for example “Sunday School”.';
     els.classSubmit.textContent = 'Create class or quorum';
@@ -3950,15 +3590,14 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }
   }
 
-  function openRenameDialog(classId) {
+  function openRenameDialog() {
     if (isBusy() || classInFlight) {
       showToast('Please wait for the current change to finish.');
       return;
     }
-    const current = (classId && state.classes.find(function (item) { return item.id === classId; })) || activeClass();
+    const current = activeClass();
     if (!current) return;
 
-    classRenameId = current.id;
     classDialogMode = 'rename';
     els.classDialogTitle.textContent = 'Rename class or quorum';
     els.classDialogLede.textContent = 'Choose a new name. Members and attendance records stay the same.';
@@ -3981,7 +3620,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
 
   async function submitRenameClass(rawName) {
     if (classInFlight) return;
-    const current = (classRenameId && state.classes.find(function (item) { return item.id === classRenameId; })) || activeClass();
+    const current = activeClass();
     if (!current) {
       if (typeof els.classDialog.close === 'function') els.classDialog.close();
       return;
@@ -4009,7 +3648,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       persist();
       renderClassBar();
       renderAll();
-      renderAdminClasses();
       showToast(`Class or quorum renamed to “${name}”.`);
       return;
     }
@@ -4044,7 +3682,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     hideToast();
     renderClassBar();
     renderAll();
-    renderAdminClasses();
     showToast(`Class or quorum renamed to “${name}”.`);
   }
 
@@ -4205,14 +3842,19 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     if (current) showToast(`Showing ${current.name}.`);
   }
 
-  function requestDeleteClass(classId) {
+  function requestDeleteClass() {
     if (isBusy() || classInFlight) {
       showToast('Please wait for the current change to finish.');
       return;
     }
-    const target = (classId && state.classes.find(function (item) { return item.id === classId; })) || activeClass();
+    const target = activeClass();
     if (!target) return;
-    const count = (state.students || []).filter(function (student) { return student.class_id === target.id; }).length;
+    if (state.classes.length <= 1) {
+      showToast('Keep at least one class or quorum.');
+      return;
+    }
+
+    const count = classStudents().length;
     openConfirm({
       title: `Delete ${target.name}?`,
       message: `This removes the class or quorum, its ${count} ${count === 1 ? 'member' : 'members'}, and all attendance marks for this class or quorum. This cannot be undone.`,
@@ -4224,7 +3866,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   async function deleteClass(classId) {
     if (isBusy() || classInFlight) return;
     const target = state.classes.find((item) => item.id === classId);
-    if (!target) return;
+    if (!target || state.classes.length <= 1) return;
     if (isRemote && !canWrite()) return;
 
     switchingClass = true;
@@ -4272,9 +3914,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       for (const id of removedIds) delete state.records[date][id];
       if (Object.keys(state.records[date]).length === 0) delete state.records[date];
     }
-    if (!state.classes.some(function (item) { return item.id === state.activeClassId; })) {
-      state.activeClassId = state.classes[0] ? state.classes[0].id : '';
-    }
+    state.activeClassId = state.classes[0].id;
     switchingClass = false;
     hideToast();
 
@@ -4287,7 +3927,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
 
     renderClassBar();
     renderAll();
-    renderAdminClasses();
     showToast(`${target.name} deleted.`);
   }
 
@@ -5798,8 +5437,8 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       initialSyncDone = true;
     }
 
-    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/admin', '/settings'];
-    if (teacherPaths.indexOf(router.current().path) === -1) router.navigate('/admin', { replace: true });
+    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/settings'];
+    if (teacherPaths.indexOf(router.current().path) === -1) router.navigate('/attendance', { replace: true });
     if (!authScreen.hidden) return;
     renderClassBar();
     renderAll();
@@ -6547,7 +6186,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }
     if (els.headerMenuBtn) els.headerMenuBtn.addEventListener('click', toggleHeaderMenu);
     if (els.accountMenuBtn) els.accountMenuBtn.addEventListener('click', toggleHeaderMenu);
-    if (els.headerMenuAdmin) els.headerMenuAdmin.addEventListener('click', () => { closeHeaderMenu(); router.navigate('/admin'); });
     if (els.headerMenuSignOut) els.headerMenuSignOut.addEventListener('click', signOut);
     const headerAccountEl = els.accountMenuBtn ? els.accountMenuBtn.closest('.header-account') : null;
     const headerStripEl = headerAccountEl ? headerAccountEl.closest('.top-strip') : null;
@@ -6826,35 +6464,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     if (els.classesPageNewBtn) els.classesPageNewBtn.addEventListener('click', () => { closeHeaderMenu(); openClassDialog(); });
     if (els.classesPageRenameBtn) els.classesPageRenameBtn.addEventListener('click', () => { closeHeaderMenu(); openRenameDialog(); });
     if (els.classesPageDeleteBtn) els.classesPageDeleteBtn.addEventListener('click', () => { closeHeaderMenu(); requestDeleteClass(); });
-
-    if (els.adminClassForm) els.adminClassForm.addEventListener('submit', createClassFromAdmin);
-    if (els.adminClassList) {
-      els.adminClassList.addEventListener('click', (event) => {
-        const openBtn = event.target.closest('[data-admin-class-open]');
-        if (openBtn) {
-          switchClass(openBtn.dataset.adminClassOpen);
-          renderAdminClasses();
-          return;
-        }
-        const renameBtn = event.target.closest('[data-admin-class-rename]');
-        if (renameBtn) { openRenameDialog(renameBtn.dataset.adminClassRename); return; }
-        const deleteBtn = event.target.closest('[data-admin-class-delete]');
-        if (deleteBtn) { requestDeleteClass(deleteBtn.dataset.adminClassDelete); return; }
-      });
-    }
-    if (els.adminMemberForm) {
-      els.adminMemberForm.addEventListener('submit', (event) => createMemberAccount(event, {
-        nameInput: els.adminMemberName,
-        button: els.adminMemberBtn,
-        error: els.adminMemberError
-      }));
-    }
-    if (els.adminMemberList) {
-      els.adminMemberList.addEventListener('click', (event) => {
-        const deleteBtn = event.target.closest('[data-account-delete]');
-        if (deleteBtn) { requestDeleteMemberAccount(deleteBtn.dataset.accountDelete); return; }
-      });
-    }
 
     if (els.codesPageList) {
       els.codesPageList.addEventListener('click', async (event) => {
