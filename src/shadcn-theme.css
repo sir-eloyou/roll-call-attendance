@@ -3037,6 +3037,8 @@ html:not([data-theme="dark"]) .theme-icon-sun {
 .page-nav .tab.is-active { background: var(--primary); color: var(--primary-foreground); }
 .page-nav .tab-count { font-size: 11px; opacity: 0.85; }
 
+.admin-nav .tab { border: 0; font: inherit; cursor: pointer; }
+
 .route-page[hidden] { display: none; }
 
 .page-panel { margin: 16px 0; padding: 20px 22px 22px; }
