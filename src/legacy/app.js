@@ -303,9 +303,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     adminClassError: $('adminClassError'),
     adminClassesSub: $('adminClassesSub'),
     adminClassList: $('adminClassList'),
-    adminSelectedPanel: $('adminSelectedPanel'),
-    adminSelectedTitle: $('adminSelectedTitle'),
-    adminSelectedSub: $('adminSelectedSub'),
+    adminNav: $('adminNav'),
     adminMemberForm: $('adminMemberForm'),
     adminMemberName: $('adminMemberName'),
     adminMemberBtn: $('adminMemberBtn'),
@@ -1976,8 +1974,19 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     const targetId = pageMap[path];
     if (targetId && els[targetId]) els[targetId].hidden = false;
 
+    // Admin has its own tabs. The class tabs show only for an open class.
+    const onAdminPage = path === '/admin' || path === '/classes';
     if (els.teacherNav) {
+      els.teacherNav.hidden = onAdminPage || !activeClass();
       els.teacherNav.querySelectorAll('[data-route]').forEach(function (link) {
+        const active = link.getAttribute('href') === path;
+        link.classList.toggle('is-active', active);
+        link.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+    }
+    if (els.adminNav) {
+      els.adminNav.hidden = !onAdminPage;
+      els.adminNav.querySelectorAll('[data-route]').forEach(function (link) {
         const active = link.getAttribute('href') === path;
         link.classList.toggle('is-active', active);
         link.setAttribute('aria-current', active ? 'page' : 'false');
@@ -2343,14 +2352,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   function renderAdminClasses() {
     if (!els.adminClassList) return;
     const classes = state.classes || [];
-    const selected = activeClass();
-    if (els.adminSelectedPanel) els.adminSelectedPanel.hidden = !selected;
-    if (selected) {
-      if (els.adminSelectedTitle) els.adminSelectedTitle.textContent = selected.name;
-      if (els.adminSelectedSub) {
-        els.adminSelectedSub.textContent = 'Pick what to do with ' + selected.name + '.';
-      }
-    }
     if (els.adminClassesSub) {
       els.adminClassesSub.textContent = classes.length + ' class' + (classes.length === 1 ? '' : 'es') + ' or quorum.';
     }
