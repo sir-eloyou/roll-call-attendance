@@ -1902,11 +1902,8 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     const path = route.path;
 
     if (path === '/login' || path === '/signup' || path === '/reset') {
-      if (authScreen.hidden) {
-        showAuth(path === '/signup' ? 'signup' : (path === '/reset' ? 'reset' : 'signin'));
-      } else {
-        applyAuthMode(path === '/signup' ? 'signup' : (path === '/reset' ? 'reset' : 'signin'));
-      }
+      // Auth is handled by the React /login page. Leave the legacy app.
+      window.location.replace('/login');
       return;
     }
 
