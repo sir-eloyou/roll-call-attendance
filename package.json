@@ -5,20 +5,17 @@
   "type": "module",
   "scripts": {
     "predev": "node scripts/build-legacy.mjs",
-    "dev": "vite",
+    "dev": "next dev -H 0.0.0.0",
     "prebuild": "node scripts/build-legacy.mjs",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "next build",
+    "start": "next start -H 0.0.0.0"
   },
   "dependencies": {
     "calendarize": "^1.1.1",
     "jsqr": "^1.4.0",
+    "next": "^16.5.3",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
-  },
-  "devDependencies": {
-    "@vitejs/plugin-react": "^6.3.1",
-    "vite": "^8.4.4"
   }
 }
