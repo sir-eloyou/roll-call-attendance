@@ -395,16 +395,6 @@
     }
     if (els.membersAddBtn) els.membersAddBtn.addEventListener('click', () => router.navigate('/attendance'));
 
-    if (els.classesPageList) {
-      els.classesPageList.addEventListener('click', (event) => {
-        const btn = event.target.closest('[data-class-open]');
-        if (!btn) return;
-        switchClass(btn.dataset.classOpen);
-        renderClassesPage();
-        router.navigate('/attendance');
-      });
-    }
-    if (els.classesPageNewBtn) els.classesPageNewBtn.addEventListener('click', () => { closeHeaderMenu(); openClassDialog(); });
 
     if (els.codesPageList) {
       els.codesPageList.addEventListener('click', async (event) => {

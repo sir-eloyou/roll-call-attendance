@@ -143,7 +143,7 @@
       <a class="tab is-active" id="tabAttendance" href="#attendance" data-route>Take attendance</a>
       <a class="tab" id="tabHistory" href="#history" data-route>History <span class="tab-count" id="historyCount">0</span></a>
       <a class="tab" id="navMembers" href="#members" data-route>Members</a>
-      <a class="tab" id="navClasses" href="#classes" data-route>Classes</a>
+      <a class="tab" id="navClasses" href="/classes">Classes</a>
       <a class="tab" id="navCodes" href="#codes" data-route>Codes</a>
       <a class="tab" id="navSettings" href="#settings" data-route>Settings</a>
     </nav>
@@ -401,23 +401,23 @@
         </section>
       </div>
 
-      <div class="route-page" id="pageClasses" hidden>
-        <section class="intro" aria-labelledby="classesPageTitle">
+      <div class="route-page" id="pageMembers" hidden>
+        <section class="intro" aria-labelledby="membersPageTitle">
           <div class="intro-copy">
-            <p class="eyebrow">Classes</p>
-            <h1 id="classesPageTitle">Your classes and quorums</h1>
-            <p class="lede">Open a class or quorum to take attendance.</p>
+            <p class="eyebrow">Roster</p>
+            <h1 id="membersPageTitle">Members <em>in this class or quorum</em></h1>
+            <p class="lede">Edit a name, reset a password, or remove a member. Attendance marks stay with each member.</p>
           </div>
-          <button class="btn btn-primary" id="classesPageNewBtn" type="button">New class or quorum</button>
+          <a class="btn btn-primary" href="#attendance" data-route>Add members</a>
         </section>
-        <section class="panel page-panel" aria-labelledby="classesListTitle">
+        <section class="panel page-panel" aria-labelledby="membersListTitle">
           <div class="panel-head">
             <div>
-              <h2 id="classesListTitle">All classes and quorums</h2>
-              <p id="classesPageSub">0 classes or quorums.</p>
+              <h2 id="membersListTitle">Member list</h2>
+              <p id="membersPageSub">No class or quorum yet.</p>
             </div>
           </div>
-          <div class="page-list" id="classesPageList"></div>
+          <div class="page-list" id="membersPageList"></div>
         </section>
       </div>
 

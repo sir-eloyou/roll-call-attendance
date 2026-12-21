@@ -307,9 +307,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     membersPageSub: $('membersPageSub'),
     membersPageList: $('membersPageList'),
     membersAddBtn: $('membersAddBtn'),
-    classesPageNewBtn: $('classesPageNewBtn'),
-    classesPageSub: $('classesPageSub'),
-    classesPageList: $('classesPageList'),
     codesPageCopyAllBtn: $('codesPageCopyAllBtn'),
     codesPageList: $('codesPageList'),
     settingsEmail: $('settingsEmail'),
@@ -1913,7 +1910,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       return;
     }
 
-    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/settings'];
+    const teacherPaths = ['/attendance', '/history', '/members', '/codes', '/settings'];
     if (teacherPaths.indexOf(path) !== -1) {
       if (appPage.hidden) {
         if (session) {
@@ -1944,6 +1941,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       return;
     }
 
+    if (path === '/classes') { window.location.replace('/classes'); return; }
     if (session) window.location.replace('/admin');
     else if (memberSession) router.navigate('/me', { replace: true });
     else router.navigate('/login', { replace: true });
@@ -1960,11 +1958,10 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       '/attendance': 'pageAttendance',
       '/history': 'pageHistory',
       '/members': 'pageMembers',
-      '/classes': 'pageClasses',
       '/codes': 'pageCodes',
       '/settings': 'pageSettings'
     };
-    ['pageAttendance', 'pageHistory', 'pageMembers', 'pageClasses', 'pageCodes', 'pageSettings'].forEach(function (id) {
+    ['pageAttendance', 'pageHistory', 'pageMembers', 'pageCodes', 'pageSettings'].forEach(function (id) {
       if (els[id]) els[id].hidden = true;
     });
     const targetId = pageMap[path];
@@ -2003,8 +2000,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       renderHistory();
     } else if (path === '/members') {
       renderMembersPage();
-    } else if (path === '/classes') {
-      renderClassesPage();
     } else if (path === '/codes') {
       renderCodesPage();
     } else if (path === '/settings') {
@@ -2058,27 +2053,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }).join('');
   }
 
-  function renderClassesPage() {
-    if (!els.classesPageList) return;
-    const classes = state.classes || [];
-    if (els.classesPageSub) {
-      els.classesPageSub.textContent = classes.length + ' class' + (classes.length === 1 ? '' : 'es') + ' or quorum.';
-    }
-    if (!classes.length) {
-      els.classesPageList.innerHTML = '<p class="page-empty">No classes or quorums yet.</p>';
-      return;
-    }
-    els.classesPageList.innerHTML = classes.map(function (item) {
-      const count = (state.students || []).filter(function (s) { return s.class_id === item.id; }).length;
-      const open = item.id === state.activeClassId;
-      return '<div class="page-list-row' + (open ? ' is-open' : '') + '">' +
-        '<div class="page-list-main"><strong>' + escapeHtml(item.name) + '</strong>' +
-        '<span class="page-list-note">' + count + ' member' + (count === 1 ? '' : 's') + (open ? ' · open now' : '') + '</span></div>' +
-        '<div class="page-list-actions">' +
-        (open ? '' : '<button class="btn btn-soft btn-sm" type="button" data-class-open="' + escapeHtml(item.id) + '">Open</button>') +
-        '</div></div>';
-    }).join('');
-  }
+  
 
   /* ---------- Admin page ---------- */
 
@@ -6814,16 +6789,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }
     if (els.membersAddBtn) els.membersAddBtn.addEventListener('click', () => router.navigate('/attendance'));
 
-    if (els.classesPageList) {
-      els.classesPageList.addEventListener('click', (event) => {
-        const btn = event.target.closest('[data-class-open]');
-        if (!btn) return;
-        switchClass(btn.dataset.classOpen);
-        renderClassesPage();
-        router.navigate('/attendance');
-      });
-    }
-    if (els.classesPageNewBtn) els.classesPageNewBtn.addEventListener('click', () => { closeHeaderMenu(); openClassDialog(); });
 
     if (els.codesPageList) {
       els.codesPageList.addEventListener('click', async (event) => {
