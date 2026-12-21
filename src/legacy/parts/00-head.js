@@ -307,8 +307,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     membersPageList: $('membersPageList'),
     membersAddBtn: $('membersAddBtn'),
     classesPageNewBtn: $('classesPageNewBtn'),
-    classesPageRenameBtn: $('classesPageRenameBtn'),
-    classesPageDeleteBtn: $('classesPageDeleteBtn'),
     classesPageSub: $('classesPageSub'),
     classesPageList: $('classesPageList'),
     codesPageCopyAllBtn: $('codesPageCopyAllBtn'),

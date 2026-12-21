@@ -1,11 +1,5 @@
   /* ---------- Admin page ---------- */
 
-  function renderAdminPage() {
-    renderAdminClasses();
-    renderAdminMembers();
-    if (isRemote) refreshMemberAccounts();
-  }
-
   function renderAdminClasses() {
     if (!els.adminClassList) return;
     const classes = state.classes || [];

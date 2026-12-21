@@ -309,8 +309,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     membersPageList: $('membersPageList'),
     membersAddBtn: $('membersAddBtn'),
     classesPageNewBtn: $('classesPageNewBtn'),
-    classesPageRenameBtn: $('classesPageRenameBtn'),
-    classesPageDeleteBtn: $('classesPageDeleteBtn'),
     classesPageSub: $('classesPageSub'),
     classesPageList: $('classesPageList'),
     codesPageCopyAllBtn: $('codesPageCopyAllBtn'),
@@ -1917,7 +1915,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       return;
     }
 
-    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/admin', '/settings'];
+    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/settings'];
     if (teacherPaths.indexOf(path) !== -1) {
       if (appPage.hidden) {
         if (session) {
@@ -1948,7 +1946,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       return;
     }
 
-    if (session) router.navigate('/admin', { replace: true });
+    if (session) window.location.replace('/admin');
     else if (memberSession) router.navigate('/me', { replace: true });
     else router.navigate('/login', { replace: true });
   }
@@ -1956,8 +1954,8 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   function showTeacherPage(path, query) {
     // A class page needs an open class. Send the teacher to Admin to pick one.
     if (['/attendance', '/history', '/members', '/codes'].indexOf(path) !== -1 && !activeClass()) {
-      router.navigate('/admin', { replace: true });
       showToast('Pick a class in Admin first.');
+      window.location.replace('/admin');
       return;
     }
     const pageMap = {
@@ -1966,20 +1964,19 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       '/members': 'pageMembers',
       '/classes': 'pageClasses',
       '/codes': 'pageCodes',
-      '/settings': 'pageSettings',
-      '/admin': 'pageAdmin'
+      '/settings': 'pageSettings'
     };
-    ['pageAttendance', 'pageHistory', 'pageMembers', 'pageClasses', 'pageCodes', 'pageSettings', 'pageAdmin'].forEach(function (id) {
+    ['pageAttendance', 'pageHistory', 'pageMembers', 'pageClasses', 'pageCodes', 'pageSettings'].forEach(function (id) {
       if (els[id]) els[id].hidden = true;
     });
     const targetId = pageMap[path];
     if (targetId && els[targetId]) els[targetId].hidden = false;
 
     if (els.noClassNotice) {
-      els.noClassNotice.hidden = path === '/admin' || (state.classes || []).length > 0;
+      els.noClassNotice.hidden = (state.classes || []).length > 0;
     }
     if (els.teacherNav) {
-      els.teacherNav.hidden = path === '/admin' || !(state.classes || []).length;
+      els.teacherNav.hidden = !(state.classes || []).length;
       els.teacherNav.querySelectorAll('[data-route]').forEach(function (link) {
         const active = link.getAttribute('href') === path;
         link.classList.toggle('is-active', active);
@@ -2012,8 +2009,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       renderClassesPage();
     } else if (path === '/codes') {
       renderCodesPage();
-    } else if (path === '/admin') {
-      renderAdminPage();
     } else if (path === '/settings') {
       renderSettingsPage();
     }
@@ -2088,12 +2083,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   }
 
   /* ---------- Admin page ---------- */
-
-  function renderAdminPage() {
-    renderAdminClasses();
-    renderAdminMembers();
-    if (isRemote) refreshMemberAccounts();
-  }
 
   function renderAdminClasses() {
     if (!els.adminClassList) return;
@@ -5773,7 +5762,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     }
 
     const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/admin', '/settings'];
-    if (teacherPaths.indexOf(router.current().path) === -1) router.navigate('/admin', { replace: true });
+    if (teacherPaths.indexOf(router.current().path) === -1) window.location.replace('/admin');
     if (!authScreen.hidden) return;
     renderClassBar();
     renderAll();
@@ -6734,7 +6723,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     if (els.headerMenuAdmin) {
       els.headerMenuAdmin.addEventListener('click', () => {
         closeHeaderMenu();
-        router.navigate('/admin');
+        window.location.assign('/admin');
       });
     }
     if (els.adminClassForm) els.adminClassForm.addEventListener('submit', createClassFromAdmin);
@@ -6839,8 +6828,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       });
     }
     if (els.classesPageNewBtn) els.classesPageNewBtn.addEventListener('click', () => { closeHeaderMenu(); openClassDialog(); });
-    if (els.classesPageRenameBtn) els.classesPageRenameBtn.addEventListener('click', () => { closeHeaderMenu(); openRenameDialog(); });
-    if (els.classesPageDeleteBtn) els.classesPageDeleteBtn.addEventListener('click', () => { closeHeaderMenu(); requestDeleteClass(); });
 
     if (els.codesPageList) {
       els.codesPageList.addEventListener('click', async (event) => {

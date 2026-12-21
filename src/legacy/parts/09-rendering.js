@@ -164,7 +164,7 @@
       return;
     }
 
-    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/admin', '/settings'];
+    const teacherPaths = ['/attendance', '/history', '/members', '/classes', '/codes', '/settings'];
     if (teacherPaths.indexOf(path) !== -1) {
       if (appPage.hidden) {
         if (session) {
@@ -213,20 +213,19 @@
       '/members': 'pageMembers',
       '/classes': 'pageClasses',
       '/codes': 'pageCodes',
-      '/settings': 'pageSettings',
-      '/admin': 'pageAdmin'
+      '/settings': 'pageSettings'
     };
-    ['pageAttendance', 'pageHistory', 'pageMembers', 'pageClasses', 'pageCodes', 'pageSettings', 'pageAdmin'].forEach(function (id) {
+    ['pageAttendance', 'pageHistory', 'pageMembers', 'pageClasses', 'pageCodes', 'pageSettings'].forEach(function (id) {
       if (els[id]) els[id].hidden = true;
     });
     const targetId = pageMap[path];
     if (targetId && els[targetId]) els[targetId].hidden = false;
 
     if (els.noClassNotice) {
-      els.noClassNotice.hidden = path === '/admin' || (state.classes || []).length > 0;
+      els.noClassNotice.hidden = (state.classes || []).length > 0;
     }
     if (els.teacherNav) {
-      els.teacherNav.hidden = path === '/admin' || !(state.classes || []).length;
+      els.teacherNav.hidden = !(state.classes || []).length;
       els.teacherNav.querySelectorAll('[data-route]').forEach(function (link) {
         const active = link.getAttribute('href') === path;
         link.classList.toggle('is-active', active);
@@ -259,8 +258,6 @@
       renderClassesPage();
     } else if (path === '/codes') {
       renderCodesPage();
-    } else if (path === '/admin') {
-      renderAdminPage();
     } else if (path === '/settings') {
       renderSettingsPage();
     }
