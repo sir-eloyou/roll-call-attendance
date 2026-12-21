@@ -1,5 +1,9 @@
-import { redirect } from 'next/navigation';
+import MembersScreen from '../../components/MembersScreen.jsx';
+
+export const metadata = {
+  title: 'Members — Roll Call'
+};
 
 export default function MembersPage() {
-  redirect('/#members');
+  return <MembersScreen />;
 }
