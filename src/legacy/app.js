@@ -290,12 +290,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     pageSettings: $('pageSettings'),
     membersPageSub: $('membersPageSub'),
     membersPageList: $('membersPageList'),
-    memberAccountsSub: $('memberAccountsSub'),
-    memberAccountsList: $('memberAccountsList'),
-    newMemberForm: $('newMemberForm'),
-    newMemberName: $('newMemberName'),
-    newMemberBtn: $('newMemberBtn'),
-    newMemberError: $('newMemberError'),
     membersAddBtn: $('membersAddBtn'),
     classesPageNewBtn: $('classesPageNewBtn'),
     classesPageRenameBtn: $('classesPageRenameBtn'),
@@ -2045,8 +2039,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   }
 
   function renderMembersPage() {
-    renderMemberAccounts();
-    refreshMemberAccounts();
     if (!els.membersPageList) return;
     const students = classStudents().slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
     if (els.membersPageSub) {
@@ -2081,10 +2073,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     return (state.classes || [])
       .filter(function (item) { return used.has(item.id); })
       .map(function (item) { return item.name; });
-  }
-
-  function renderMemberAccounts() {
-    renderAccountList(els.memberAccountsList, els.memberAccountsSub, 'No member accounts yet. Create one above.');
   }
 
   // Draws the admin list of member accounts.
@@ -2127,7 +2115,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
 
   // Reads the member accounts again, so the admin list is current.
   async function refreshMemberAccounts() {
-    if (!isRemote || !els.memberAccountsList) return;
+    if (!isRemote || !els.adminMemberList) return;
     try {
       const rows = await apiRequest('members?select=id,name,access_code,username,address,photo_url&order=created_at.asc');
       if (!Array.isArray(rows)) return;
@@ -2142,7 +2130,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
         };
       });
       cacheState();
-      renderMemberAccounts();
       renderAdminMembers();
     } catch (error) {
       if (error && error.isAuth) handleAuthLost();
@@ -2170,7 +2157,7 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   }
 
   function showMemberCreateError(message, errorEl) {
-    const target = errorEl || els.newMemberError;
+    const target = errorEl;
     if (!target) return;
     target.textContent = message;
     target.hidden = false;
@@ -2179,9 +2166,9 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
   // Creates a member account. Pass box to use another form, like the admin page.
   async function createMemberAccount(event, box) {
     if (event) event.preventDefault();
-    const nameInput = (box && box.nameInput) || els.newMemberName;
-    const button = (box && box.button) || els.newMemberBtn;
-    const errorEl = (box && box.error) || els.newMemberError;
+    const nameInput = box ? box.nameInput : null;
+    const button = box ? box.button : null;
+    const errorEl = box ? box.error : null;
     if (memberCreateInFlight) return;
     if (errorEl) {
       errorEl.textContent = '';
@@ -2238,7 +2225,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
       }
       cacheState();
       if (nameInput) nameInput.value = '';
-      renderMemberAccounts();
       renderAdminMembers();
       showToast(name + ' created. Sign-in code: ' + formatMemberCode(code) + '.');
     } catch (error) {
@@ -2321,7 +2307,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
     cacheState();
     clearSelectionState();
     renderAll();
-    renderMemberAccounts();
     renderAdminMembers();
     showToast(name + ' deleted.');
   }
@@ -6824,13 +6809,6 @@ import { buildMemberCardPdf } from './member-card-pdf.js';
         if (resetBtn) { requestResetMemberPassword(resetBtn.dataset.memberReset, resetBtn.dataset.memberName || 'This member'); return; }
         const removeBtn = event.target.closest('[data-member-remove]');
         if (removeBtn) { requestRemoveStudent(removeBtn.dataset.memberRemove); return; }
-      });
-    }
-    if (els.newMemberForm) els.newMemberForm.addEventListener('submit', createMemberAccount);
-    if (els.memberAccountsList) {
-      els.memberAccountsList.addEventListener('click', (event) => {
-        const deleteBtn = event.target.closest('[data-account-delete]');
-        if (deleteBtn) { requestDeleteMemberAccount(deleteBtn.dataset.accountDelete); return; }
       });
     }
     if (els.membersAddBtn) els.membersAddBtn.addEventListener('click', () => router.navigate('/attendance'));
