@@ -219,7 +219,7 @@ a:focus-visible {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .top-actions {
@@ -252,7 +252,7 @@ a:focus-visible {
   padding: 2px 0;
   font-size: 13px;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
@@ -443,7 +443,7 @@ a:focus-visible {
   margin: 0;
   font-size: 16px;
   line-height: 1.6;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 /* ---------- Stats ---------- */
@@ -488,7 +488,7 @@ a:focus-visible {
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.2;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .stat strong {
@@ -592,7 +592,7 @@ a:focus-visible {
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
-  color: var(--muted);
+  color: var(--text-muted);
   background: var(--surface-soft);
 }
 
@@ -723,7 +723,7 @@ a:focus-visible {
   margin: 5px 0 0;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .panel-actions {
@@ -765,7 +765,7 @@ a:focus-visible {
   flex: none;
   font-size: 13px;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--text-muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -804,7 +804,7 @@ a:focus-visible {
   list-style: none;
   padding: 18px;
   text-align: center;
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 14px;
 }
 
@@ -817,7 +817,7 @@ a:focus-visible {
   display: block;
   font-size: 12px;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   margin-bottom: 6px;
@@ -839,7 +839,7 @@ a:focus-visible {
 .student-note {
   margin: 4px 0 0;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-muted);
   line-height: 1.4;
 }
 
@@ -850,7 +850,7 @@ a:focus-visible {
   height: 30px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  color: var(--muted);
+  color: var(--text-muted);
   background: var(--surface);
 }
 
@@ -960,7 +960,7 @@ a:focus-visible {
   margin: 2px 0 0;
   font-size: 12.5px;
   line-height: 1.35;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .meta-dot {
@@ -982,7 +982,7 @@ a:focus-visible {
   padding: 0;
   border: 0;
   border-radius: 4px;
-  color: var(--muted-light);
+  color: var(--text-muted-light);
   background: transparent;
   cursor: pointer;
   opacity: 0.6;
@@ -1027,7 +1027,7 @@ a:focus-visible {
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
-  color: var(--muted);
+  color: var(--text-muted);
   background: transparent;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -1203,7 +1203,7 @@ a:focus-visible {
 }
 
 .bulk-unmark {
-  color: var(--muted);
+  color: var(--text-muted);
   background: #fff;
 }
 
@@ -1222,7 +1222,7 @@ a:focus-visible {
   margin: 8px 0 0;
   font-size: 12px;
   line-height: 1.45;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 /* ---------- Empty states ---------- */
@@ -1262,7 +1262,7 @@ a:focus-visible {
   margin: 8px 0 19px;
   font-size: 14px;
   line-height: 1.6;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .history-empty {
@@ -1320,7 +1320,7 @@ a:focus-visible {
   margin: 8px 0 16px;
   font-size: 14px;
   line-height: 1.55;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .field {
@@ -1341,7 +1341,7 @@ a:focus-visible {
 .optional {
   font-size: 11.5px;
   font-weight: 500;
-  color: var(--muted-light);
+  color: var(--text-muted-light);
 }
 
 .field input {
@@ -1502,7 +1502,7 @@ a:focus-visible {
   margin: 0;
   font-size: 13px;
   line-height: 1.55;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 /* ---------- History ---------- */
@@ -1559,7 +1559,7 @@ a:focus-visible {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .date-tile .day {
@@ -1605,7 +1605,7 @@ a:focus-visible {
   margin: 3px 0 0;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .rate-badge {
@@ -1636,7 +1636,7 @@ a:focus-visible {
   flex: none;
   width: 28px;
   height: 28px;
-  color: var(--muted-light);
+  color: var(--text-muted-light);
 }
 
 .history-arrow svg {
@@ -1655,7 +1655,7 @@ a:focus-visible {
   padding: 16px 0 0;
   border-top: 1px solid var(--line);
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-muted);
   text-align: center;
 }
 
@@ -1665,7 +1665,7 @@ a:focus-visible {
 }
 
 .footer-author {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .footer-links {
@@ -1801,7 +1801,7 @@ a:focus-visible {
   margin: 9px 0 22px;
   font-size: 15px;
   line-height: 1.55;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .modal-actions {
@@ -2158,7 +2158,7 @@ a:focus-visible {
   gap: 10px;
   margin: 16px 0;
   font-size: 12.5px;
-  color: var(--muted-light);
+  color: var(--text-muted-light);
 }
 
 .auth-divider::before,
@@ -2188,7 +2188,7 @@ a:focus-visible {
 .auth-switch {
   margin: 18px 0 0;
   font-size: 14px;
-  color: var(--muted);
+  color: var(--text-muted);
   text-align: center;
 }
 
@@ -2212,7 +2212,7 @@ a:focus-visible {
   margin: 14px 0 0;
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--muted-light);
+  color: var(--text-muted-light);
   text-align: center;
 }
 
@@ -2244,7 +2244,7 @@ a:focus-visible {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 #classSelect {
@@ -2287,7 +2287,7 @@ a:focus-visible {
   white-space: nowrap;
   font-size: 13px;
   font-weight: 400;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .account .btn {
@@ -2312,7 +2312,7 @@ a:focus-visible {
   margin: -4px 0 16px;
   font-size: 12.5px;
   line-height: 1.45;
-  color: var(--muted-light);
+  color: var(--text-muted-light);
   text-align: left;
 }
 
@@ -2381,7 +2381,7 @@ a:focus-visible {
 
 .scope-option small {
   font-size: 12.5px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .export-dates {
@@ -2456,7 +2456,7 @@ a:focus-visible {
   padding: 0;
   border: 0;
   border-radius: 4px;
-  color: var(--muted-light);
+  color: var(--text-muted-light);
   background: transparent;
   cursor: pointer;
   opacity: 0.6;
@@ -2484,7 +2484,7 @@ a:focus-visible {
 }
 
 .history-empty-text {
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 14px;
   padding: 8px 0;
 }
@@ -2506,7 +2506,7 @@ a:focus-visible {
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--muted);
+  color: var(--text-muted);
   font-weight: 700;
 }
 
@@ -2538,7 +2538,7 @@ a:focus-visible {
 }
 
 .status-pill.unmarked {
-  color: var(--muted);
+  color: var(--text-muted);
   background: var(--surface-soft);
 }
 
@@ -3197,7 +3197,7 @@ h2,
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .quote-slide figcaption::before {
@@ -3359,7 +3359,7 @@ h2,
   margin: 6px 0 0;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .export-scope {
@@ -3372,7 +3372,7 @@ h2,
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .export-scope-grid {
@@ -3493,7 +3493,7 @@ h2,
   letter-spacing: 0.08em;
   text-transform: uppercase;
   line-height: 1.3 !important;
-  color: var(--muted) !important;
+  color: var(--text-muted) !important;
 }
 
 .export-dates {
@@ -3533,7 +3533,7 @@ h2,
   margin: 0 !important;
   font-size: 12.5px !important;
   line-height: 1.45 !important;
-  color: var(--muted) !important;
+  color: var(--text-muted) !important;
 }
 
 .export-modal .form-error {
@@ -3618,7 +3618,7 @@ h2,
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted) !important;
+  color: var(--text-muted) !important;
 }
 
 .choice-row {
@@ -3660,7 +3660,7 @@ h2,
 .choice-row small {
   font-size: 12px;
   line-height: 1.35;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .copy-fields {
@@ -3690,7 +3690,7 @@ h2,
   margin-left: auto;
   font-size: 12px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .copy-member-list {
@@ -3733,7 +3733,7 @@ h2,
   padding: 14px;
   font-size: 13px !important;
   text-align: center;
-  color: var(--muted) !important;
+  color: var(--text-muted) !important;
 }
 
 .copy-members-box .bulk-hint {
@@ -3799,7 +3799,7 @@ h2,
 
 .code-member span {
   font-size: 11.5px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .code-value {
@@ -3824,14 +3824,14 @@ h2,
 
 .code-pending {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .codes-empty {
   margin: 0 !important;
   padding: 22px 10px;
   text-align: center;
-  color: var(--muted) !important;
+  color: var(--text-muted) !important;
 }
 
 .btn-copy-code,
@@ -3970,7 +3970,7 @@ h2,
 .scan-result span {
   font-size: 12.5px;
   line-height: 1.45;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .scan-result[data-state="success"] {
@@ -4020,7 +4020,7 @@ h2,
   margin: 0 !important;
   font-size: 12px !important;
   line-height: 1.45 !important;
-  color: var(--muted-light) !important;
+  color: var(--text-muted-light) !important;
 }
 
 .scan-modal .form-error {
@@ -4130,7 +4130,7 @@ h2,
 .member-class-card small {
   font-size: 12px;
   line-height: 1.4;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .member-history-head {
@@ -4183,7 +4183,7 @@ h2,
 .mc-summary {
   margin-top: 2px;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .mc-nav {
@@ -4219,7 +4219,7 @@ h2,
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-muted);
   padding-bottom: 2px;
 }
 
@@ -4244,7 +4244,7 @@ h2,
 }
 
 .mc-day.is-future {
-  color: var(--muted);
+  color: var(--text-muted);
   opacity: 0.6;
 }
 
@@ -4264,14 +4264,14 @@ h2,
 .is-absent > .mc-dot { background: var(--red); }
 
 .mc-day.is-today {
-  box-shadow: inset 0 0 0 2px var(--muted);
+  box-shadow: inset 0 0 0 2px var(--text-muted);
 }
 
 .mc-note {
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--text-muted);
   text-align: center;
 }
 
@@ -4290,7 +4290,7 @@ h2,
   flex-wrap: wrap;
   gap: 8px 14px;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .mc-legend-item {
@@ -4370,7 +4370,7 @@ h2,
   border-radius: 8px;
   text-align: center;
   font-size: 13px !important;
-  color: var(--muted) !important;
+  color: var(--text-muted) !important;
 }
 
 @media (max-width: 900px) {

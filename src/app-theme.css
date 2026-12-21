@@ -16,6 +16,9 @@
   --secondary-foreground: #18181b;
   --muted: #f4f4f5;
   --muted-foreground: #71717a;
+  /* Small helper text. These need to stay darker than the surface. */
+  --text-muted: #52525b;
+  --text-muted-light: #6b7280;
   --accent: #f4f4f5;
   --accent-foreground: #18181b;
   --destructive: #dc2626;
@@ -72,6 +75,9 @@
   --secondary-foreground: #fafafa;
   --muted: #1f1f23;
   --muted-foreground: #a1a1aa;
+  /* Small helper text. These need to stay lighter than the surface. */
+  --text-muted: #a1a1aa;
+  --text-muted-light: #a1a1aa;
   --accent: #27272a;
   --accent-foreground: #fafafa;
   --destructive: #ef4444;
