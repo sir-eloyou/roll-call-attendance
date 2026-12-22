@@ -238,7 +238,12 @@ export default function MembersScreen() {
         meetings
       ]);
     }
-    const csv = '\uFEFF' + rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\r\n') + '\r\n';
+    const csvCell = (value) => {
+      let text = String(value ?? '');
+      if (/^[=+\-@]/.test(text)) text = `'${text}`;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+    const csv = '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
     downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `members-${(activeClass && activeClass.name) || 'class'}.csv`);
   }
 

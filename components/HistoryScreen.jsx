@@ -116,7 +116,12 @@ export default function HistoryScreen() {
       const rate = c.marked ? Math.round(((c.present + c.late) / c.marked) * 100) : 0;
       rows.push([date, c.present, c.late, c.absent, c.unmarked, rate + '%']);
     }
-    const csv = '\uFEFF' + rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\r\n') + '\r\n';
+    const csvCell = (value) => {
+      let text = String(value ?? '');
+      if (/^[=+\-@]/.test(text)) text = `'${text}`;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+    const csv = '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
     downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `history-${(activeClass && activeClass.name) || 'class'}.csv`);
   }
 
