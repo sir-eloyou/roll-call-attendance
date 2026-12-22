@@ -131,8 +131,8 @@ a:focus-visible,
 .header-menu {
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--popover);
-  color: var(--popover-foreground);
+  background: var(--card);
+  color: var(--foreground);
   box-shadow: var(--shadow-lg);
   padding: 6px;
 }
