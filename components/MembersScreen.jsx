@@ -26,6 +26,8 @@ export default function MembersScreen() {
   const [editName, setEditName] = useState('');
   const [editNote, setEditNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 50;
 
   const load = useCallback(async () => {
     try {
@@ -65,10 +67,18 @@ export default function MembersScreen() {
     if (activeClassId) rememberActiveClass(activeClassId);
   }, [activeClassId]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [activeClassId]);
+
   const classStudents = students
     .filter((s) => s.class_id === activeClassId)
     .slice()
     .sort((a, b) => a.name.localeCompare(b.name));
+
+  const totalPages = Math.max(1, Math.ceil(classStudents.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedStudents = classStudents.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const activeClass = classes.find((c) => c.id === activeClassId);
 
@@ -227,8 +237,9 @@ export default function MembersScreen() {
             {loading ? (
               <p className="small-note">Loading members…</p>
             ) : classStudents.length ? (
-              <div className="page-list">
-                {classStudents.map((student) => (
+              <>
+                <div className="page-list">
+                {pagedStudents.map((student) => (
                   <div className="page-list-row" key={student.id}>
                     <div className="page-list-main">
                       <strong>{student.name}</strong>
@@ -249,6 +260,18 @@ export default function MembersScreen() {
                   </div>
                 ))}
               </div>
+              {totalPages > 1 ? (
+                <div className="pagination" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12, flexWrap: 'wrap' }}>
+                  <button type="button" className="btn btn-soft btn-sm" disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                    Previous
+                  </button>
+                  <span className="small-note">Page {safePage} of {totalPages} ({classStudents.length} members)</span>
+                  <button type="button" className="btn btn-soft btn-sm" disabled={safePage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+                    Next
+                  </button>
+                </div>
+              ) : null}
+              </>
             ) : (
               <p className="small-note">No members yet. Add them from the attendance page.</p>
             )}

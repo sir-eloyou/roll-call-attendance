@@ -88,6 +88,8 @@ export default function AttendanceScreen() {
   const [pending, setPending] = useState({});
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('name');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 50;
   const [addName, setAddName] = useState('');
   const [addError, setAddError] = useState('');
   const [adding, setAdding] = useState(false);
@@ -176,6 +178,10 @@ export default function AttendanceScreen() {
   }, [activeClassId]);
 
   useEffect(() => {
+    setPage(1);
+  }, [search, sort, activeClassId, selectedDate]);
+
+  useEffect(() => {
     const dialog = exportDialogRef.current;
     if (!dialog) return;
     if (exportOpen && !dialog.open) {
@@ -243,6 +249,10 @@ export default function AttendanceScreen() {
       }
       return a.name.localeCompare(b.name);
     });
+
+  const totalPages = Math.max(1, Math.ceil(visibleStudents.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedStudents = visibleStudents.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   function pickDate(next) {
     if (!isDateStr(next)) return;
@@ -1053,7 +1063,7 @@ export default function AttendanceScreen() {
                 </div>
 
                 <ul className={'student-list' + (selectionMode ? ' is-selecting' : '')} aria-label="Members">
-                  {visibleStudents.map((student) => {
+                  {pagedStudents.map((student) => {
                     const status = STATUSES.includes(record[student.id]) ? record[student.id] : 'unmarked';
                     const isSelected = selectionMode && selectedIds.has(student.id);
                     return (
@@ -1114,6 +1124,18 @@ export default function AttendanceScreen() {
                     );
                   })}
                 </ul>
+
+                {totalPages > 1 ? (
+                  <div className="pagination" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12, flexWrap: 'wrap' }}>
+                    <button type="button" className="btn btn-soft btn-sm" disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                      Previous
+                    </button>
+                    <span className="small-note">Page {safePage} of {totalPages} ({visibleStudents.length} members)</span>
+                    <button type="button" className="btn btn-soft btn-sm" disabled={safePage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+                      Next
+                    </button>
+                  </div>
+                ) : null}
 
                 {!visibleStudents.length ? (
                   <p className="empty-filter">
