@@ -8,7 +8,6 @@ const TABS = [
   { href: '/scan', label: 'Teacher scan' },
   { href: '/history', label: 'History' },
   { href: '/members', label: 'Members' },
-  { href: '/classes', label: 'Classes' },
   { href: '/codes', label: 'Codes' },
   { href: '/settings', label: 'Settings' }
 ];
