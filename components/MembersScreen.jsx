@@ -27,14 +27,23 @@ export default function MembersScreen() {
   const [editNote, setEditNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(1);
+  const [records, setRecords] = useState({});
   const PAGE_SIZE = 50;
 
   const load = useCallback(async () => {
     try {
       setError('');
       const data = await loadClassesData();
+      const rows = await api.get('attendance?select=attendance_date,student_id,status');
+      const map = {};
+      for (const row of Array.isArray(rows) ? rows : []) {
+        if (!row || !row.attendance_date || !row.student_id || !row.status) continue;
+        if (!map[row.attendance_date]) map[row.attendance_date] = {};
+        map[row.attendance_date][row.student_id] = row.status;
+      }
       setClasses(data.classes);
       setStudents(data.students);
+      setRecords(map);
       setActiveClassId((current) => {
         if (current && data.classes.some((item) => item.id === current)) return current;
         const cached = readActiveClassId();
@@ -196,6 +205,43 @@ export default function MembersScreen() {
     }
   }
 
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportCsv() {
+    const rows = [['Name', 'Note', 'Has code', 'Present', 'Late', 'Absent', 'Meetings']];
+    for (const student of classStudents) {
+      const counts = { present: 0, late: 0, absent: 0 };
+      let meetings = 0;
+      for (const date of Object.keys(records)) {
+        const status = records[date] && records[date][student.id];
+        if (status === 'present' || status === 'late' || status === 'absent') {
+          counts[status] += 1;
+          meetings += 1;
+        }
+      }
+      rows.push([
+        student.name,
+        student.note || '',
+        student.member_id ? 'Yes' : 'No',
+        counts.present,
+        counts.late,
+        counts.absent,
+        meetings
+      ]);
+    }
+    const csv = '\uFEFF' + rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\r\n') + '\r\n';
+    downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `members-${(activeClass && activeClass.name) || 'class'}.csv`);
+  }
+
   if (!session) return null;
 
   return (
@@ -217,6 +263,9 @@ export default function MembersScreen() {
               <p className="lede">Edit a name, reset a password, or remove a member. Attendance marks stay with each member.</p>
             </div>
             <a className="btn btn-primary" href="/attendance">Add members</a>
+            <button type="button" className="btn btn-soft" onClick={exportCsv} disabled={!classStudents.length}>
+              Export CSV
+            </button>
           </section>
 
           {error ? <p className="small-note is-error" role="alert">{error}</p> : null}

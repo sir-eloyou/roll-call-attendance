@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, clearSession, readSession, readActiveClassId, rememberActiveClass } from '../lib/supabase-client.js';
 import { loadClassesData } from '../lib/classes.js';
+import { buildAttendancePdf } from '../lib/pdf-report.js';
 import AppHeader from './AppHeader.jsx';
 
 function todayStr() {
@@ -26,6 +27,7 @@ export default function HistoryScreen() {
   const [activeClassId, setActiveClassId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -96,6 +98,48 @@ export default function HistoryScreen() {
     return counts;
   }
 
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportCsv() {
+    const rows = [['Date', 'Present', 'Late', 'Absent', 'Not marked', 'In class %']];
+    for (const date of dates.slice().reverse()) {
+      const c = countsFor(date);
+      const rate = c.marked ? Math.round(((c.present + c.late) / c.marked) * 100) : 0;
+      rows.push([date, c.present, c.late, c.absent, c.unmarked, rate + '%']);
+    }
+    const csv = '\uFEFF' + rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\r\n') + '\r\n';
+    downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `history-${(activeClass && activeClass.name) || 'class'}.csv`);
+  }
+
+  function exportPdf() {
+    setExporting(true);
+    const ascending = dates.slice().reverse();
+    let bytes;
+    try {
+      bytes = buildAttendancePdf({
+        className: (activeClass && activeClass.name) || 'Class',
+        students: classStudents,
+        dates: ascending,
+        records
+      });
+    } catch (error) {
+      setExporting(false);
+      setError('Could not make the PDF. Try again.');
+      return;
+    }
+    setExporting(false);
+    downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `history-${(activeClass && activeClass.name) || 'class'}.pdf`);
+  }
+
   if (!session) return null;
 
   return (
@@ -121,6 +165,15 @@ export default function HistoryScreen() {
           </section>
 
           {error ? <p className="small-note is-error" role="alert">{error}</p> : null}
+
+          <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-soft btn-sm" onClick={exportCsv} disabled={loading || !dates.length}>
+              Export CSV
+            </button>
+            <button type="button" className="btn btn-soft btn-sm" onClick={exportPdf} disabled={loading || exporting || !dates.length}>
+              {exporting ? 'Making PDF…' : 'Export PDF'}
+            </button>
+          </div>
 
           {loading ? (
             <p className="small-note">Loading history…</p>
