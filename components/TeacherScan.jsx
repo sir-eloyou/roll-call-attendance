@@ -302,7 +302,7 @@ export default function TeacherScan() {
             <div className="scan-frame" aria-hidden="true" />
           </div>
           <div className="scan-side">
-            <div className={`scan-result scan-result-${scanResult.kind}`} role="status" aria-live="polite">
+            <div className="scan-result" data-state={scanResult.kind} role="status" aria-live="polite">
               <strong>{scanResult.title}</strong>
               <span>{scanResult.text}</span>
             </div>
