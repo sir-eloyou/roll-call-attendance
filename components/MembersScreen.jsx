@@ -11,6 +11,7 @@ import {
   rpc
 } from '../lib/supabase-client.js';
 import { loadClassesData } from '../lib/classes.js';
+import { buildCsv } from '../lib/csv.js';
 import AppHeader from './AppHeader.jsx';
 
 export default function MembersScreen() {
@@ -238,12 +239,7 @@ export default function MembersScreen() {
         meetings
       ]);
     }
-    const csvCell = (value) => {
-      let text = String(value ?? '');
-      if (/^[=+\-@]/.test(text)) text = `'${text}`;
-      return `"${text.replace(/"/g, '""')}"`;
-    };
-    const csv = '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+    const csv = buildCsv(rows);
     downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `members-${(activeClass && activeClass.name) || 'class'}.csv`);
   }
 

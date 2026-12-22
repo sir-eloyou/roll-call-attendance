@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { api, clearSession, readSession, readActiveClassId, rememberActiveClass } from '../lib/supabase-client.js';
 import { loadClassesData } from '../lib/classes.js';
 import { buildAttendancePdf } from '../lib/pdf-report.js';
+import { buildCsv } from '../lib/csv.js';
 import AppHeader from './AppHeader.jsx';
 
 function todayStr() {
@@ -116,12 +117,7 @@ export default function HistoryScreen() {
       const rate = c.marked ? Math.round(((c.present + c.late) / c.marked) * 100) : 0;
       rows.push([date, c.present, c.late, c.absent, c.unmarked, rate + '%']);
     }
-    const csvCell = (value) => {
-      let text = String(value ?? '');
-      if (/^[=+\-@]/.test(text)) text = `'${text}`;
-      return `"${text.replace(/"/g, '""')}"`;
-    };
-    const csv = '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+    const csv = buildCsv(rows);
     downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `history-${(activeClass && activeClass.name) || 'class'}.csv`);
   }
 
