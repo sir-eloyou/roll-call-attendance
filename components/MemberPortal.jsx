@@ -201,26 +201,45 @@ export default function MemberPortal({ view }) {
     } catch (e) { qrRenderedIdRef.current = ''; }
   }, [profileData]);
 
-  // reset selected class when profile changes
+  // reset selected class and calendar month when profile changes
   useEffect(() => {
     const classes = (profileData && profileData.classes) || [];
-    if (!selectedClassId && classes.length) setSelectedClassId(classes[0].id);
-    if (selectedClassId && !classes.some((c) => c.id === selectedClassId)) {
-      setSelectedClassId(classes.length ? classes[0].id : '');
+    const nextClassId =
+      selectedClassId && classes.some((c) => c.id === selectedClassId)
+        ? selectedClassId
+        : classes.length
+        ? classes[0].id
+        : '';
+    if (nextClassId !== selectedClassId) setSelectedClassId(nextClassId);
+
+    const attendance = (profileData && profileData.attendance) || [];
+    const visible = nextClassId ? attendance.filter((a) => a.class_id === nextClassId) : [];
+    const keys = Array.from(
+      new Set(visible.map((a) => (isDateStr(a.date) ? a.date.slice(0, 7) : '')).filter(Boolean))
+    ).sort();
+    if (!calendarMonth) {
+      setCalendarMonth(keys.length ? keys[keys.length - 1] : todayStr().slice(0, 7));
     }
   }, [profileData, selectedClassId]);
+
+  const fetchScanItems = useCallback(async () => {
+    const data = await rpc('member_today_attendance', { p_token: token, p_date: todayStr() });
+    if (!data || data.error) {
+      if (data && data.error && /expired|missing|sign in|not found/i.test(data.error)) signOut(data.error);
+      return null;
+    }
+    return (Array.isArray(data.items) ? data.items : []).filter(
+      (item) => item && item.date && (item.status === 'present' || item.status === 'late' || item.status === 'absent')
+    );
+  }, [token, signOut]);
 
   // scan polling
   const pollScan = useCallback(async () => {
     if (pollBusyRef.current || !token) return;
     pollBusyRef.current = true;
     try {
-      const data = await rpc('member_today_attendance', { p_token: token, p_date: todayStr() });
-      if (!data || data.error) {
-        if (data && data.error && /expired|missing|sign in|not found/i.test(data.error)) signOut(data.error);
-        return;
-      }
-      const items = (Array.isArray(data.items) ? data.items : []).filter((item) => item && item.date && (item.status === 'present' || item.status === 'late' || item.status === 'absent'));
+      const items = await fetchScanItems();
+      if (items === null) return;
       if (!items.length) return;
       let fresh = null;
       let rescan = null;
@@ -278,9 +297,8 @@ export default function MemberPortal({ view }) {
     scanSeenRef.current = new Map();
     const seed = async () => {
       try {
-        const data = await rpc('member_today_attendance', { p_token: token, p_date: todayStr() });
-        const items = (Array.isArray(data && data.items) ? data.items : []).filter((item) => item && item.date && (item.status === 'present' || item.status === 'late' || item.status === 'absent'));
-        items.forEach((item) => {
+        const items = await fetchScanItems();
+        (items || []).forEach((item) => {
           const key = `${String(item.date || '').slice(0, 10)}|${item.class_id || ''}|${item.status}`;
           scanSeenRef.current.set(key, item.scanned_at ? String(item.scanned_at) : '');
         });
@@ -441,8 +459,6 @@ export default function MemberPortal({ view }) {
     if (isDateStr(item.date)) statusByDate.set(item.date, status);
   });
   const monthKeys = Array.from(new Set(Array.from(statusByDate.keys()).map((d) => d.slice(0, 7)))).sort();
-  if (!calendarMonth && monthKeys.length) setCalendarMonth(monthKeys[monthKeys.length - 1]);
-  if (!calendarMonth) setCalendarMonth(todayStr().slice(0, 7));
   const cm = calendarMonth || todayStr().slice(0, 7);
   const [year, month] = cm.split('-').map(Number);
   const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

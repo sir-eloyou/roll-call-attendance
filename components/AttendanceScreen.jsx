@@ -199,10 +199,6 @@ export default function AttendanceScreen() {
     }
   }, [bulkDialogOpen]);
 
-  useEffect(() => {
-    if (exportOpen) document.body.classList.add('modal-open');
-    else document.body.classList.remove('modal-open');
-  }, [exportOpen]);
 
   useEffect(() => {
     setNoteValue((dayNotes[activeClassId] && dayNotes[activeClassId][selectedDate]) || '');
