@@ -142,7 +142,7 @@ export default function LoginScreen() {
       }
       const member = readMemberSession();
       if (member) {
-        router.replace('/');
+        router.replace('/me');
         return;
       }
       if (!cancelled) setReady(true);
@@ -289,7 +289,7 @@ export default function LoginScreen() {
       setCode('');
       resetMemberPasswordState();
       setMessage('');
-      router.replace('/');
+      router.replace('/me');
     } catch (err) {
       setError(err.message || 'Could not open your member record. Try again.');
     } finally {

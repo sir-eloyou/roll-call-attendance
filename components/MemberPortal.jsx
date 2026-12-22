@@ -138,7 +138,7 @@ export default function MemberPortal({ view }) {
   const loadProfile = useCallback(async (silent = false) => {
     if (!token) return false;
     try {
-      const data = await rpc('member_profile', { p_token: token }, { token });
+      const data = await rpc('member_profile', { p_token: token });
       if (!data || data.error) {
         const message = (data && data.error) || 'Could not open your member record.';
         if (!silent || /expired|missing|sign in|not found/i.test(message)) signOut(message);
@@ -215,7 +215,7 @@ export default function MemberPortal({ view }) {
     if (pollBusyRef.current || !token) return;
     pollBusyRef.current = true;
     try {
-      const data = await rpc('member_today_attendance', { p_token: token, p_date: todayStr() }, { token });
+      const data = await rpc('member_today_attendance', { p_token: token, p_date: todayStr() });
       if (!data || data.error) {
         if (data && data.error && /expired|missing|sign in|not found/i.test(data.error)) signOut(data.error);
         return;
@@ -278,7 +278,7 @@ export default function MemberPortal({ view }) {
     scanSeenRef.current = new Map();
     const seed = async () => {
       try {
-        const data = await rpc('member_today_attendance', { p_token: token, p_date: todayStr() }, { token });
+        const data = await rpc('member_today_attendance', { p_token: token, p_date: todayStr() });
         const items = (Array.isArray(data && data.items) ? data.items : []).filter((item) => item && item.date && (item.status === 'present' || item.status === 'late' || item.status === 'absent'));
         items.forEach((item) => {
           const key = `${String(item.date || '').slice(0, 10)}|${item.class_id || ''}|${item.status}`;
@@ -340,7 +340,7 @@ export default function MemberPortal({ view }) {
     if (unchanged) { setEditOpen(false); return; }
     setEditBusy(true);
     try {
-      const data = await rpc('member_update_profile', { p_token: token, p_updates: updates }, { token });
+      const data = await rpc('member_update_profile', { p_token: token, p_updates: updates });
       if (!data || data.error || !data.member) {
         const message = (data && data.error) || 'Could not save your profile. Try again.';
         if (/expired|missing|sign in/i.test(message)) { setEditOpen(false); signOut(message); return; }
@@ -374,7 +374,7 @@ export default function MemberPortal({ view }) {
     if (newPw === curPw) { setPwError('Choose a different password from your current one.'); return; }
     setPwBusy(true);
     try {
-      const data = await rpc('member_change_password', { p_token: token, p_current_password: curPw, p_new_password: newPw }, { token });
+      const data = await rpc('member_change_password', { p_token: token, p_current_password: curPw, p_new_password: newPw });
       if (!data || data.error || !data.ok) {
         const message = (data && data.error) || 'Could not change your password. Try again.';
         if (/expired|missing|sign in/i.test(message)) { setPasswordOpen(false); signOut(message); return; }
